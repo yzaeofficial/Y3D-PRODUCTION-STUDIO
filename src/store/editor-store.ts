@@ -1,7 +1,10 @@
 import { create } from "zustand";
 import { createDefaultProject, createPrimitive } from "../lib/project";
 import { getMeshEdges } from "../lib/mesh";
+import { buildCharacter, DEFAULT_CHARACTER_APPEARANCE } from "../lib/character";
 import type {
+  CharacterAppearance,
+  CharacterDocument,
   EditableObjectPatch,
   PrimitiveKind,
   ProjectDocument,
@@ -31,9 +34,15 @@ interface EditorState {
   selectedVertexIndices: number[];
   selectedEdgeIndices: number[];
   selectedFaceIndices: number[];
+  activeCharacterId: string | null;
   history: History;
   addObject: (kind: PrimitiveKind) => void;
   addImportedObjects: (objects: SceneObject[]) => void;
+  createCharacter: (name?: string) => void;
+  selectCharacter: (id: string | null) => void;
+  updateCharacter: (id: string, appearance: CharacterAppearance) => void;
+  renameCharacter: (id: string, name: string) => void;
+  deleteCharacter: (id: string) => void;
   setGridVisible: (visible: boolean) => void;
   setEditMode: (enabled: boolean) => void;
   toggleSelectedVertex: (index: number) => void;
@@ -42,6 +51,133 @@ interface EditorState {
   clearMeshSelection: () => void;
   convertObjectToMesh: (id: string, meshData: MeshData) => void;
   updateMeshData: (id: string, meshData: MeshData) => void;
+  createCharacter: (name) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      if (!scene) return state;
+      const characterName = name?.trim() || `Character ${scene.characters.length + 1}`;
+      const built = buildCharacter(characterName, DEFAULT_CHARACTER_APPEARANCE);
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          scenes: project.scenes.map((candidate) =>
+            candidate.id === project.activeSceneId
+              ? {
+                  ...candidate,
+                  objects: [...candidate.objects, ...built.objects],
+                  characters: [...candidate.characters, built.character],
+                }
+              : candidate,
+          ),
+        })),
+        activeCharacterId: built.character.id,
+        selectedId: built.objects[0]?.id ?? null,
+        selectedIds: built.objects[0] ? [built.objects[0].id] : [],
+      };
+    }),
+
+  selectCharacter: (activeCharacterId) => set({ activeCharacterId }),
+
+  updateCharacter: (id, appearance) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const character = scene?.characters.find((candidate) => candidate.id === id);
+      if (!scene || !character) return state;
+      const existingObjects = scene.objects.filter((object) =>
+        character.objectIds.includes(object.id),
+      );
+      const built = buildCharacter(character.name, appearance, character, existingObjects);
+      const oldIds = new Set(character.objectIds);
+
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          scenes: project.scenes.map((candidate) =>
+            candidate.id === project.activeSceneId
+              ? {
+                  ...candidate,
+                  objects: [
+                    ...candidate.objects.filter((object) => !oldIds.has(object.id)),
+                    ...built.objects,
+                  ],
+                  characters: candidate.characters.map((entry) =>
+                    entry.id === id ? built.character : entry,
+                  ),
+                }
+              : candidate,
+          ),
+        })),
+      };
+    }),
+
+  renameCharacter: (id, name) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const character = scene?.characters.find((candidate) => candidate.id === id);
+      const nextName = name.trim();
+      if (!scene || !character || !nextName || nextName === character.name) return state;
+
+      const existingObjects = scene.objects.filter((object) =>
+        character.objectIds.includes(object.id),
+      );
+      const built = buildCharacter(nextName, character.appearance, character, existingObjects);
+      const oldIds = new Set(character.objectIds);
+
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          scenes: project.scenes.map((candidate) =>
+            candidate.id === project.activeSceneId
+              ? {
+                  ...candidate,
+                  objects: [
+                    ...candidate.objects.filter((object) => !oldIds.has(object.id)),
+                    ...built.objects,
+                  ],
+                  characters: candidate.characters.map((entry) =>
+                    entry.id === id ? built.character : entry,
+                  ),
+                }
+              : candidate,
+          ),
+        })),
+      };
+    }),
+
+  deleteCharacter: (id) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const character = scene?.characters.find((candidate) => candidate.id === id);
+      if (!scene || !character) return state;
+      const ids = new Set(character.objectIds);
+
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          scenes: project.scenes.map((candidate) =>
+            candidate.id === project.activeSceneId
+              ? {
+                  ...candidate,
+                  objects: candidate.objects.filter((object) => !ids.has(object.id)),
+                  characters: candidate.characters.filter((entry) => entry.id !== id),
+                }
+              : candidate,
+          ),
+        })),
+        activeCharacterId: state.activeCharacterId === id ? null : state.activeCharacterId,
+        selectedId: null,
+        selectedIds: [],
+      };
+    }),
+
   duplicateSelection: () => void;
   deleteSelection: () => void;
   selectObject: (id: string | null, additive?: boolean) => void;
@@ -95,6 +231,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   selectedVertexIndices: [],
   selectedEdgeIndices: [],
   selectedFaceIndices: [],
+  activeCharacterId: null,
   history: { past: [], future: [] },
 
   addObject: (kind) =>
@@ -173,6 +310,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         ),
         selectedId: null,
         selectedIds: [],
+        activeCharacterId: null,
         editMode: false,
         selectedVertexIndices: [],
         selectedEdgeIndices: [],
@@ -372,6 +510,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       project,
       selectedId: null,
       selectedIds: [],
+      activeCharacterId: null,
       editMode: false,
       selectedVertexIndices: [],
       selectedEdgeIndices: [],
