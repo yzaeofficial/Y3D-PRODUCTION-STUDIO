@@ -746,16 +746,28 @@ export const useEditorStore = create<EditorState>((set) => ({
   deleteActiveScene: () =>
     set((state) => {
       if (state.project.scenes.length <= 1) return state;
+      const removedSceneId = state.project.activeSceneId;
       const remaining = state.project.scenes.filter(
-        (scene) => scene.id !== state.project.activeSceneId,
+        (scene) => scene.id !== removedSceneId,
       );
       const activeScene = remaining[0];
       return {
-        ...withDocumentEdit(state, (project) => ({
-          ...project,
-          activeSceneId: activeScene.id,
-          scenes: remaining,
-        })),
+        ...withDocumentEdit(state, (project) => {
+          const clips = project.video.clips.filter((clip) => clip.sceneId !== removedSceneId);
+          const clipEnd = clips.reduce((end, clip) => Math.max(end, clip.startFrame + clip.durationFrames), 0);
+          const audioEnd = project.video.audioTracks.reduce((end, track) => Math.max(end, track.startFrame + track.durationFrames), 0);
+          const subtitleEnd = project.video.subtitles.reduce((end, cue) => Math.max(end, cue.endFrame), 0);
+          return {
+            ...project,
+            activeSceneId: activeScene.id,
+            scenes: remaining,
+            video: {
+              ...project.video,
+              clips,
+              durationFrames: Math.max(clipEnd, audioEnd, subtitleEnd),
+            },
+          };
+        }),
         selectedId: null,
         selectedIds: [],
         activeCharacterId: null,
