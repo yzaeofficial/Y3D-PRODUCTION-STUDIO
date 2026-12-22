@@ -80,7 +80,7 @@ describe("GLB interchange", () => {
     expect(imported.objects[0].kind).toBe("mesh");
     expect(imported.objects[0].meshData?.positions).toHaveLength(9);
     expect(imported.objects[0].meshData?.indices).toEqual([0, 1, 2]);
-    expect(imported.objects[0].color).toBe("#cc401a");
+    expect(imported.objects[0].color).toBe("#e78959");
     expect(imported.objects[0].roughness).toBe(0.4);
     expect(imported.objects[0].metalness).toBe(0.2);
 
@@ -94,7 +94,7 @@ describe("GLB interchange", () => {
     expect(reimported.objects).toHaveLength(1);
     expect(reimported.objects[0].meshData?.positions).toHaveLength(9);
     expect(reimported.objects[0].meshData?.indices).toEqual([0, 1, 2]);
-    expect(reimported.objects[0].color).toBe("#cc401a");
+    expect(reimported.objects[0].color).toBe("#e78959");
   });
 
   it("rejects external-resource glTF until sidecar import is implemented", async () => {
