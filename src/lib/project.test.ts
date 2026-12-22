@@ -23,7 +23,7 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionOne);
-    expect(migrated.version).toBe(5);
+    expect(migrated.version).toBe(6);
     expect(migrated.scenes[0].characters).toEqual([]);
     expect(migrated.scenes[0].animations).toEqual([]);
     expect(migrated.scenes[0].objects[0].roughness).toBe(0.72);
@@ -39,7 +39,7 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionTwo);
-    expect(migrated.version).toBe(5);
+    expect(migrated.version).toBe(6);
     expect(migrated.scenes[0].characters).toEqual([]);
   });
 
@@ -120,7 +120,7 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionThree);
-    expect(migrated.version).toBe(5);
+    expect(migrated.version).toBe(6);
     expect(migrated.scenes[0].characters[0].bones).toEqual([]);
     expect(migrated.scenes[0].animations).toEqual([]);
   });
@@ -162,7 +162,7 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionFour);
-    expect(migrated.version).toBe(5);
+    expect(migrated.version).toBe(6);
     expect(migrated.scenes[0].environment.backgroundColor).toBe("#11151b");
     expect(migrated.scenes[0].camera.fov).toBe(42);
   });
@@ -203,6 +203,49 @@ describe("Y3D project documents", () => {
     const invalid = structuredClone(project);
     invalid.scenes[0].camera.fov = 180;
     expect(() => parseProject(invalid)).toThrow("environment or camera");
+  });
+
+  it("migrates version 5 projects with an empty video timeline", () => {
+    const project = createDefaultProject();
+    const versionFive = { ...project, version: 5, video: undefined };
+    const migrated = parseProject(versionFive);
+
+    expect(migrated.version).toBe(6);
+    expect(migrated.video.fps).toBe(30);
+    expect(migrated.video.clips).toEqual([]);
+    expect(migrated.video.audioTracks).toEqual([]);
+  });
+
+  it("round-trips scene clips and subtitle cues", () => {
+    const project = createDefaultProject();
+    project.video.clips.push({
+      id: "clip-1",
+      sceneId: project.scenes[0].id,
+      name: "Opening",
+      startFrame: 0,
+      durationFrames: 90,
+    });
+    project.video.subtitles.push({
+      id: "subtitle-1",
+      startFrame: 0,
+      endFrame: 45,
+      text: "The story begins.",
+    });
+    const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
+    expect(parsed.video.clips[0].sceneId).toBe(project.scenes[0].id);
+    expect(parsed.video.subtitles[0].text).toBe("The story begins.");
+  });
+
+  it("rejects clips that reference a missing scene", () => {
+    const project = createDefaultProject();
+    project.video.clips.push({
+      id: "bad-clip",
+      sceneId: "missing-scene",
+      name: "Broken",
+      startFrame: 0,
+      durationFrames: 45,
+    });
+    expect(() => parseProject(project)).toThrow("invalid video timeline");
   });
 
   it("rejects unsupported document versions", () => {
