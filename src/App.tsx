@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChangeEvent, KeyboardEvent } from "react";
+import type { ChangeEvent } from "react";
 import Viewport from "./components/Viewport";
 import Outliner from "./components/Outliner";
 import Inspector from "./components/Inspector";
