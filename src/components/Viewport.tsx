@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { ElementRef } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, TransformControls } from "@react-three/drei";
 import * as THREE from "three";
 import { getMeshEdges } from "../lib/mesh";
+import { evaluateTrack } from "../lib/animation";
 import { useEditorStore } from "../store/editor-store";
 import type { SceneObject } from "../types/project";
 
@@ -19,6 +20,27 @@ function SceneMesh({ object, selected }: { object: SceneObject; selected: boolea
   const toggleSelectedVertex = useEditorStore((state) => state.toggleSelectedVertex);
   const toggleSelectedEdge = useEditorStore((state) => state.toggleSelectedEdge);
   const setSelectedFace = useEditorStore((state) => state.setSelectedFace);
+
+  useFrame(() => {
+    const state = useEditorStore.getState();
+    const currentScene = state.project.scenes.find(
+      (candidate) => candidate.id === state.project.activeSceneId,
+    );
+    const clip = currentScene?.animations.find(
+      (animation) => animation.id === state.activeAnimationId,
+    );
+    const track = clip?.tracks.find((candidate) => candidate.targetObjectId === object.id);
+    if (
+      !meshRef.current ||
+      (state.selectedId === object.id && state.activeTool !== "select")
+    ) return;
+
+    const animated = track ? evaluateTrack(track, state.currentFrame) : undefined;
+    const transform = animated ?? object.transform;
+    meshRef.current.position.set(...transform.position);
+    meshRef.current.rotation.set(...transform.rotation);
+    meshRef.current.scale.set(...transform.scale);
+  });
 
   const importedGeometry = useMemo(() => {
     if (object.kind !== "mesh" || !object.meshData) return null;
