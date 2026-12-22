@@ -51,11 +51,6 @@ interface EditorState {
   clearMeshSelection: () => void;
   convertObjectToMesh: (id: string, meshData: MeshData) => void;
   updateMeshData: (id: string, meshData: MeshData) => void;
-  createCharacter: (name?: string) => void;
-  selectCharacter: (id: string | null) => void;
-  updateCharacter: (id: string, appearance: CharacterAppearance) => void;
-  renameCharacter: (id: string, name: string) => void;
-  deleteCharacter: (id: string) => void;
   duplicateSelection: () => void;
   deleteSelection: () => void;
   selectObject: (id: string | null, additive?: boolean) => void;
