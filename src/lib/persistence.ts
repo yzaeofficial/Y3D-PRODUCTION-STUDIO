@@ -201,7 +201,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
     if (asset.kind !== "object") throw new Error("This local object asset is invalid.");
     parseProject({
       format: "Y3D",
-      version: 2,
+      version: 3,
       id: "asset-validation",
       name: "Asset validation",
       createdAt: asset.createdAt,
@@ -211,6 +211,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
         id: "asset-scene",
         name: "Asset",
         objects: [asset.object],
+        characters: [],
       }],
       settings: { gridVisible: true },
     });
