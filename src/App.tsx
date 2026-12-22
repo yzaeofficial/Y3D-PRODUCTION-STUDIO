@@ -3,6 +3,7 @@ import type { ChangeEvent } from "react";
 const Viewport = lazy(() => import("./components/Viewport"));
 import Outliner from "./components/Outliner";
 import Inspector from "./components/Inspector";
+import MeshEditorPanel from "./components/MeshEditorPanel";
 import { listRecentProjects, loadProject, loadProjectById, saveProject } from "./lib/persistence";
 import { createDefaultProject, parseProject, serializeProject } from "./lib/project";
 import { exportSceneToGlb, importGlbFile } from "./lib/gltf";
@@ -483,6 +484,7 @@ export default function App() {
         <aside className={`right-dock ${rightPanelOpen ? "open" : "closed"}`}>
           <Outliner />
           <Inspector />
+          <MeshEditorPanel />
           <div className="dock-footer">
             <span>OBJECTS UPDATE IN REAL TIME</span>
             <span className="dock-footer-mark">Y3D / 01</span>
