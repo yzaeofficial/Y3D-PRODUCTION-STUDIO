@@ -1,5 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { exportSceneToGlb, importGlbFile } from "./gltf";
+
+
+class TestFileReader {
+  result: ArrayBuffer | null = null;
+  onload: ((event: ProgressEvent<FileReader>) => void) | null = null;
+  onerror: ((event: ProgressEvent<FileReader>) => void) | null = null;
+
+  readAsArrayBuffer(blob: Blob): void {
+    blob.arrayBuffer().then((buffer) => {
+      this.result = buffer;
+      this.onload?.({ target: this } as unknown as ProgressEvent<FileReader>);
+    }).catch(() => {
+      this.onerror?.({ target: this } as unknown as ProgressEvent<FileReader>);
+    });
+  }
+}
 
 function createTriangleGlb(): File {
   const json = {
@@ -72,7 +88,11 @@ function createTriangleGlb(): File {
 }
 
 describe("GLB interchange", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it("imports a binary GLB and exports the supported scene back to GLB", async () => {
+    vi.stubGlobal("FileReader", TestFileReader);
     const imported = await importGlbFile(createTriangleGlb());
 
     expect(imported.objects).toHaveLength(1);
