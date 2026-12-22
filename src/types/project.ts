@@ -99,4 +99,12 @@ export interface MaterialLibraryAsset extends LibraryAssetBase {
   material: MaterialAssetData;
 }
 
-export type LibraryAsset = ObjectLibraryAsset | MaterialLibraryAsset;
+export interface CharacterLibraryAsset extends LibraryAssetBase {
+  kind: "character";
+  appearance: CharacterAppearance;
+}
+
+export type LibraryAsset =
+  | ObjectLibraryAsset
+  | MaterialLibraryAsset
+  | CharacterLibraryAsset;
