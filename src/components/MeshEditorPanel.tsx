@@ -1,0 +1,149 @@
+import { useEffect, useState } from "react";
+import { useEditorStore } from "../store/editor-store";
+import {
+  deleteMeshFaces,
+  extrudeMeshFaces,
+  mergeMeshVertices,
+  moveMeshVertices,
+  primitiveToMeshData,
+} from "../lib/mesh";
+import type { SceneObject } from "../types/project";
+
+export default function MeshEditorPanel() {
+  const scene = useEditorStore((state) =>
+    state.project.scenes.find((candidate) => candidate.id === state.project.activeSceneId),
+  );
+  const selectedId = useEditorStore((state) => state.selectedId);
+  const editMode = useEditorStore((state) => state.editMode);
+  const selectedVertexIndices = useEditorStore((state) => state.selectedVertexIndices);
+  const selectedFaceIndices = useEditorStore((state) => state.selectedFaceIndices);
+  const convertObjectToMesh = useEditorStore((state) => state.convertObjectToMesh);
+  const updateMeshData = useEditorStore((state) => state.updateMeshData);
+  const setEditMode = useEditorStore((state) => state.setEditMode);
+  const clearMeshSelection = useEditorStore((state) => state.clearMeshSelection);
+  const object = scene?.objects.find((candidate) => candidate.id === selectedId);
+  const [delta, setDelta] = useState<[number, number, number]>([0, 0.25, 0]);
+  const [extrusion, setExtrusion] = useState(0.5);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setError("");
+    if (object?.kind !== "mesh" && editMode) setEditMode(false);
+  }, [object?.id, object?.kind, editMode, setEditMode]);
+
+  const runMeshOperation = (operation: (mesh: NonNullable<SceneObject["meshData"]>) => NonNullable<SceneObject["meshData"]>) => {
+    if (!object?.meshData) return;
+    try {
+      updateMeshData(object.id, operation(object.meshData));
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Mesh operation failed.");
+    }
+  };
+
+  return (
+    <section className="panel-section mesh-editor-panel">
+      <div className="panel-heading">
+        <span>MESH EDITOR</span>
+        <span className="property-type">STAGE 2</span>
+      </div>
+      {!object ? (
+        <p className="mesh-editor-empty">Select an object to convert it into editable mesh geometry.</p>
+      ) : object.kind !== "mesh" ? (
+        <div className="mesh-editor-content">
+          <p className="mesh-editor-copy">
+            Convert <strong>{object.name}</strong> into editable triangle geometry. This conversion is undoable.
+          </p>
+          <button
+            className="mesh-primary-action"
+            type="button"
+            onClick={() => {
+              try {
+                convertObjectToMesh(object.id, primitiveToMeshData(object.kind));
+                setError("");
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : "Could not convert this object.");
+              }
+            }}
+          >Convert to mesh</button>
+        </div>
+      ) : (
+        <div className="mesh-editor-content">
+          <button
+            className={`mesh-primary-action ${editMode ? "active" : ""}`}
+            type="button"
+            onClick={() => setEditMode(!editMode)}
+          >{editMode ? "Exit edit mode" : "Enter edit mode"}</button>
+          {editMode && (
+            <>
+              <div className="mesh-mode-switch">
+                <span>VERTICES <strong>{selectedVertexIndices.length}</strong></span>
+                <span>FACES <strong>{selectedFaceIndices.length}</strong></span>
+                <button type="button" onClick={clearMeshSelection}>Clear</button>
+              </div>
+              <p className="mesh-editor-copy">Click mesh points to select vertices. Click triangles to select faces. Shift-click adds or removes selections.</p>
+              <div className="mesh-tool-group">
+                <div className="mesh-tool-title">MOVE SELECTED VERTICES</div>
+                <div className="mesh-delta-fields">
+                  {(["X", "Y", "Z"] as const).map((axis, index) => (
+                    <label key={axis}>
+                      <span>{axis}</span>
+                      <input
+                        aria-label={`Vertex move ${axis}`}
+                        type="number"
+                        step="0.1"
+                        value={delta[index]}
+                        onChange={(event) => setDelta((current) => current.map((part, partIndex) => partIndex === index ? Number(event.target.value) : part) as [number, number, number])}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={selectedVertexIndices.length === 0}
+                  onClick={() => runMeshOperation((mesh) => moveMeshVertices(mesh, selectedVertexIndices, delta))}
+                >Move vertices</button>
+              </div>
+              <div className="mesh-tool-group">
+                <div className="mesh-tool-title">EXTRUDE SELECTED FACES</div>
+                <label className="mesh-distance-field">
+                  <span>Distance</span>
+                  <input
+                    aria-label="Extrusion distance"
+                    type="number"
+                    step="0.1"
+                    value={extrusion}
+                    onChange={(event) => setExtrusion(Number(event.target.value))}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={selectedFaceIndices.length === 0 || !Number.isFinite(extrusion) || extrusion === 0}
+                  onClick={() => runMeshOperation((mesh) => extrudeMeshFaces(mesh, selectedFaceIndices, extrusion))}
+                >Extrude triangles</button>
+                <button
+                  type="button"
+                  className="mesh-danger-action"
+                  disabled={selectedFaceIndices.length === 0}
+                  onClick={() => runMeshOperation((mesh) => deleteMeshFaces(mesh, selectedFaceIndices))}
+                >Delete selected faces</button>
+              </div>
+              <div className="mesh-tool-group">
+                <div className="mesh-tool-title">CLEANUP</div>
+                <button type="button" onClick={() => runMeshOperation((mesh) => mergeMeshVertices(mesh))}>
+                  Merge coincident vertices
+                </button>
+              </div>
+            </>
+          )}
+          {!editMode && (
+            <p className="mesh-editor-copy">
+              {object.meshData.positions.length / 3} vertices · {object.meshData.indices.length / 3} triangle faces
+            </p>
+          )}
+        </div>
+      )}
+      {error && <p className="mesh-editor-error" role="alert">{error}</p>}
+    </section>
+  );
+}
