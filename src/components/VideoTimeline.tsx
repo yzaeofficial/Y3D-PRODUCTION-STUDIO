@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, useEffect } from "react";
+import type { ChangeEvent } from "react";
 import { useEditorStore } from "../store/editor-store";
 import { parseSrt, serializeSrt } from "../lib/subtitles";
 import type { SubtitleCue } from "../types/project";
@@ -114,7 +115,7 @@ export default function VideoTimeline() {
     (cue) => previewFrame >= cue.startFrame && previewFrame < cue.endFrame,
   );
 
-  const importAudio = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const importAudio = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     setAdding(true);
@@ -143,7 +144,7 @@ export default function VideoTimeline() {
     }
   };
 
-  const importSubtitles = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const importSubtitles = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
