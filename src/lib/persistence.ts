@@ -1,4 +1,4 @@
-import type { LibraryAsset, ProjectDocument } from "../types/project";
+import type { CharacterLibraryAsset, LibraryAsset, ProjectDocument } from "../types/project";
 import { parseProject } from "./project";
 
 const DATABASE_NAME = "y3d-production-studio";
@@ -212,6 +212,32 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
         name: "Asset",
         objects: [asset.object],
         characters: [],
+      }],
+      settings: { gridVisible: true },
+    });
+    return asset;
+  }
+
+  if (value.kind === "character" && "appearance" in value) {
+    const asset = value as CharacterLibraryAsset;
+    parseProject({
+      format: "Y3D",
+      version: 3,
+      id: "character-asset-validation",
+      name: "Character asset validation",
+      createdAt: asset.createdAt,
+      updatedAt: asset.createdAt,
+      activeSceneId: "character-asset-scene",
+      scenes: [{
+        id: "character-asset-scene",
+        name: "Character asset",
+        objects: [],
+        characters: [{
+          id: "character-asset",
+          name: asset.name,
+          objectIds: [],
+          appearance: asset.appearance,
+        }],
       }],
       settings: { gridVisible: true },
     });
