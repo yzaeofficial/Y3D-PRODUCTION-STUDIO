@@ -2,7 +2,13 @@ import { create } from "zustand";
 import { createDefaultProject, createPrimitive } from "../lib/project";
 import { getMeshEdges } from "../lib/mesh";
 import { buildCharacter, DEFAULT_CHARACTER_APPEARANCE } from "../lib/character";
+import {
+  createAnimationClip,
+  removeKeyframe as removeClipKeyframe,
+  upsertKeyframe,
+} from "../lib/animation";
 import type {
+  AnimationClip,
   CharacterAppearance,
   EditableObjectPatch,
   PrimitiveKind,
@@ -34,6 +40,9 @@ interface EditorState {
   selectedEdgeIndices: number[];
   selectedFaceIndices: number[];
   activeCharacterId: string | null;
+  activeAnimationId: string | null;
+  currentFrame: number;
+  isPlaying: boolean;
   history: History;
   addObject: (kind: PrimitiveKind) => void;
   addImportedObjects: (objects: SceneObject[]) => void;
@@ -42,6 +51,13 @@ interface EditorState {
   updateCharacter: (id: string, appearance: CharacterAppearance) => void;
   renameCharacter: (id: string, name: string) => void;
   deleteCharacter: (id: string) => void;
+  createAnimation: (name?: string) => void;
+  setActiveAnimation: (id: string | null) => void;
+  setCurrentFrame: (frame: number) => void;
+  setPlaying: (playing: boolean) => void;
+  addKeyframe: () => void;
+  removeKeyframeAtCurrentFrame: () => void;
+  deleteAnimation: (id: string) => void;
   setGridVisible: (visible: boolean) => void;
   setEditMode: (enabled: boolean) => void;
   toggleSelectedVertex: (index: number) => void;
@@ -111,6 +127,9 @@ export const useEditorStore = create<EditorState>((set) => ({
   selectedEdgeIndices: [],
   selectedFaceIndices: [],
   activeCharacterId: null,
+  activeAnimationId: null,
+  currentFrame: 0,
+  isPlaying: false,
   history: { past: [], future: [] },
 
   addObject: (kind) =>
@@ -266,6 +285,122 @@ export const useEditorStore = create<EditorState>((set) => ({
         selectedIds: [],
       };
     }),
+
+  createAnimation: (name) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      if (!scene) return state;
+      const clip = createAnimationClip(
+        name?.trim() || `Animation ${scene.animations.length + 1}`,
+      );
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          scenes: project.scenes.map((candidate) =>
+            candidate.id === project.activeSceneId
+              ? { ...candidate, animations: [...candidate.animations, clip] }
+              : candidate,
+          ),
+        })),
+        activeAnimationId: clip.id,
+        currentFrame: 0,
+        isPlaying: false,
+      };
+    }),
+
+  setActiveAnimation: (id) =>
+    set({ activeAnimationId: id, currentFrame: 0, isPlaying: false }),
+
+  setCurrentFrame: (frame) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const clip = scene?.animations.find((candidate) => candidate.id === state.activeAnimationId);
+      if (!clip || !Number.isFinite(frame)) return state;
+      return { currentFrame: Math.max(0, Math.min(clip.durationFrames - 1, Math.round(frame))) };
+    }),
+
+  setPlaying: (isPlaying) => set({ isPlaying }),
+
+  addKeyframe: () =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const clip = scene?.animations.find((candidate) => candidate.id === state.activeAnimationId);
+      const object = scene?.objects.find((candidate) => candidate.id === state.selectedId);
+      if (!scene || !clip || !object) return state;
+      let updatedClip: AnimationClip;
+      try {
+        updatedClip = upsertKeyframe(clip, object.id, state.currentFrame, object.transform);
+      } catch {
+        return state;
+      }
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          scenes: project.scenes.map((candidate) =>
+            candidate.id === project.activeSceneId
+              ? {
+                  ...candidate,
+                  animations: candidate.animations.map((animation) =>
+                    animation.id === clip.id ? updatedClip : animation,
+                  ),
+                }
+              : candidate,
+          ),
+        })),
+      };
+    }),
+
+  removeKeyframeAtCurrentFrame: () =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const clip = scene?.animations.find((candidate) => candidate.id === state.activeAnimationId);
+      const object = scene?.objects.find((candidate) => candidate.id === state.selectedId);
+      if (!scene || !clip || !object) return state;
+      const track = clip.tracks.find((candidate) => candidate.targetObjectId === object.id);
+      if (!track?.keyframes.some((keyframe) => keyframe.frame === state.currentFrame)) return state;
+      const updatedClip = removeClipKeyframe(clip, object.id, state.currentFrame);
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          scenes: project.scenes.map((candidate) =>
+            candidate.id === project.activeSceneId
+              ? {
+                  ...candidate,
+                  animations: candidate.animations.map((animation) =>
+                    animation.id === clip.id ? updatedClip : animation,
+                  ),
+                }
+              : candidate,
+          ),
+        })),
+      };
+    }),
+
+  deleteAnimation: (id) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => ({
+        ...project,
+        scenes: project.scenes.map((candidate) =>
+          candidate.id === project.activeSceneId
+            ? {
+                ...candidate,
+                animations: candidate.animations.filter((animation) => animation.id !== id),
+              }
+            : candidate,
+        ),
+      })),
+      activeAnimationId: state.activeAnimationId === id ? null : state.activeAnimationId,
+      currentFrame: 0,
+      isPlaying: false,
+    })),
 
   duplicateSelection: () =>
     set((state) => {
