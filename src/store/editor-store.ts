@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createDefaultProject, createPrimitive } from "../lib/project";
+import { getMeshEdges } from "../lib/mesh";
 import type {
   EditableObjectPatch,
   PrimitiveKind,
@@ -28,6 +29,7 @@ interface EditorState {
   hydrated: boolean;
   editMode: boolean;
   selectedVertexIndices: number[];
+  selectedEdgeIndices: number[];
   selectedFaceIndices: number[];
   history: History;
   addObject: (kind: PrimitiveKind) => void;
@@ -35,6 +37,7 @@ interface EditorState {
   setGridVisible: (visible: boolean) => void;
   setEditMode: (enabled: boolean) => void;
   toggleSelectedVertex: (index: number) => void;
+  toggleSelectedEdge: (index: number) => void;
   setSelectedFace: (index: number, additive?: boolean) => void;
   clearMeshSelection: () => void;
   convertObjectToMesh: (id: string, meshData: MeshData) => void;
@@ -90,6 +93,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   hydrated: false,
   editMode: false,
   selectedVertexIndices: [],
+  selectedEdgeIndices: [],
   selectedFaceIndices: [],
   history: { past: [], future: [] },
 
@@ -152,6 +156,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         selectedIds: duplicates.map((object) => object.id),
         editMode: false,
         selectedVertexIndices: [],
+        selectedEdgeIndices: [],
         selectedFaceIndices: [],
       };
     }),
@@ -170,6 +175,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         selectedIds: [],
         editMode: false,
         selectedVertexIndices: [],
+        selectedEdgeIndices: [],
         selectedFaceIndices: [],
       };
     }),
@@ -182,6 +188,7 @@ export const useEditorStore = create<EditorState>((set) => ({
           selectedIds: [],
           editMode: false,
           selectedVertexIndices: [],
+          selectedEdgeIndices: [],
           selectedFaceIndices: [],
         };
       }
@@ -190,7 +197,7 @@ export const useEditorStore = create<EditorState>((set) => ({
           selectedId: id,
           selectedIds: [id],
           ...(id !== state.selectedId
-            ? { editMode: false, selectedVertexIndices: [], selectedFaceIndices: [] }
+            ? { editMode: false, selectedVertexIndices: [], selectedEdgeIndices: [], selectedFaceIndices: [] }
             : {}),
         };
       }
@@ -203,6 +210,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         selectedId: selected.has(id) ? id : selectedIds.at(-1) ?? null,
         editMode: false,
         selectedVertexIndices: [],
+        selectedEdgeIndices: [],
         selectedFaceIndices: [],
       };
     }),
@@ -213,6 +221,7 @@ export const useEditorStore = create<EditorState>((set) => ({
     set({
       editMode: enabled,
       selectedVertexIndices: [],
+      selectedEdgeIndices: [],
       selectedFaceIndices: [],
     }),
 
@@ -234,6 +243,21 @@ export const useEditorStore = create<EditorState>((set) => ({
       if (selected.has(index)) selected.delete(index);
       else selected.add(index);
       return { selectedVertexIndices: [...selected] };
+    }),
+
+  toggleSelectedEdge: (index) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const object = scene?.objects.find((candidate) => candidate.id === state.selectedId);
+      if (!state.editMode || object?.kind !== "mesh" || !object.meshData) return state;
+      const edges = getMeshEdges(object.meshData);
+      if (!Number.isInteger(index) || index < 0 || index >= edges.length) return state;
+      const selected = new Set(state.selectedEdgeIndices);
+      if (selected.has(index)) selected.delete(index);
+      else selected.add(index);
+      return { selectedEdgeIndices: [...selected] };
     }),
 
   setSelectedFace: (index, additive = false) =>
@@ -258,7 +282,7 @@ export const useEditorStore = create<EditorState>((set) => ({
     }),
 
   clearMeshSelection: () =>
-    set({ selectedVertexIndices: [], selectedFaceIndices: [] }),
+    set({ selectedVertexIndices: [], selectedEdgeIndices: [], selectedFaceIndices: [] }),
 
   convertObjectToMesh: (id, meshData) =>
     set((state) => ({
@@ -275,6 +299,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       selectedIds: [id],
       editMode: true,
       selectedVertexIndices: [],
+      selectedEdgeIndices: [],
       selectedFaceIndices: [],
     })),
 
@@ -290,6 +315,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         ),
       ),
       selectedVertexIndices: [],
+      selectedEdgeIndices: [],
       selectedFaceIndices: [],
     })),
 
@@ -348,6 +374,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       selectedIds: [],
       editMode: false,
       selectedVertexIndices: [],
+      selectedEdgeIndices: [],
       selectedFaceIndices: [],
       history: { past: [], future: [] },
       saveState: "saved",
@@ -367,6 +394,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         selectedIds: [],
         editMode: false,
         selectedVertexIndices: [],
+        selectedEdgeIndices: [],
         selectedFaceIndices: [],
       };
     }),
@@ -385,6 +413,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         selectedIds: [],
         editMode: false,
         selectedVertexIndices: [],
+        selectedEdgeIndices: [],
         selectedFaceIndices: [],
       };
     }),
