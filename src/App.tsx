@@ -3,11 +3,12 @@ import type { ChangeEvent } from "react";
 const Viewport = lazy(() => import("./components/Viewport"));
 import Outliner from "./components/Outliner";
 import Inspector from "./components/Inspector";
-import { loadProject, saveProject } from "./lib/persistence";
-import { parseProject, serializeProject } from "./lib/project";
+import { listRecentProjects, loadProject, loadProjectById, saveProject } from "./lib/persistence";
+import { createDefaultProject, parseProject, serializeProject } from "./lib/project";
 import { exportSceneToGlb, importGlbFile } from "./lib/gltf";
 import { useEditorStore } from "./store/editor-store";
 import type { PrimitiveKind, TransformMode } from "./types/project";
+import type { RecentProject } from "./lib/persistence";
 
 const tools: { id: TransformMode | "select"; label: string; icon: string; key: string }[] = [
   { id: "select", label: "Select", icon: "cursor", key: "Q" },
@@ -62,11 +63,16 @@ export default function App() {
   const redo = useEditorStore((state) => state.redo);
   const replaceProject = useEditorStore((state) => state.replaceProject);
   const addImportedObjects = useEditorStore((state) => state.addImportedObjects);
+  const updateProjectName = useEditorStore((state) => state.updateProjectName);
   const setSaveState = useEditorStore((state) => state.setSaveState);
   const setHydrated = useEditorStore((state) => state.setHydrated);
   const [importError, setImportError] = useState("");
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [projectBrowserOpen, setProjectBrowserOpen] = useState(false);
+  const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
+  const [recentProjectsError, setRecentProjectsError] = useState("");
+  const [projectNameDraft, setProjectNameDraft] = useState(project.name);
 
   useEffect(() => {
     let active = true;
@@ -87,6 +93,39 @@ export default function App() {
       active = false;
     };
   }, [replaceProject, setHydrated, setSaveState]);
+
+  useEffect(() => setProjectNameDraft(project.name), [project.name]);
+
+  const refreshRecentProjects = useCallback(async () => {
+    try {
+      setRecentProjects(await listRecentProjects());
+      setRecentProjectsError("");
+    } catch (error) {
+      setRecentProjectsError(error instanceof Error ? error.message : "Could not load recent projects.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hydrated && saveState === "saved") void refreshRecentProjects();
+  }, [hydrated, project, saveState, refreshRecentProjects]);
+
+  const createNewProject = () => {
+    replaceProject(createDefaultProject("Untitled Project"));
+    setProjectBrowserOpen(false);
+    setImportError("");
+  };
+
+  const openRecentProject = async (id: string) => {
+    try {
+      const recent = await loadProjectById(id);
+      if (!recent) throw new Error("This project is no longer available in local storage.");
+      replaceProject(recent);
+      setProjectBrowserOpen(false);
+      setImportError("");
+    } catch (error) {
+      setRecentProjectsError(error instanceof Error ? error.message : "Could not open this project.");
+    }
+  };
 
   useEffect(() => {
     if (!hydrated) return;
@@ -221,11 +260,33 @@ export default function App() {
           <div className="topbar-divider" />
           <div className="project-title">
             <span className="project-kicker">PROJECT</span>
-            <strong>{project.name}</strong>
+            <input
+              className="project-name-input"
+              aria-label="Project name"
+              value={projectNameDraft}
+              onChange={(event) => setProjectNameDraft(event.target.value)}
+              onBlur={() => {
+                const nextName = projectNameDraft.trim() || "Untitled Project";
+                setProjectNameDraft(nextName);
+                if (nextName !== project.name) updateProjectName(nextName);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
+            />
           </div>
         </div>
 
         <div className="topbar-actions">
+          <button
+            className="topbar-button project-manager-button"
+            type="button"
+            onClick={() => {
+              setProjectBrowserOpen(true);
+              void refreshRecentProjects();
+            }}
+            title="Open recent projects or create a new project"
+          >Projects</button>
           <div className={`save-indicator ${saveState}`}>
             <span className="save-dot" />
             {saveLabel}
@@ -237,6 +298,53 @@ export default function App() {
           <button className="mobile-panel-toggle" type="button" onClick={() => setRightPanelOpen((open) => !open)} aria-label="Toggle properties panel">☷</button>
         </div>
       </header>
+
+      {projectBrowserOpen && (
+        <div className="modal-scrim" onMouseDown={() => setProjectBrowserOpen(false)}>
+          <section
+            className="project-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-dialog-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="dialog-heading">
+              <div>
+                <span className="project-kicker">LOCAL WORKSPACE</span>
+                <h2 id="project-dialog-title">Your projects</h2>
+              </div>
+              <button type="button" className="dialog-close" onClick={() => setProjectBrowserOpen(false)} aria-label="Close project browser">×</button>
+            </div>
+            <button type="button" className="new-project-button" onClick={createNewProject}>
+              <span>＋</span>
+              <span><strong>New project</strong><small>Start with an empty 3D scene</small></span>
+            </button>
+            <div className="recent-list-heading">RECENT PROJECTS <span>{recentProjects.length}</span></div>
+            {recentProjectsError && <p className="dialog-error" role="alert">{recentProjectsError}</p>}
+            <div className="recent-project-list">
+              {recentProjects.map((recent) => (
+                <button
+                  className={`recent-project ${recent.id === project.id ? "current" : ""}`}
+                  type="button"
+                  key={recent.id}
+                  onClick={() => void openRecentProject(recent.id)}
+                >
+                  <span className="recent-project-icon">◈</span>
+                  <span className="recent-project-info">
+                    <strong>{recent.name}</strong>
+                    <small>Edited {new Date(recent.updatedAt).toLocaleString()}</small>
+                  </span>
+                  {recent.id === project.id && <span className="current-project-label">OPEN</span>}
+                </button>
+              ))}
+              {recentProjects.length === 0 && !recentProjectsError && (
+                <p className="dialog-empty">Your saved projects will appear here.</p>
+              )}
+            </div>
+            <p className="dialog-footnote">Projects are stored locally in this browser. Export a .y3d backup to move them to another device.</p>
+          </section>
+        </div>
+      )}
 
       <div className="workspace">
         <aside className="left-rail" aria-label="Creation tools">
