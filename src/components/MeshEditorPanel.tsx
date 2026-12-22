@@ -7,7 +7,7 @@ import {
   moveMeshVertices,
   primitiveToMeshData,
 } from "../lib/mesh";
-import type { SceneObject } from "../types/project";
+import type { PrimitiveKind, SceneObject } from "../types/project";
 
 export default function MeshEditorPanel() {
   const scene = useEditorStore((state) =>
@@ -22,6 +22,7 @@ export default function MeshEditorPanel() {
   const setEditMode = useEditorStore((state) => state.setEditMode);
   const clearMeshSelection = useEditorStore((state) => state.clearMeshSelection);
   const object = scene?.objects.find((candidate) => candidate.id === selectedId);
+  const primitiveKind: PrimitiveKind | undefined = object && object.kind !== "mesh" ? object.kind : undefined;
   const [delta, setDelta] = useState<[number, number, number]>([0, 0.25, 0]);
   const [extrusion, setExtrusion] = useState(0.5);
   const [error, setError] = useState("");
@@ -49,7 +50,7 @@ export default function MeshEditorPanel() {
       </div>
       {!object ? (
         <p className="mesh-editor-empty">Select an object to convert it into editable mesh geometry.</p>
-      ) : object.kind !== "mesh" ? (
+      ) : primitiveKind !== undefined ? (
         <div className="mesh-editor-content">
           <p className="mesh-editor-copy">
             Convert <strong>{object.name}</strong> into editable triangle geometry. This conversion is undoable.
@@ -59,7 +60,7 @@ export default function MeshEditorPanel() {
             type="button"
             onClick={() => {
               try {
-                convertObjectToMesh(object.id, primitiveToMeshData(object.kind));
+                convertObjectToMesh(object.id, primitiveToMeshData(primitiveKind));
                 setError("");
               } catch (cause) {
                 setError(cause instanceof Error ? cause.message : "Could not convert this object.");
@@ -67,7 +68,7 @@ export default function MeshEditorPanel() {
             }}
           >Convert to mesh</button>
         </div>
-      ) : (
+      ) : object.meshData ? (
         <div className="mesh-editor-content">
           <button
             className={`mesh-primary-action ${editMode ? "active" : ""}`}
@@ -138,10 +139,12 @@ export default function MeshEditorPanel() {
           )}
           {!editMode && (
             <p className="mesh-editor-copy">
-              {object.meshData.positions.length / 3} vertices · {object.meshData.indices.length / 3} triangle faces
+              {object.meshData?.positions.length ? object.meshData.positions.length / 3 : 0} vertices · {object.meshData?.indices.length ? object.meshData.indices.length / 3 : 0} triangle faces
             </p>
           )}
         </div>
+      ) : (
+        <p className="mesh-editor-empty">Mesh data is missing. Reconvert or reimport this object.</p>
       )}
       {error && <p className="mesh-editor-error" role="alert">{error}</p>}
     </section>
