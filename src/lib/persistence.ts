@@ -1,5 +1,5 @@
 import type { CharacterLibraryAsset, LibraryAsset, ProjectDocument } from "../types/project";
-import { parseProject } from "./project";
+import { DEFAULT_VIDEO_TIMELINE, parseProject } from "./project";
 
 const DATABASE_NAME = "y3d-production-studio";
 const DATABASE_VERSION = 1;
@@ -201,7 +201,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
     if (asset.kind !== "object") throw new Error("This local object asset is invalid.");
     parseProject({
       format: "Y3D",
-      version: 5,
+      version: 6,
       id: "asset-validation",
       name: "Asset validation",
       createdAt: asset.createdAt,
@@ -225,6 +225,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
         camera: { position: [7, 6, 8], target: [0, 0, 0], fov: 42 },
       }],
       settings: { gridVisible: true },
+      video: structuredClone(DEFAULT_VIDEO_TIMELINE),
     });
     return asset;
   }
@@ -233,7 +234,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
     const asset = value as CharacterLibraryAsset;
     parseProject({
       format: "Y3D",
-      version: 5,
+      version: 6,
       id: "character-asset-validation",
       name: "Character asset validation",
       createdAt: asset.createdAt,
@@ -253,6 +254,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
         }],
       }],
       settings: { gridVisible: true },
+      video: structuredClone(DEFAULT_VIDEO_TIMELINE),
     });
     return asset;
   }
