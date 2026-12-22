@@ -6,7 +6,7 @@ function createTriangleGlb(): File {
     asset: { version: "2.0", generator: "Y3D test fixture" },
     scene: 0,
     scenes: [{ nodes: [0] }],
-    nodes: [{ mesh: 0, name: "Test Triangle" }],
+    nodes: [{ mesh: 0, name: "Test_Triangle" }],
     meshes: [{
       primitives: [{
         attributes: { POSITION: 0 },
@@ -76,7 +76,7 @@ describe("GLB interchange", () => {
     const imported = await importGlbFile(createTriangleGlb());
 
     expect(imported.objects).toHaveLength(1);
-    expect(imported.objects[0].name).toBe("Test Triangle");
+    expect(imported.objects[0].name).toBe("Test_Triangle");
     expect(imported.objects[0].kind).toBe("mesh");
     expect(imported.objects[0].meshData?.positions).toHaveLength(9);
     expect(imported.objects[0].meshData?.indices).toEqual([0, 1, 2]);
