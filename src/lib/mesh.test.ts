@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as THREE from "three";
 import {
   deleteMeshFaces,
   extrudeMeshFaces,
@@ -24,8 +25,8 @@ describe("mesh editing operations", () => {
   });
 
   it("serializes non-indexed buffer geometry", () => {
-    const geometry = new (await import("three")).BufferGeometry();
-    geometry.setAttribute("position", new (await import("three")).Float32BufferAttribute(
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(
       triangle.positions, 3,
     ));
     const mesh = geometryToMeshData(geometry);
