@@ -1,0 +1,237 @@
+import { create } from "zustand";
+import { createDefaultProject, createPrimitive } from "../lib/project";
+import type {
+  EditableObjectPatch,
+  PrimitiveKind,
+  ProjectDocument,
+  Transform,
+  TransformMode,
+} from "../types/project";
+
+const HISTORY_LIMIT = 60;
+
+interface History {
+  past: ProjectDocument[];
+  future: ProjectDocument[];
+}
+
+type SaveState = "saved" | "saving" | "error";
+
+interface EditorState {
+  project: ProjectDocument;
+  selectedId: string | null;
+  selectedIds: string[];
+  activeTool: TransformMode | "select";
+  saveState: SaveState;
+  hydrated: boolean;
+  history: History;
+  addObject: (kind: PrimitiveKind) => void;
+  duplicateSelection: () => void;
+  deleteSelection: () => void;
+  selectObject: (id: string | null, additive?: boolean) => void;
+  setActiveTool: (tool: TransformMode | "select") => void;
+  updateObject: (id: string, patch: EditableObjectPatch) => void;
+  updateTransform: (id: string, transform: Transform) => void;
+  updateProjectName: (name: string) => void;
+  replaceProject: (project: ProjectDocument) => void;
+  undo: () => void;
+  redo: () => void;
+  setSaveState: (state: SaveState) => void;
+  setHydrated: () => void;
+}
+
+function withDocumentEdit(
+  state: EditorState,
+  edit: (project: ProjectDocument) => ProjectDocument,
+): Pick<EditorState, "project" | "history"> {
+  const updated = edit(state.project);
+  return {
+    project: { ...updated, updatedAt: new Date().toISOString() },
+    history: {
+      past: [...state.history.past, state.project].slice(-HISTORY_LIMIT),
+      future: [],
+    },
+  };
+}
+
+function updateActiveScene(
+  project: ProjectDocument,
+  update: (objects: ProjectDocument["scenes"][number]["objects"]) => ProjectDocument["scenes"][number]["objects"],
+): ProjectDocument {
+  return {
+    ...project,
+    scenes: project.scenes.map((scene) =>
+      scene.id === project.activeSceneId
+        ? { ...scene, objects: update(scene.objects) }
+        : scene,
+    ),
+  };
+}
+
+export const useEditorStore = create<EditorState>((set) => ({
+  project: createDefaultProject(),
+  selectedId: null,
+  selectedIds: [],
+  activeTool: "select",
+  saveState: "saved",
+  hydrated: false,
+  history: { past: [], future: [] },
+
+  addObject: (kind) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const object = createPrimitive(kind, scene?.objects.length ?? 0);
+      return {
+        ...withDocumentEdit(state, (project) =>
+          updateActiveScene(project, (objects) => [...objects, object]),
+        ),
+        selectedId: object.id,
+        selectedIds: [object.id],
+      };
+    }),
+
+  duplicateSelection: () =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      if (!scene) return state;
+      const selected = scene.objects.filter((object) =>
+        state.selectedIds.includes(object.id),
+      );
+      if (selected.length === 0) return state;
+
+      const duplicates = selected.map((object) => ({
+        ...structuredClone(object),
+        id: globalThis.crypto?.randomUUID?.() ?? `copy-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        name: `${object.name} Copy`,
+        transform: {
+          ...object.transform,
+          position: [
+            object.transform.position[0] + 0.7,
+            object.transform.position[1],
+            object.transform.position[2] + 0.7,
+          ] as [number, number, number],
+        },
+      }));
+      return {
+        ...withDocumentEdit(state, (project) =>
+          updateActiveScene(project, (objects) => [...objects, ...duplicates]),
+        ),
+        selectedId: duplicates[duplicates.length - 1].id,
+        selectedIds: duplicates.map((object) => object.id),
+      };
+    }),
+
+  deleteSelection: () =>
+    set((state) => {
+      if (state.selectedIds.length === 0) return state;
+      const ids = new Set(state.selectedIds);
+      return {
+        ...withDocumentEdit(state, (project) =>
+          updateActiveScene(project, (objects) =>
+            objects.filter((object) => !ids.has(object.id)),
+          ),
+        ),
+        selectedId: null,
+        selectedIds: [],
+      };
+    }),
+
+  selectObject: (id, additive = false) =>
+    set((state) => {
+      if (id === null) return { selectedId: null, selectedIds: [] };
+      if (!additive) return { selectedId: id, selectedIds: [id] };
+      const selected = new Set(state.selectedIds);
+      if (selected.has(id)) selected.delete(id);
+      else selected.add(id);
+      const selectedIds = [...selected];
+      return {
+        selectedIds,
+        selectedId: selected.has(id) ? id : selectedIds.at(-1) ?? null,
+      };
+    }),
+
+  setActiveTool: (activeTool) => set({ activeTool }),
+
+  updateObject: (id, patch) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) =>
+        updateActiveScene(project, (objects) =>
+          objects.map((object) =>
+            object.id === id
+              ? {
+                  ...object,
+                  ...patch,
+                  transform: patch.transform
+                    ? structuredClone(patch.transform)
+                    : object.transform,
+                }
+              : object,
+          ),
+        ),
+      ),
+    })),
+
+  updateTransform: (id, transform) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) =>
+        updateActiveScene(project, (objects) =>
+          objects.map((object) =>
+            object.id === id
+              ? { ...object, transform: structuredClone(transform) }
+              : object,
+          ),
+        ),
+      ),
+    })),
+
+  updateProjectName: (name) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => ({ ...project, name })),
+    })),
+
+  replaceProject: (project) =>
+    set({
+      project,
+      selectedId: null,
+      selectedIds: [],
+      history: { past: [], future: [] },
+      saveState: "saved",
+    }),
+
+  undo: () =>
+    set((state) => {
+      const previous = state.history.past.at(-1);
+      if (!previous) return state;
+      return {
+        project: previous,
+        history: {
+          past: state.history.past.slice(0, -1),
+          future: [state.project, ...state.history.future],
+        },
+        selectedId: null,
+        selectedIds: [],
+      };
+    }),
+
+  redo: () =>
+    set((state) => {
+      const next = state.history.future[0];
+      if (!next) return state;
+      return {
+        project: next,
+        history: {
+          past: [...state.history.past, state.project].slice(-HISTORY_LIMIT),
+          future: state.history.future.slice(1),
+        },
+        selectedId: null,
+        selectedIds: [],
+      };
+    }),
+
+  setSaveState: (saveState) => set({ saveState }),
+  setHydrated: () => set({ hydrated: true }),
+}));

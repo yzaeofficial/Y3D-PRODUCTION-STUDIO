@@ -1,0 +1,332 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ChangeEvent, KeyboardEvent } from "react";
+import Viewport from "./components/Viewport";
+import Outliner from "./components/Outliner";
+import Inspector from "./components/Inspector";
+import { loadProject, saveProject } from "./lib/persistence";
+import { parseProject, serializeProject } from "./lib/project";
+import { useEditorStore } from "./store/editor-store";
+import type { PrimitiveKind, TransformMode } from "./types/project";
+
+const tools: { id: TransformMode | "select"; label: string; icon: string; key: string }[] = [
+  { id: "select", label: "Select", icon: "cursor", key: "Q" },
+  { id: "translate", label: "Move", icon: "move", key: "G" },
+  { id: "rotate", label: "Rotate", icon: "rotate", key: "R" },
+  { id: "scale", label: "Scale", icon: "scale", key: "S" },
+];
+
+const primitives: { kind: PrimitiveKind; label: string; glyph: string }[] = [
+  { kind: "box", label: "Cube", glyph: "◇" },
+  { kind: "sphere", label: "Sphere", glyph: "○" },
+  { kind: "cylinder", label: "Cylinder", glyph: "▤" },
+  { kind: "cone", label: "Cone", glyph: "△" },
+  { kind: "plane", label: "Plane", glyph: "□" },
+];
+
+function downloadFile(contents: string, filename: string, mimeType: string) {
+  const url = URL.createObjectURL(new Blob([contents], { type: mimeType }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function ToolGlyph({ name }: { name: string }) {
+  const paths: Record<string, string> = {
+    cursor: "M5 3l14 9-7 1-3 7z",
+    move: "M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3m16-3-3-3m3 3-3 3",
+    rotate: "M20 7v5h-5M20 12a8 8 0 1 1-2.34-5.66L20 9",
+    scale: "M4 9V4h5M20 15v5h-5M4 4l6 6m10 10-6-6",
+  };
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d={paths[name] ?? paths.cursor} />
+    </svg>
+  );
+}
+
+export default function App() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const project = useEditorStore((state) => state.project);
+  const hydrated = useEditorStore((state) => state.hydrated);
+  const saveState = useEditorStore((state) => state.saveState);
+  const activeTool = useEditorStore((state) => state.activeTool);
+  const setActiveTool = useEditorStore((state) => state.setActiveTool);
+  const addObject = useEditorStore((state) => state.addObject);
+  const deleteSelection = useEditorStore((state) => state.deleteSelection);
+  const duplicateSelection = useEditorStore((state) => state.duplicateSelection);
+  const undo = useEditorStore((state) => state.undo);
+  const redo = useEditorStore((state) => state.redo);
+  const replaceProject = useEditorStore((state) => state.replaceProject);
+  const setSaveState = useEditorStore((state) => state.setSaveState);
+  const setHydrated = useEditorStore((state) => state.setHydrated);
+  const [importError, setImportError] = useState("");
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadProject()
+      .then((saved) => {
+        if (active && saved) replaceProject(saved);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setSaveState("error");
+          setImportError(error instanceof Error ? error.message : "Could not restore the saved project.");
+        }
+      })
+      .finally(() => {
+        if (active) setHydrated();
+      });
+    return () => {
+      active = false;
+    };
+  }, [replaceProject, setHydrated, setSaveState]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    setSaveState("saving");
+    const timer = window.setTimeout(() => {
+      saveProject(project)
+        .then(() => setSaveState("saved"))
+        .catch(() => setSaveState("error"));
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [project, hydrated, setSaveState]);
+
+  const saveNow = useCallback(async () => {
+    setSaveState("saving");
+    try {
+      await saveProject(useEditorStore.getState().project);
+      setSaveState("saved");
+    } catch {
+      setSaveState("error");
+    }
+  }, [setSaveState]);
+
+  const exportProject = useCallback(() => {
+    const document = useEditorStore.getState().project;
+    downloadFile(
+      serializeProject(document),
+      `${document.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "y3d-project"}.y3d`,
+      "application/json",
+    );
+  }, []);
+
+  const importProject = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseProject(JSON.parse(text) as unknown);
+      replaceProject(parsed);
+      setImportError("");
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : "Could not open this project file.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+
+  useEffect(() => {
+    const handleShortcut = (event: globalThis.KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ) return;
+
+      const modifier = event.ctrlKey || event.metaKey;
+      if (modifier && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if (modifier && event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        redo();
+      } else if (event.key === "Delete" || event.key === "Backspace") {
+        deleteSelection();
+      } else if (!modifier) {
+        const key = event.key.toLowerCase();
+        if (key === "q") setActiveTool("select");
+        if (key === "g") setActiveTool("translate");
+        if (key === "r") setActiveTool("rotate");
+        if (key === "s") setActiveTool("scale");
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [deleteSelection, redo, setActiveTool, undo]);
+
+  const saveLabel =
+    saveState === "saving" ? "Saving…" : saveState === "error" ? "Save error" : "Saved locally";
+
+  return (
+    <main className="studio">
+      <header className="topbar">
+        <div className="brand-cluster">
+          <div className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 30 30" fill="none">
+              <path d="M15 2.8 26.1 9v12L15 27.2 3.9 21V9L15 2.8Z" stroke="currentColor" strokeWidth="1.6" />
+              <path d="m4.5 9.3 10.5 6 10.5-6M15 15.3v11" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </div>
+          <div className="brand-name">Y3D <span>STUDIO</span></div>
+          <div className="topbar-divider" />
+          <div className="project-title">
+            <span className="project-kicker">PROJECT</span>
+            <strong>{project.name}</strong>
+          </div>
+        </div>
+
+        <div className="topbar-actions">
+          <div className={`save-indicator ${saveState}`}>
+            <span className="save-dot" />
+            {saveLabel}
+          </div>
+          <button className="topbar-button" type="button" onClick={undo} title="Undo (Ctrl+Z)">↶ <span>Undo</span></button>
+          <button className="topbar-button" type="button" onClick={redo} title="Redo (Ctrl+Shift+Z)">↷ <span>Redo</span></button>
+          <button className="topbar-button" type="button" onClick={() => void saveNow()} title="Save locally">Save</button>
+          <button className="export-button" type="button" onClick={exportProject}>Export project <span>↗</span></button>
+          <button className="mobile-panel-toggle" type="button" onClick={() => setRightPanelOpen((open) => !open)} aria-label="Toggle properties panel">☷</button>
+        </div>
+      </header>
+
+      <div className="workspace">
+        <aside className="left-rail" aria-label="Creation tools">
+          <div className="rail-group">
+            <div className="rail-label">TOOLS</div>
+            {tools.map((tool) => (
+              <button
+                className={`rail-tool ${activeTool === tool.id ? "active" : ""}`}
+                key={tool.id}
+                type="button"
+                aria-label={tool.label}
+                title={`${tool.label} (${tool.key})`}
+                onClick={() => setActiveTool(tool.id)}
+              >
+                <ToolGlyph name={tool.icon} />
+                <span>{tool.key}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="rail-separator" />
+          <div className="rail-group add-group">
+            <div className="rail-label">ADD</div>
+            <button
+              className={`rail-tool add-trigger ${addMenuOpen ? "active" : ""}`}
+              type="button"
+              aria-expanded={addMenuOpen}
+              onClick={() => setAddMenuOpen((open) => !open)}
+              title="Add primitive object"
+            >
+              <span className="add-plus">+</span>
+              <span>ADD</span>
+            </button>
+            {addMenuOpen && (
+              <div className="add-menu">
+                <div className="menu-title">ADD PRIMITIVE</div>
+                {primitives.map((primitive) => (
+                  <button
+                    type="button"
+                    key={primitive.kind}
+                    onClick={() => {
+                      addObject(primitive.kind);
+                      setAddMenuOpen(false);
+                    }}
+                  >
+                    <span>{primitive.glyph}</span>{primitive.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
+
+        <section className="main-stage">
+          <div className="stage-toolbar">
+            <div className="stage-breadcrumb"><span>WORKSPACE</span><b>/</b><strong>SCENE EDITOR</strong></div>
+            <div className="stage-controls">
+              <span className="tool-state">{tools.find((tool) => tool.id === activeTool)?.label ?? "Select"} tool</span>
+              <button
+                type="button"
+                className="small-action"
+                onClick={duplicateSelection}
+                title="Duplicate selection"
+              >Duplicate</button>
+              <button
+                type="button"
+                className="small-action danger-action"
+                onClick={deleteSelection}
+                title="Delete selection"
+              >Delete</button>
+              <button type="button" className="small-action" onClick={() => fileInputRef.current?.click()}>Open project</button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".y3d,.json,application/json"
+                hidden
+                onChange={(event) => void importProject(event)}
+              />
+            </div>
+          </div>
+
+          <div className="viewport-frame">
+            <Viewport />
+            {importError && (
+              <div className="error-toast" role="alert">
+                <span>{importError}</span>
+                <button type="button" onClick={() => setImportError("")} aria-label="Dismiss error">×</button>
+              </div>
+            )}
+          </div>
+
+          <section className="timeline-dock">
+            <div className="timeline-head">
+              <div className="timeline-heading"><span className="timeline-icon">▤</span> TIMELINE <span className="timeline-stage">STAGE 4</span></div>
+              <div className="timeline-frame-readout">FRAME <strong>001</strong> <span>/</span> 240</div>
+            </div>
+            <div className="timeline-body">
+              <div className="track-labels">
+                <div>Scene</div>
+                <div>Animation tracks</div>
+              </div>
+              <div className="timeline-ruler">
+                <div className="ruler-ticks">
+                  {Array.from({ length: 9 }, (_, index) => (
+                    <span key={index}>{String(index * 30 + 1).padStart(3, "0")}</span>
+                  ))}
+                </div>
+                <div className="timeline-empty">
+                  <div className="playhead" />
+                  <span>Animation tracks and keyframes will be available in Stage 4.</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <footer className="statusbar">
+            <span><i className="status-square" /> {hydrated ? "PROJECT READY" : "RESTORING PROJECT…"}</span>
+            <span>LOCAL PROJECT</span>
+            <span>Y3D DOCUMENT V1</span>
+            <span className="status-spacer" />
+            <span>WEBGL VIEWPORT</span>
+          </footer>
+        </section>
+
+        <aside className={`right-dock ${rightPanelOpen ? "open" : "closed"}`}>
+          <Outliner />
+          <Inspector />
+          <div className="dock-footer">
+            <span>OBJECTS UPDATE IN REAL TIME</span>
+            <span className="dock-footer-mark">Y3D / 01</span>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}
