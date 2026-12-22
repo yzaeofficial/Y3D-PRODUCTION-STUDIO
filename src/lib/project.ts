@@ -106,7 +106,7 @@ function isSceneObject(value: unknown): value is SceneObject {
   );
 }
 
-export function createDefaultProject(): ProjectDocument {
+export function createDefaultProject(name = "Untitled Project"): ProjectDocument {
   const now = new Date().toISOString();
   const sceneId = createId();
 
@@ -114,7 +114,7 @@ export function createDefaultProject(): ProjectDocument {
     format: FORMAT,
     version: PROJECT_VERSION,
     id: createId(),
-    name: "Untitled Project",
+    name,
     createdAt: now,
     updatedAt: now,
     activeSceneId: sceneId,
