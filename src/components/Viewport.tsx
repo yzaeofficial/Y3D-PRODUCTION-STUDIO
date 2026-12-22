@@ -226,29 +226,52 @@ export default function Viewport() {
   const controlsRef = useRef<ElementRef<typeof OrbitControls>>(null);
   const selectedId = useEditorStore((state) => state.selectedId);
   const setGridVisible = useEditorStore((state) => state.setGridVisible);
+  const updateSceneCamera = useEditorStore((state) => state.updateSceneCamera);
   const scene = useEditorStore((state) =>
     state.project.scenes.find((candidate) => candidate.id === state.project.activeSceneId),
   );
   const selectObject = useEditorStore((state) => state.selectObject);
   const gridVisible = useEditorStore((state) => state.project.settings.gridVisible);
 
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls || !scene) return;
+    controls.object.position.set(...scene.camera.position);
+    if (controls.object instanceof THREE.PerspectiveCamera) {
+      controls.object.fov = scene.camera.fov;
+      controls.object.updateProjectionMatrix();
+    }
+    controls.target.set(...scene.camera.target);
+    controls.update();
+  }, [scene?.id, scene?.camera.fov]);
+
+  const environment = scene?.environment;
+
   return (
     <div className="viewport-canvas">
       <Canvas
         shadows
         dpr={[1, 1.7]}
-        camera={{ position: [7, 6, 8], fov: 42, near: 0.1, far: 250 }}
+        camera={{
+          position: scene?.camera.position ?? [7, 6, 8],
+          fov: scene?.camera.fov ?? 42,
+          near: 0.1,
+          far: 250,
+        }}
         gl={{ antialias: true, alpha: false }}
         onPointerMissed={() => selectObject(null)}
         fallback={<div className="canvas-fallback">WebGL is not available in this browser.</div>}
       >
-        <color attach="background" args={["#11151b"]} />
-        <ambientLight intensity={0.72} />
+        <color attach="background" args={[environment?.backgroundColor ?? "#11151b"]} />
+        {environment?.fogEnabled && (
+          <fog attach="fog" args={[environment.fogColor, environment.fogNear, environment.fogFar]} />
+        )}
+        <ambientLight intensity={environment?.ambientIntensity ?? 0.72} />
         <hemisphereLight args={["#d6e2f0", "#272d36", 0.85]} />
         <directionalLight
           castShadow
           position={[6, 10, 5]}
-          intensity={2.1}
+          intensity={environment?.sunIntensity ?? 2.1}
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
         />
@@ -292,6 +315,19 @@ export default function Viewport() {
             controls.update();
           }}
         >Home view</button>
+        <button
+          type="button"
+          onClick={() => {
+            const controls = controlsRef.current;
+            if (!controls) return;
+            const position = controls.object.position.toArray() as [number, number, number];
+            const target = controls.target.toArray() as [number, number, number];
+            const fov = controls.object instanceof THREE.PerspectiveCamera
+              ? controls.object.fov
+              : scene?.camera.fov ?? 42;
+            updateSceneCamera({ position, target, fov });
+          }}
+        >Save camera</button>
         <button
           type="button"
           aria-pressed={gridVisible}
