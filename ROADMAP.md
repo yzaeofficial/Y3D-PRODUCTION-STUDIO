@@ -121,15 +121,17 @@ Do not mark a feature complete because a button or panel merely exists. Known li
 - Reordering/renaming hierarchy entries persists across reload.
 
 ### 1.9 GLTF/GLB interchange
-- [ ] Import GLTF/GLB into the current scene.
-- [ ] Export supported scene objects to GLB.
-- [ ] Report unsupported or missing external resources.
-- [ ] Preserve imported mesh geometry, transforms, materials, and supported animations.
+- [x] Add a static binary GLB importer for triangle meshes, transforms, vertex normals, UVs, and basic PBR material values.
+- [x] Add GLB export for visible primitives and imported triangle meshes.
+- [x] Report unsupported textures, multi-material meshes, and embedded rig/animation data.
+- [ ] Add automated fixture tests and browser-level GLB import/export round-trip verification.
+- [ ] Add full material/texture round-trip and animated rig import in Stage 4.
 
 **Acceptance criteria**
-- A sample GLB round-trips with geometry and material appearance intact within documented format limitations.
-- Import errors are visible and do not corrupt the open project.
-- Exported GLB can be reopened in Y3D.
+- Static triangle mesh geometry, transforms, normals, UVs, base color, roughness, and metalness are represented in the Y3D scene document.
+- Import errors are visible and do not replace the current project; unsupported content is reported rather than silently claimed as preserved.
+- Exported GLB can be reopened in Y3D and its supported geometry/material fields are retained.
+- Rigging, animation, texture maps, and multi-material preservation remain explicit limitations until their later implementation tasks pass.
 
 ### 1.10 Stage 1 verification
 - [ ] Add unit tests for document schema, history, and persistence.
