@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { MeshData, PrimitiveKind, SceneObject } from "../types/project";
+import type { AnimationClip, MeshData, PrimitiveKind, SceneObject } from "../types/project";
 
 function createId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `mesh-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -160,8 +160,9 @@ function makeImportedGeometry(data: MeshData): THREE.BufferGeometry {
   return geometry;
 }
 
-export async function exportSceneToGlb(objects: SceneObject[]): Promise<ArrayBuffer> {
+export async function exportSceneToGlb(objects: SceneObject[], animations: AnimationClip[] = []): Promise<ArrayBuffer> {
   const scene = new THREE.Scene();
+  const meshById = new Map<string, THREE.Mesh>();
 
   for (const object of objects) {
     if (!object.visible) continue;
@@ -180,7 +181,35 @@ export async function exportSceneToGlb(objects: SceneObject[]): Promise<ArrayBuf
     mesh.rotation.set(...object.transform.rotation);
     mesh.scale.set(...object.transform.scale);
     scene.add(mesh);
+    meshById.set(object.id, mesh);
   }
+
+  const gltfAnimations = animations.map((animation) => {
+    const tracks: THREE.KeyframeTrack[] = [];
+    for (const track of animation.tracks) {
+      const mesh = meshById.get(track.targetObjectId);
+      if (!mesh || track.keyframes.length === 0) continue;
+      const times = track.keyframes.map((keyframe) => keyframe.frame / animation.fps);
+      const positions = track.keyframes.flatMap((keyframe) => keyframe.transform.position);
+      const rotations = track.keyframes.flatMap((keyframe) => {
+        const quaternion = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(...keyframe.transform.rotation),
+        );
+        return [quaternion.x, quaternion.y, quaternion.z, quaternion.w];
+      });
+      const scales = track.keyframes.flatMap((keyframe) => keyframe.transform.scale);
+      tracks.push(
+        new THREE.VectorKeyframeTrack(`${mesh.uuid}.position`, times, positions),
+        new THREE.QuaternionKeyframeTrack(`${mesh.uuid}.quaternion`, times, rotations),
+        new THREE.VectorKeyframeTrack(`${mesh.uuid}.scale`, times, scales),
+      );
+    }
+    return new THREE.AnimationClip(
+      animation.name,
+      animation.durationFrames / animation.fps,
+      tracks,
+    );
+  }).filter((animation) => animation.tracks.length > 0);
 
   return new Promise((resolve, reject) => {
     new GLTFExporter().parse(
@@ -193,7 +222,7 @@ export async function exportSceneToGlb(objects: SceneObject[]): Promise<ArrayBuf
         }
       },
       (error) => reject(error instanceof Error ? error : new Error("Could not export this scene as GLB.")),
-      { binary: true },
+      { binary: true, animations: gltfAnimations },
     );
   });
 }
