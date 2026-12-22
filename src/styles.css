@@ -155,6 +155,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .color-control { display: flex; align-items: center; gap: 8px; }
 .color-value { color: #7f8995; font: 8px "DM Mono", monospace; }
 .color-control input { width: 31px; height: 23px; padding: 1px; background: #11151a; border: 1px solid #39414c; border-radius: 3px; cursor: pointer; }
+.material-number { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; color: #a7b0bb; font-size: 10px; }
+.material-number input { width: 70px; height: 25px; padding: 0 6px; border: 1px solid #303741; background: #11151a; color: #d0d5dc; border-radius: 2px; font: 10px "DM Mono", monospace; }
 .property-note { color: #65707d; font-size: 9px; margin: 10px 0 0; line-height: 1.45; }
 .dock-footer { margin-top: auto; display: flex; justify-content: space-between; padding: 12px 13px; color: #606a77; font: 8px "DM Mono", monospace; letter-spacing: .06em; }
 .dock-footer-mark { color: #a17c58; }
