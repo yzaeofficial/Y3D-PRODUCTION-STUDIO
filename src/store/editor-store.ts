@@ -51,6 +51,101 @@ interface EditorState {
   clearMeshSelection: () => void;
   convertObjectToMesh: (id: string, meshData: MeshData) => void;
   updateMeshData: (id: string, meshData: MeshData) => void;
+  createCharacter: (name?: string) => void;
+  selectCharacter: (id: string | null) => void;
+  updateCharacter: (id: string, appearance: CharacterAppearance) => void;
+  renameCharacter: (id: string, name: string) => void;
+  deleteCharacter: (id: string) => void;
+  duplicateSelection: () => void;
+  deleteSelection: () => void;
+  selectObject: (id: string | null, additive?: boolean) => void;
+  setActiveTool: (tool: TransformMode | "select") => void;
+  updateObject: (id: string, patch: EditableObjectPatch) => void;
+  updateTransform: (id: string, transform: Transform) => void;
+  updateProjectName: (name: string) => void;
+  replaceProject: (project: ProjectDocument) => void;
+  undo: () => void;
+  redo: () => void;
+  setSaveState: (state: SaveState) => void;
+  setHydrated: () => void;
+}
+
+function withDocumentEdit(
+  state: EditorState,
+  edit: (project: ProjectDocument) => ProjectDocument,
+): Pick<EditorState, "project" | "history"> {
+  const updated = edit(state.project);
+  return {
+    project: { ...updated, updatedAt: new Date().toISOString() },
+    history: {
+      past: [...state.history.past, state.project].slice(-HISTORY_LIMIT),
+      future: [],
+    },
+  };
+}
+
+function updateActiveScene(
+  project: ProjectDocument,
+  update: (objects: ProjectDocument["scenes"][number]["objects"]) => ProjectDocument["scenes"][number]["objects"],
+): ProjectDocument {
+  return {
+    ...project,
+    scenes: project.scenes.map((scene) => {
+      if (scene.id !== project.activeSceneId) return scene;
+      const objects = update(scene.objects);
+      const liveIds = new Set(objects.map((object) => object.id));
+      return {
+        ...scene,
+        objects,
+        characters: scene.characters.filter((character) =>
+          character.objectIds.every((id) => liveIds.has(id)),
+        ),
+      };
+    }),
+  };
+}
+
+export const useEditorStore = create<EditorState>((set) => ({
+  project: createDefaultProject(),
+  selectedId: null,
+  selectedIds: [],
+  activeTool: "select",
+  saveState: "saved",
+  hydrated: false,
+  editMode: false,
+  selectedVertexIndices: [],
+  selectedEdgeIndices: [],
+  selectedFaceIndices: [],
+  activeCharacterId: null,
+  history: { past: [], future: [] },
+
+  addObject: (kind) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const object = createPrimitive(kind, scene?.objects.length ?? 0);
+      return {
+        ...withDocumentEdit(state, (project) =>
+          updateActiveScene(project, (objects) => [...objects, object]),
+        ),
+        selectedId: object.id,
+        selectedIds: [object.id],
+      };
+    }),
+
+  addImportedObjects: (objects) =>
+    set((state) => {
+      if (objects.length === 0) return state;
+      return {
+        ...withDocumentEdit(state, (project) =>
+          updateActiveScene(project, (current) => [...current, ...objects]),
+        ),
+        selectedId: objects[0].id,
+        selectedIds: objects.map((object) => object.id),
+      };
+    }),
+
   createCharacter: (name) =>
     set((state) => {
       const scene = state.project.scenes.find(
@@ -175,89 +270,6 @@ interface EditorState {
         activeCharacterId: state.activeCharacterId === id ? null : state.activeCharacterId,
         selectedId: null,
         selectedIds: [],
-      };
-    }),
-
-  duplicateSelection: () => void;
-  deleteSelection: () => void;
-  selectObject: (id: string | null, additive?: boolean) => void;
-  setActiveTool: (tool: TransformMode | "select") => void;
-  updateObject: (id: string, patch: EditableObjectPatch) => void;
-  updateTransform: (id: string, transform: Transform) => void;
-  updateProjectName: (name: string) => void;
-  replaceProject: (project: ProjectDocument) => void;
-  undo: () => void;
-  redo: () => void;
-  setSaveState: (state: SaveState) => void;
-  setHydrated: () => void;
-}
-
-function withDocumentEdit(
-  state: EditorState,
-  edit: (project: ProjectDocument) => ProjectDocument,
-): Pick<EditorState, "project" | "history"> {
-  const updated = edit(state.project);
-  return {
-    project: { ...updated, updatedAt: new Date().toISOString() },
-    history: {
-      past: [...state.history.past, state.project].slice(-HISTORY_LIMIT),
-      future: [],
-    },
-  };
-}
-
-function updateActiveScene(
-  project: ProjectDocument,
-  update: (objects: ProjectDocument["scenes"][number]["objects"]) => ProjectDocument["scenes"][number]["objects"],
-): ProjectDocument {
-  return {
-    ...project,
-    scenes: project.scenes.map((scene) =>
-      scene.id === project.activeSceneId
-        ? { ...scene, objects: update(scene.objects) }
-        : scene,
-    ),
-  };
-}
-
-export const useEditorStore = create<EditorState>((set) => ({
-  project: createDefaultProject(),
-  selectedId: null,
-  selectedIds: [],
-  activeTool: "select",
-  saveState: "saved",
-  hydrated: false,
-  editMode: false,
-  selectedVertexIndices: [],
-  selectedEdgeIndices: [],
-  selectedFaceIndices: [],
-  activeCharacterId: null,
-  history: { past: [], future: [] },
-
-  addObject: (kind) =>
-    set((state) => {
-      const scene = state.project.scenes.find(
-        (candidate) => candidate.id === state.project.activeSceneId,
-      );
-      const object = createPrimitive(kind, scene?.objects.length ?? 0);
-      return {
-        ...withDocumentEdit(state, (project) =>
-          updateActiveScene(project, (objects) => [...objects, object]),
-        ),
-        selectedId: object.id,
-        selectedIds: [object.id],
-      };
-    }),
-
-  addImportedObjects: (objects) =>
-    set((state) => {
-      if (objects.length === 0) return state;
-      return {
-        ...withDocumentEdit(state, (project) =>
-          updateActiveScene(project, (current) => [...current, ...objects]),
-        ),
-        selectedId: objects[0].id,
-        selectedIds: objects.map((object) => object.id),
       };
     }),
 
