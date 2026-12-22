@@ -1,30 +1,42 @@
-import { useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, TransformControls } from "@react-three/drei";
 import * as THREE from "three";
 import { useEditorStore } from "../store/editor-store";
 import type { SceneObject } from "../types/project";
 
-function SceneMesh({
-  object,
-  selected,
-}: {
-  object: SceneObject;
-  selected: boolean;
-}) {
+function SceneMesh({ object, selected }: { object: SceneObject; selected: boolean }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const activeTool = useEditorStore((state) => state.activeTool);
   const selectObject = useEditorStore((state) => state.selectObject);
+  const importedGeometry = useMemo(() => {
+    if (object.kind !== "mesh" || !object.meshData) return null;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(object.meshData.positions, 3));
+    geometry.setIndex(object.meshData.indices);
+    if (object.meshData.normals) {
+      geometry.setAttribute("normal", new THREE.Float32BufferAttribute(object.meshData.normals, 3));
+    } else {
+      geometry.computeVertexNormals();
+    }
+    if (object.meshData.uvs) {
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(object.meshData.uvs, 2));
+    }
+    geometry.computeBoundingSphere();
+    return geometry;
+  }, [object.kind, object.meshData]);
+
+  useEffect(() => () => importedGeometry?.dispose(), [importedGeometry]);
 
   const mesh = (
     <mesh
       ref={meshRef}
+      geometry={importedGeometry ?? undefined}
       position={object.transform.position}
       rotation={object.transform.rotation}
       scale={object.transform.scale}
       visible={object.visible}
-      castShadow
-      receiveShadow
+      castShadow receiveShadow
       onClick={(event) => {
         event.stopPropagation();
         selectObject(object.id, event.nativeEvent.shiftKey);
@@ -37,8 +49,8 @@ function SceneMesh({
       {object.kind === "plane" && <planeGeometry args={[2, 2]} />}
       <meshStandardMaterial
         color={object.color}
-        roughness={0.72}
-        metalness={0.08}
+        roughness={object.roughness}
+        metalness={object.metalness}
         emissive={selected ? "#3c2b17" : "#000000"}
         emissiveIntensity={selected ? 0.65 : 0}
         side={object.kind === "plane" ? THREE.DoubleSide : THREE.FrontSide}
@@ -49,18 +61,15 @@ function SceneMesh({
   if (!selected || activeTool === "select") return mesh;
 
   return (
-    <TransformControls
-      mode={activeTool}
-      onMouseUp={() => {
-        if (!meshRef.current) return;
-        const meshObject = meshRef.current;
-        useEditorStore.getState().updateTransform(object.id, {
-          position: [meshObject.position.x, meshObject.position.y, meshObject.position.z],
-          rotation: [meshObject.rotation.x, meshObject.rotation.y, meshObject.rotation.z],
-          scale: [meshObject.scale.x, meshObject.scale.y, meshObject.scale.z],
-        });
-      }}
-    >
+    <TransformControls mode={activeTool} onMouseUp={() => {
+      if (!meshRef.current) return;
+      const current = meshRef.current;
+      useEditorStore.getState().updateTransform(object.id, {
+        position: [current.position.x, current.position.y, current.position.z],
+        rotation: [current.rotation.x, current.rotation.y, current.rotation.z],
+        scale: [current.scale.x, current.scale.y, current.scale.z],
+      });
+    }}>
       {mesh}
     </TransformControls>
   );
@@ -68,9 +77,7 @@ function SceneMesh({
 
 export default function Viewport() {
   const scene = useEditorStore((state) =>
-    state.project.scenes.find(
-      (candidate) => candidate.id === state.project.activeSceneId,
-    ),
+    state.project.scenes.find((candidate) => candidate.id === state.project.activeSceneId),
   );
   const selectedId = useEditorStore((state) => state.selectedId);
   const selectObject = useEditorStore((state) => state.selectObject);
@@ -79,8 +86,7 @@ export default function Viewport() {
   return (
     <div className="viewport-canvas">
       <Canvas
-        shadows
-        dpr={[1, 1.7]}
+        shadows dpr={[1, 1.7]}
         camera={{ position: [7, 6, 8], fov: 42, near: 0.1, far: 250 }}
         gl={{ antialias: true, alpha: false }}
         onPointerMissed={() => selectObject(null)}
@@ -89,33 +95,16 @@ export default function Viewport() {
         <color attach="background" args={["#11151b"]} />
         <ambientLight intensity={0.72} />
         <hemisphereLight args={["#d6e2f0", "#272d36", 0.85]} />
-        <directionalLight
-          castShadow
-          position={[6, 10, 5]}
-          intensity={2.1}
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-        />
-        {gridVisible && (
-          <gridHelper
-            args={[80, 80, "#414957", "#252c35"]}
-            position={[0, -0.012, 0]}
-          />
-        )}
+        <directionalLight castShadow position={[6, 10, 5]} intensity={2.1}
+          shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
+        {gridVisible && <gridHelper args={[80, 80, "#414957", "#252c35"]} position={[0, -0.012, 0]} />}
         <axesHelper args={[1.8]} />
         {scene?.objects.map((object) => (
-          <SceneMesh
-            key={object.id}
-            object={object}
-            selected={object.id === selectedId}
-          />
+          <SceneMesh key={object.id} object={object} selected={object.id === selectedId} />
         ))}
         <OrbitControls makeDefault minDistance={2} maxDistance={65} />
       </Canvas>
-      <div className="viewport-label">
-        <span className="live-dot" />
-        PERSPECTIVE
-      </div>
+      <div className="viewport-label"><span className="live-dot" /> PERSPECTIVE</div>
       <div className="viewport-hint">
         Orbit: drag · Pan: right-drag · Zoom: scroll · Multi-select: Shift + click
       </div>
