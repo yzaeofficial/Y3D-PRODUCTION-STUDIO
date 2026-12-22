@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { createDefaultProject, createPrimitive } from "../lib/project";
+import { createDefaultProject, createPrimitive, DEFAULT_SCENE_CAMERA, DEFAULT_SCENE_ENVIRONMENT } from "../lib/project";
 import { getMeshEdges } from "../lib/mesh";
 import { buildCharacter, DEFAULT_CHARACTER_APPEARANCE } from "../lib/character";
 import {
@@ -11,6 +11,8 @@ import type {
   AnimationClip,
   CharacterAppearance,
   EditableObjectPatch,
+  SceneCamera,
+  SceneEnvironment,
   PrimitiveKind,
   ProjectDocument,
   MeshData,
@@ -58,6 +60,13 @@ interface EditorState {
   addKeyframe: () => void;
   removeKeyframeAtCurrentFrame: () => void;
   deleteAnimation: (id: string) => void;
+  createScene: (name?: string) => void;
+  duplicateActiveScene: () => void;
+  renameActiveScene: (name: string) => void;
+  deleteActiveScene: () => void;
+  setActiveScene: (id: string) => void;
+  updateSceneEnvironment: (patch: Partial<SceneEnvironment>) => void;
+  updateSceneCamera: (patch: Partial<SceneCamera>) => void;
   setGridVisible: (visible: boolean) => void;
   setEditMode: (enabled: boolean) => void;
   toggleSelectedVertex: (index: number) => void;
@@ -596,6 +605,202 @@ export const useEditorStore = create<EditorState>((set) => ({
       selectedVertexIndices: [],
       selectedEdgeIndices: [],
       selectedFaceIndices: [],
+    })),
+
+  createScene: (name) =>
+    set((state) => {
+      const next = createDefaultProject(name?.trim() || `Scene ${state.project.scenes.length + 1}`);
+      const scene = {
+        ...next.scenes[0],
+        name: name?.trim() || `Scene ${state.project.scenes.length + 1}`,
+        objects: [],
+        characters: [],
+        animations: [],
+        environment: structuredClone(DEFAULT_SCENE_ENVIRONMENT),
+        camera: structuredClone(DEFAULT_SCENE_CAMERA),
+      };
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          activeSceneId: scene.id,
+          scenes: [...project.scenes, scene],
+        })),
+        selectedId: null,
+        selectedIds: [],
+        activeCharacterId: null,
+        activeAnimationId: null,
+        currentFrame: 0,
+        isPlaying: false,
+        editMode: false,
+        selectedVertexIndices: [],
+        selectedEdgeIndices: [],
+        selectedFaceIndices: [],
+      };
+    }),
+
+  duplicateActiveScene: () =>
+    set((state) => {
+      const source = state.project.scenes.find(
+        (scene) => scene.id === state.project.activeSceneId,
+      );
+      if (!source) return state;
+
+      const newSceneId = globalThis.crypto?.randomUUID?.() ?? `scene-${Date.now()}`;
+      const objectIds = new Map(source.objects.map((object) => [
+        object.id,
+        globalThis.crypto?.randomUUID?.() ?? `object-${Math.random().toString(36).slice(2)}`,
+      ]));
+      const characterIds = new Map(source.characters.map((character) => [
+        character.id,
+        globalThis.crypto?.randomUUID?.() ?? `character-${Math.random().toString(36).slice(2)}`,
+      ]));
+      const boneIds = new Map(source.characters.flatMap((character) =>
+        character.bones.map((bone) => [
+          bone.id,
+          globalThis.crypto?.randomUUID?.() ?? `bone-${Math.random().toString(36).slice(2)}`,
+        ] as [string, string]),
+      ));
+      const animationIds = new Map(source.animations.map((animation) => [
+        animation.id,
+        globalThis.crypto?.randomUUID?.() ?? `animation-${Math.random().toString(36).slice(2)}`,
+      ]));
+
+      const duplicated = {
+        ...structuredClone(source),
+        id: newSceneId,
+        name: `${source.name} Copy`,
+        objects: source.objects.map((object) => ({
+          ...structuredClone(object),
+          id: objectIds.get(object.id)!,
+        })),
+        characters: source.characters.map((character) => ({
+          ...structuredClone(character),
+          id: characterIds.get(character.id)!,
+          objectIds: character.objectIds.map((id) => objectIds.get(id)!).filter(Boolean),
+          bones: character.bones.map((bone) => ({
+            ...structuredClone(bone),
+            id: boneIds.get(bone.id)!,
+            parentId: bone.parentId ? boneIds.get(bone.parentId) ?? null : null,
+            objectIds: bone.objectIds.map((id) => objectIds.get(id)!).filter(Boolean),
+          })),
+        })),
+        animations: source.animations.map((animation) => ({
+          ...structuredClone(animation),
+          id: animationIds.get(animation.id)!,
+          tracks: animation.tracks.map((track) => ({
+            ...structuredClone(track),
+            id: globalThis.crypto?.randomUUID?.() ?? `track-${Math.random().toString(36).slice(2)}`,
+            targetObjectId: objectIds.get(track.targetObjectId)!,
+            keyframes: track.keyframes.map((keyframe) => ({
+              ...structuredClone(keyframe),
+              id: globalThis.crypto?.randomUUID?.() ?? `key-${Math.random().toString(36).slice(2)}`,
+            })),
+          })),
+        })),
+      };
+
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          activeSceneId: duplicated.id,
+          scenes: [...project.scenes, duplicated],
+        })),
+        selectedId: null,
+        selectedIds: [],
+        activeCharacterId: null,
+        activeAnimationId: duplicated.animations[0]?.id ?? null,
+        currentFrame: 0,
+        isPlaying: false,
+        editMode: false,
+        selectedVertexIndices: [],
+        selectedEdgeIndices: [],
+        selectedFaceIndices: [],
+      };
+    }),
+
+  renameActiveScene: (name) =>
+    set((state) => {
+      const nextName = name.trim();
+      const active = state.project.scenes.find(
+        (scene) => scene.id === state.project.activeSceneId,
+      );
+      if (!active || !nextName || active.name === nextName) return state;
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          scenes: project.scenes.map((scene) =>
+            scene.id === project.activeSceneId ? { ...scene, name: nextName } : scene,
+          ),
+        })),
+      };
+    }),
+
+  deleteActiveScene: () =>
+    set((state) => {
+      if (state.project.scenes.length <= 1) return state;
+      const remaining = state.project.scenes.filter(
+        (scene) => scene.id !== state.project.activeSceneId,
+      );
+      const activeScene = remaining[0];
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          activeSceneId: activeScene.id,
+          scenes: remaining,
+        })),
+        selectedId: null,
+        selectedIds: [],
+        activeCharacterId: null,
+        activeAnimationId: activeScene.animations[0]?.id ?? null,
+        currentFrame: 0,
+        isPlaying: false,
+        editMode: false,
+        selectedVertexIndices: [],
+        selectedEdgeIndices: [],
+        selectedFaceIndices: [],
+      };
+    }),
+
+  setActiveScene: (id) =>
+    set((state) => {
+      if (!state.project.scenes.some((scene) => scene.id === id)) return state;
+      return {
+        ...withDocumentEdit(state, (project) => ({ ...project, activeSceneId: id })),
+        selectedId: null,
+        selectedIds: [],
+        activeCharacterId: null,
+        activeAnimationId: state.project.scenes.find((scene) => scene.id === id)?.animations[0]?.id ?? null,
+        currentFrame: 0,
+        isPlaying: false,
+        editMode: false,
+        selectedVertexIndices: [],
+        selectedEdgeIndices: [],
+        selectedFaceIndices: [],
+      };
+    }),
+
+  updateSceneEnvironment: (patch) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => ({
+        ...project,
+        scenes: project.scenes.map((scene) =>
+          scene.id === project.activeSceneId
+            ? { ...scene, environment: { ...scene.environment, ...patch } }
+            : scene,
+        ),
+      })),
+    })),
+
+  updateSceneCamera: (patch) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => ({
+        ...project,
+        scenes: project.scenes.map((scene) =>
+          scene.id === project.activeSceneId
+            ? { ...scene, camera: { ...scene.camera, ...patch } }
+            : scene,
+        ),
+      })),
     })),
 
   setGridVisible: (visible) =>
