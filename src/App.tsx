@@ -7,6 +7,8 @@ import MeshEditorPanel from "./components/MeshEditorPanel";
 import AssetLibrary from "./components/AssetLibrary";
 import CharacterCreator from "./components/CharacterCreator";
 import RigPanel from "./components/RigPanel";
+import SceneManager from "./components/SceneManager";
+import EnvironmentPanel from "./components/EnvironmentPanel";
 import AnimationTimeline from "./components/AnimationTimeline";
 import { listRecentProjects, loadProject, loadProjectById, saveProject } from "./lib/persistence";
 import { createDefaultProject, parseProject, serializeProject } from "./lib/project";
@@ -464,12 +466,14 @@ export default function App() {
         </section>
 
         <aside className={`right-dock ${rightPanelOpen ? "open" : "closed"}`}>
+          <SceneManager />
           <Outliner />
           <Inspector />
           <MeshEditorPanel />
           <AssetLibrary />
           <CharacterCreator />
           <RigPanel />
+          <EnvironmentPanel />
           <div className="dock-footer">
             <span>OBJECTS UPDATE IN REAL TIME</span>
             <span className="dock-footer-mark">Y3D / 01</span>
