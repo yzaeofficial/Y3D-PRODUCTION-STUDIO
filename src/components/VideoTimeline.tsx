@@ -230,6 +230,7 @@ export default function VideoTimeline() {
               <strong>{track.name}</strong>
               <small>{track.sourceName} · frame {track.startFrame} · {track.durationFrames} frames</small>
             </div>
+            <audio className="video-audio-preview" controls preload="none" src={track.dataUrl} aria-label={`Preview ${track.name}`} />
             <label className="video-volume">
               <span>VOL</span>
               <input type="range" min="0" max="2" step="0.05" value={track.volume}
