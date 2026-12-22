@@ -28,6 +28,7 @@ interface EditorState {
   history: History;
   addObject: (kind: PrimitiveKind) => void;
   addImportedObjects: (objects: SceneObject[]) => void;
+  setGridVisible: (visible: boolean) => void;
   duplicateSelection: () => void;
   deleteSelection: () => void;
   selectObject: (id: string | null, additive?: boolean) => void;
@@ -169,6 +170,17 @@ export const useEditorStore = create<EditorState>((set) => ({
     }),
 
   setActiveTool: (activeTool) => set({ activeTool }),
+
+  setGridVisible: (visible) =>
+    set((state) => {
+      if (state.project.settings.gridVisible === visible) return state;
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          settings: { ...project.settings, gridVisible: visible },
+        })),
+      };
+    }),
 
   updateObject: (id, patch) =>
     set((state) => ({
