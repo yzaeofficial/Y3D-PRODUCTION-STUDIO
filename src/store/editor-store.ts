@@ -67,6 +67,14 @@ interface EditorState {
   setActiveScene: (id: string) => void;
   updateSceneEnvironment: (patch: Partial<SceneEnvironment>) => void;
   updateSceneCamera: (patch: Partial<SceneCamera>) => void;
+  addSceneClip: (durationFrames?: number) => void;
+  removeSceneClip: (id: string) => void;
+  addAudioTrack: (track: VideoAudioTrack) => void;
+  removeAudioTrack: (id: string) => void;
+  updateAudioTrack: (id: string, patch: Partial<Pick<VideoAudioTrack, "name" | "volume" | "startFrame">>) => void;
+  addSubtitleCues: (cues: SubtitleCue[]) => void;
+  updateSubtitleCue: (id: string, patch: Partial<Pick<SubtitleCue, "startFrame" | "endFrame" | "text">>) => void;
+  removeSubtitleCue: (id: string) => void;
   setGridVisible: (visible: boolean) => void;
   setEditMode: (enabled: boolean) => void;
   toggleSelectedVertex: (index: number) => void;
@@ -801,6 +809,149 @@ export const useEditorStore = create<EditorState>((set) => ({
             : scene,
         ),
       })),
+    })),
+
+  addSceneClip: (durationFrames = 150) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      if (!scene) return state;
+      const startFrame = state.project.video.clips.reduce(
+        (end, clip) => Math.max(end, clip.startFrame + clip.durationFrames),
+        0,
+      );
+      const safeDuration = Math.max(1, Math.min(100_000, Math.floor(durationFrames)));
+      const clip = {
+        id: globalThis.crypto?.randomUUID?.() ?? `video-clip-${Date.now()}`,
+        sceneId: scene.id,
+        name: scene.name,
+        startFrame,
+        durationFrames: safeDuration,
+      };
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          video: {
+            ...project.video,
+            clips: [...project.video.clips, clip],
+            durationFrames: Math.max(project.video.durationFrames, startFrame + safeDuration),
+          },
+        })),
+      };
+    }),
+
+  removeSceneClip: (id) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => {
+        const clips = project.video.clips.filter((clip) => clip.id !== id);
+        const clipEnd = clips.reduce((end, clip) => Math.max(end, clip.startFrame + clip.durationFrames), 0);
+        const audioEnd = project.video.audioTracks.reduce((end, track) => Math.max(end, track.startFrame + track.durationFrames), 0);
+        const subtitleEnd = project.video.subtitles.reduce((end, cue) => Math.max(end, cue.endFrame), 0);
+        return {
+          ...project,
+          video: {
+            ...project.video,
+            clips,
+            durationFrames: Math.max(clipEnd, audioEnd, subtitleEnd),
+          },
+        };
+      }),
+    })),
+
+  addAudioTrack: (track) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => ({
+        ...project,
+        video: {
+          ...project.video,
+          audioTracks: [...project.video.audioTracks, track],
+          durationFrames: Math.max(
+            project.video.durationFrames,
+            track.startFrame + track.durationFrames,
+          ),
+        },
+      })),
+    })),
+
+  removeAudioTrack: (id) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => {
+        const audioTracks = project.video.audioTracks.filter((track) => track.id !== id);
+        const clipEnd = project.video.clips.reduce((end, clip) => Math.max(end, clip.startFrame + clip.durationFrames), 0);
+        const audioEnd = audioTracks.reduce((end, track) => Math.max(end, track.startFrame + track.durationFrames), 0);
+        const subtitleEnd = project.video.subtitles.reduce((end, cue) => Math.max(end, cue.endFrame), 0);
+        return {
+          ...project,
+          video: {
+            ...project.video,
+            audioTracks,
+            durationFrames: Math.max(clipEnd, audioEnd, subtitleEnd),
+          },
+        };
+      }),
+    })),
+
+  updateAudioTrack: (id, patch) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => ({
+        ...project,
+        video: {
+          ...project.video,
+          audioTracks: project.video.audioTracks.map((track) =>
+            track.id === id ? { ...track, ...patch } : track,
+          ),
+        },
+      })),
+    })),
+
+  addSubtitleCues: (cues) =>
+    set((state) => {
+      if (cues.length === 0) return state;
+      return {
+        ...withDocumentEdit(state, (project) => ({
+          ...project,
+          video: {
+            ...project.video,
+            subtitles: [...project.video.subtitles, ...cues].sort((a, b) => a.startFrame - b.startFrame),
+            durationFrames: Math.max(
+              project.video.durationFrames,
+              ...cues.map((cue) => cue.endFrame),
+            ),
+          },
+        })),
+      };
+    }),
+
+  updateSubtitleCue: (id, patch) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => ({
+        ...project,
+        video: {
+          ...project.video,
+          subtitles: project.video.subtitles.map((cue) =>
+            cue.id === id ? { ...cue, ...patch } : cue,
+          ),
+        },
+      })),
+    })),
+
+  removeSubtitleCue: (id) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => {
+        const subtitles = project.video.subtitles.filter((cue) => cue.id !== id);
+        const clipEnd = project.video.clips.reduce((end, clip) => Math.max(end, clip.startFrame + clip.durationFrames), 0);
+        const audioEnd = project.video.audioTracks.reduce((end, track) => Math.max(end, track.startFrame + track.durationFrames), 0);
+        const subtitleEnd = subtitles.reduce((end, cue) => Math.max(end, cue.endFrame), 0);
+        return {
+          ...project,
+          video: {
+            ...project.video,
+            subtitles,
+            durationFrames: Math.max(clipEnd, audioEnd, subtitleEnd),
+          },
+        };
+      }),
     })),
 
   setGridVisible: (visible) =>
