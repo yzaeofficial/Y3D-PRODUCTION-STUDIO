@@ -9,6 +9,7 @@ import type {
   ProjectDocument,
   SceneObject,
   Vec3,
+  VideoTimelineDocument,
 } from "../types/project";
 
 const FORMAT = "Y3D";
