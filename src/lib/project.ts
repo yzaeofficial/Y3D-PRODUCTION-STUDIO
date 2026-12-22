@@ -1,4 +1,5 @@
 import type {
+  MeshData,
   PrimitiveKind,
   ProjectDocument,
   SceneObject,
@@ -6,7 +7,7 @@ import type {
 } from "../types/project";
 
 const FORMAT = "Y3D";
-const PROJECT_VERSION = 1;
+const PROJECT_VERSION = 2;
 
 function createId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `y3d-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -34,20 +35,74 @@ function isPrimitiveKind(value: unknown): value is PrimitiveKind {
   );
 }
 
+function isFiniteNumberArray(value: unknown): value is number[] {
+  return Array.isArray(value) &&
+    value.every((part) => typeof part === "number" && Number.isFinite(part));
+}
+
+function isMeshData(value: unknown): value is MeshData {
+  if (!isRecord(value)) return false;
+  const positions = value.positions;
+  const indices = value.indices;
+  if (
+    !isFiniteNumberArray(positions) ||
+    positions.length < 9 ||
+    positions.length % 3 !== 0 ||
+    !Array.isArray(indices) ||
+    indices.length < 3 ||
+    indices.length % 3 !== 0 ||
+    !indices.every(
+      (index) =>
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < positions.length / 3,
+    )
+  ) {
+    return false;
+  }
+
+  if (
+    value.normals !== undefined &&
+    (!isFiniteNumberArray(value.normals) ||
+      value.normals.length !== positions.length)
+  ) {
+    return false;
+  }
+
+  if (
+    value.uvs !== undefined &&
+    (!isFiniteNumberArray(value.uvs) ||
+      value.uvs.length !== (positions.length / 3) * 2)
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
 function isSceneObject(value: unknown): value is SceneObject {
   if (!isRecord(value) || !isRecord(value.transform)) return false;
   const transform = value.transform;
+  const isMesh = value.kind === "mesh";
 
   return (
     typeof value.id === "string" &&
     typeof value.name === "string" &&
-    isPrimitiveKind(value.kind) &&
+    (isPrimitiveKind(value.kind) || (isMesh && isMeshData(value.meshData))) &&
     isVec3(transform.position) &&
     isVec3(transform.rotation) &&
     isVec3(transform.scale) &&
     typeof value.color === "string" &&
     /^#[\da-fA-F]{6}$/.test(value.color) &&
-    typeof value.visible === "boolean"
+    typeof value.visible === "boolean" &&
+    typeof value.roughness === "number" &&
+    Number.isFinite(value.roughness) &&
+    value.roughness >= 0 &&
+    value.roughness <= 1 &&
+    typeof value.metalness === "number" &&
+    Number.isFinite(value.metalness) &&
+    value.metalness >= 0 &&
+    value.metalness <= 1
   );
 }
 
@@ -78,6 +133,8 @@ export function createDefaultProject(): ProjectDocument {
               scale: [1, 1, 1],
             },
             color: "#c18a52",
+            roughness: 0.72,
+            metalness: 0.08,
             visible: true,
           },
         ],
@@ -96,9 +153,9 @@ export function parseProject(input: unknown): ProjectDocument {
     throw new Error("This file is not a Y3D project file.");
   }
 
-  if (input.version !== PROJECT_VERSION) {
+  if (input.version !== 1 && input.version !== PROJECT_VERSION) {
     throw new Error(
-      `Project version ${String(input.version)} is not supported. This version of Y3D supports version ${PROJECT_VERSION}.`,
+      `Project version ${String(input.version)} is not supported. This version of Y3D supports versions 1 and ${PROJECT_VERSION}.`,
     );
   }
 
@@ -116,24 +173,44 @@ export function parseProject(input: unknown): ProjectDocument {
     throw new Error("The Y3D project is missing required document fields.");
   }
 
-  const scenes = input.scenes;
-  for (const scene of scenes) {
+  const scenes = input.scenes.map((scene) => {
     if (
       !isRecord(scene) ||
       typeof scene.id !== "string" ||
       typeof scene.name !== "string" ||
-      !Array.isArray(scene.objects) ||
-      !scene.objects.every(isSceneObject)
+      !Array.isArray(scene.objects)
     ) {
       throw new Error("The Y3D project contains an invalid scene or object.");
     }
-  }
 
-  if (!scenes.some((scene) => isRecord(scene) && scene.id === input.activeSceneId)) {
+    const objects = scene.objects.map((object) => {
+      if (!isRecord(object)) {
+        throw new Error("The Y3D project contains an invalid scene or object.");
+      }
+
+      const migrated =
+        input.version === 1
+          ? { ...object, roughness: 0.72, metalness: 0.08 }
+          : object;
+
+      if (!isSceneObject(migrated)) {
+        throw new Error("The Y3D project contains an invalid scene or object.");
+      }
+      return migrated;
+    });
+
+    return { id: scene.id, name: scene.name, objects };
+  });
+
+  if (!scenes.some((scene) => scene.id === input.activeSceneId)) {
     throw new Error("The active scene referenced by this project does not exist.");
   }
 
-  return input as unknown as ProjectDocument;
+  return {
+    ...(input as unknown as Omit<ProjectDocument, "scenes" | "version">),
+    version: PROJECT_VERSION,
+    scenes,
+  };
 }
 
 export function serializeProject(project: ProjectDocument): string {
@@ -163,6 +240,8 @@ export function createPrimitive(
       scale: [1, 1, 1],
     },
     color: kind === "plane" ? "#555d69" : "#c18a52",
+    roughness: 0.72,
+    metalness: 0.08,
     visible: true,
   };
 }
