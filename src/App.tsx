@@ -5,6 +5,7 @@ import Outliner from "./components/Outliner";
 import Inspector from "./components/Inspector";
 import { loadProject, saveProject } from "./lib/persistence";
 import { parseProject, serializeProject } from "./lib/project";
+import { exportSceneToGlb, importGlbFile } from "./lib/gltf";
 import { useEditorStore } from "./store/editor-store";
 import type { PrimitiveKind, TransformMode } from "./types/project";
 
@@ -48,6 +49,7 @@ function ToolGlyph({ name }: { name: string }) {
 
 export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const glbInputRef = useRef<HTMLInputElement>(null);
   const project = useEditorStore((state) => state.project);
   const hydrated = useEditorStore((state) => state.hydrated);
   const saveState = useEditorStore((state) => state.saveState);
@@ -59,6 +61,7 @@ export default function App() {
   const undo = useEditorStore((state) => state.undo);
   const redo = useEditorStore((state) => state.redo);
   const replaceProject = useEditorStore((state) => state.replaceProject);
+  const addImportedObjects = useEditorStore((state) => state.addImportedObjects);
   const setSaveState = useEditorStore((state) => state.setSaveState);
   const setHydrated = useEditorStore((state) => state.setHydrated);
   const [importError, setImportError] = useState("");
@@ -127,6 +130,46 @@ export default function App() {
       setImportError(error instanceof Error ? error.message : "Could not open this project file.");
     } finally {
       event.target.value = "";
+    }
+  };
+
+
+  const importGlb = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const result = await importGlbFile(file);
+      addImportedObjects(result.objects);
+      setImportError(
+        result.warnings.length > 0
+          ? `Imported ${result.objects.length} mesh object(s). ${result.warnings.join(" ")}`
+          : `Imported ${result.objects.length} mesh object(s) from ${file.name}.`,
+      );
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : "Could not import this GLB file.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+
+  const exportGlb = async () => {
+    try {
+      const currentProject = useEditorStore.getState().project;
+      const scene = currentProject.scenes.find(
+        (candidate) => candidate.id === currentProject.activeSceneId,
+      );
+      if (!scene) throw new Error("There is no active scene to export.");
+      const binary = await exportSceneToGlb(scene.objects);
+      const blob = new Blob([binary], { type: "model/gltf-binary" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${currentProject.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "y3d-scene"}.glb`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setImportError(`Exported ${scene.objects.filter((object) => object.visible).length} visible object(s) to GLB.`);
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : "Could not export this scene to GLB.");
     }
   };
 
@@ -264,6 +307,15 @@ export default function App() {
                 onClick={deleteSelection}
                 title="Delete selection"
               >Delete</button>
+              <button type="button" className="small-action" onClick={() => glbInputRef.current?.click()}>Import GLB</button>
+              <button type="button" className="small-action" onClick={() => void exportGlb()}>Export GLB</button>
+              <input
+                ref={glbInputRef}
+                type="file"
+                accept=".glb,model/gltf-binary"
+                hidden
+                onChange={(event) => void importGlb(event)}
+              />
               <button type="button" className="small-action" onClick={() => fileInputRef.current?.click()}>Open project</button>
               <input
                 ref={fileInputRef}
@@ -314,7 +366,7 @@ export default function App() {
           <footer className="statusbar">
             <span><i className="status-square" /> {hydrated ? "PROJECT READY" : "RESTORING PROJECT…"}</span>
             <span>LOCAL PROJECT</span>
-            <span>Y3D DOCUMENT V1</span>
+            <span>Y3D DOCUMENT V2</span>
             <span className="status-spacer" />
             <span>WEBGL VIEWPORT</span>
           </footer>
