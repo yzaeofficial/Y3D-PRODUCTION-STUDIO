@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useEditorStore } from "../store/editor-store";
 import type { CharacterAppearance, HairStyle } from "../types/project";
 
@@ -181,7 +181,6 @@ export default function CharacterCreator() {
                 onChange={(event) => updateProportion(control.key, Number(event.target.value))}
                 onPointerUp={commit}
                 onKeyUp={commit}
-                onBlur={commit}
               />
               <code>{draft[control.key].toFixed(2)}</code>
             </label>
