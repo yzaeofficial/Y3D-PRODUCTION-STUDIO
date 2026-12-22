@@ -29,15 +29,37 @@ export interface SceneObject {
   meshData?: MeshData;
 }
 
+export type HairStyle = "short" | "long" | "spiky";
+
+export interface CharacterAppearance {
+  skinColor: string;
+  hairColor: string;
+  hairStyle: HairStyle;
+  clothingColor: string;
+  height: number;
+  bodyWidth: number;
+  headSize: number;
+  armLength: number;
+  legLength: number;
+}
+
+export interface CharacterDocument {
+  id: string;
+  name: string;
+  objectIds: string[];
+  appearance: CharacterAppearance;
+}
+
 export interface SceneDocument {
   id: string;
   name: string;
   objects: SceneObject[];
+  characters: CharacterDocument[];
 }
 
 export interface ProjectDocument {
   format: "Y3D";
-  version: 2;
+  version: 3;
   id: string;
   name: string;
   createdAt: string;
