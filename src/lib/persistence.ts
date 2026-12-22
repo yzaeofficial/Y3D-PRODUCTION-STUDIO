@@ -221,7 +221,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
     const asset = value as LibraryAsset;
     if (
       asset.kind !== "material" ||
-      !/^#[\\da-fA-F]{6}$/.test(asset.material.color) ||
+      !/^#[\da-fA-F]{6}$/.test(asset.material.color) ||
       !Number.isFinite(asset.material.roughness) ||
       asset.material.roughness < 0 ||
       asset.material.roughness > 1 ||
