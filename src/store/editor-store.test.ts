@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDefaultProject } from "../lib/project";
+import { primitiveToMeshData } from "../lib/mesh";
 import { useEditorStore } from "./editor-store";
 
 describe("editor document history", () => {
@@ -48,6 +49,50 @@ describe("editor document history", () => {
     const historyLength = useEditorStore.getState().history.past.length;
     useEditorStore.getState().setGridVisible(true);
     expect(useEditorStore.getState().history.past).toHaveLength(historyLength);
+  });
+
+  it("converts a primitive to mesh data and can undo the conversion", () => {
+    const object = useEditorStore.getState().project.scenes[0].objects[0];
+    useEditorStore.getState().convertObjectToMesh(object.id, primitiveToMeshData("box"));
+
+    const converted = useEditorStore.getState().project.scenes[0].objects[0];
+    expect(converted.kind).toBe("mesh");
+    expect(converted.meshData?.indices.length).toBeGreaterThan(0);
+    expect(useEditorStore.getState().editMode).toBe(true);
+
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.scenes[0].objects[0].kind).toBe("box");
+    expect(useEditorStore.getState().editMode).toBe(false);
+  });
+
+  it("stores mesh edits in history", () => {
+    const object = useEditorStore.getState().project.scenes[0].objects[0];
+    const meshData = primitiveToMeshData("box");
+    useEditorStore.getState().convertObjectToMesh(object.id, meshData);
+    const edited = {
+      ...meshData,
+      positions: meshData.positions.map((value, index) => index === 0 ? value + 2 : value),
+    };
+    useEditorStore.getState().updateMeshData(object.id, edited);
+
+    expect(useEditorStore.getState().project.scenes[0].objects[0].meshData?.positions[0]).toBe(edited.positions[0]);
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.scenes[0].objects[0].meshData?.positions[0]).toBe(meshData.positions[0]);
+  });
+
+  it("clears edit mode when changing the selected object", () => {
+    const project = createDefaultProject();
+    const first = project.scenes[0].objects[0];
+    const second = { ...first, id: "second", name: "Second" };
+    project.scenes[0].objects.push(second);
+    useEditorStore.getState().replaceProject(project);
+    useEditorStore.getState().convertObjectToMesh(first.id, primitiveToMeshData("box"));
+    useEditorStore.getState().toggleSelectedVertex(0);
+    expect(useEditorStore.getState().selectedVertexIndices).toEqual([0]);
+
+    useEditorStore.getState().selectObject(second.id);
+    expect(useEditorStore.getState().editMode).toBe(false);
+    expect(useEditorStore.getState().selectedVertexIndices).toEqual([]);
   });
 
   it("does not add history for selection changes", () => {
