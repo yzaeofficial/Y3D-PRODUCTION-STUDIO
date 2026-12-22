@@ -22,7 +22,7 @@ function cloneObjectForScene(object: SceneObject, name: string): SceneObject {
         object.transform.position[0] + 1.5,
         object.transform.position[1],
         object.transform.position[2] + 1.5,
-      ],
+      ] as [number, number, number],
     },
   };
 }
