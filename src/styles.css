@@ -38,7 +38,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .topbar-divider { height: 24px; width: 1px; background: var(--line); margin: 0 9px; }
 .project-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .project-kicker, .panel-heading, .rail-label, .field-label, .property-title, .timeline-heading, .statusbar, .viewport-label, .menu-title { font: 500 9px "DM Mono", monospace; letter-spacing: .1em; color: var(--muted); }
-.project-title strong { font-size: 11px; font-weight: 600; color: #d9dce0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.project-name-input { width: 220px; max-width: 24vw; height: 23px; padding: 0 4px; border: 1px solid transparent; border-radius: 3px; color: #d9dce0; background: transparent; font-size: 11px; font-weight: 600; }
+.project-name-input:hover, .project-name-input:focus { border-color: #343b46; background: #101318; }
+.project-manager-button { border-color: #303741; background: #1b2027; color: #c4cad2; }
 .topbar-actions { gap: 8px; }
 .save-indicator { display: flex; align-items: center; gap: 7px; color: #a7b0ad; font-size: 10px; margin-right: 7px; white-space: nowrap; }
 .save-dot, .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #79a98b; }
@@ -50,6 +52,31 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .export-button:hover { background: #d19a61; }
 .export-button span { margin-left: 5px; font-size: 14px; }
 .mobile-panel-toggle { display: none; font-size: 17px; }
+
+.modal-scrim { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 22px; background: #080a0dcc; backdrop-filter: blur(7px); }
+.project-dialog { width: min(510px, 100%); max-height: min(670px, calc(100dvh - 44px)); overflow: auto; padding: 23px; border: 1px solid #3a424d; border-radius: 7px; background: #191d24; box-shadow: 0 22px 70px #0009; }
+.dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+.dialog-heading h2 { margin: 6px 0 0; color: #e5e8ec; font: 700 21px Manrope, sans-serif; }
+.dialog-close { width: 30px; height: 30px; border: 1px solid #363e49; border-radius: 4px; background: #20252d; color: #b9c0ca; font-size: 18px; cursor: pointer; }
+.new-project-button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px solid #765432; border-radius: 5px; background: #2b241d; text-align: left; color: #ead4ba; cursor: pointer; }
+.new-project-button > span:first-child { font-size: 25px; color: var(--accent-bright); }
+.new-project-button strong, .new-project-button small { display: block; }
+.new-project-button strong { font-size: 12px; }
+.new-project-button small { margin-top: 3px; color: #a08a74; font-size: 10px; }
+.recent-list-heading { display: flex; justify-content: space-between; margin: 22px 0 8px; color: #8893a0; font: 9px "DM Mono", monospace; letter-spacing: .1em; }
+.recent-list-heading span { color: #c18a52; }
+.recent-project-list { display: flex; flex-direction: column; gap: 4px; }
+.recent-project { width: 100%; display: flex; align-items: center; gap: 11px; padding: 11px 9px; border: 1px solid transparent; border-radius: 4px; background: transparent; text-align: left; cursor: pointer; }
+.recent-project:hover, .recent-project.current { border-color: #373f49; background: #222831; }
+.recent-project-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 4px; background: #30271f; color: var(--accent-bright); font-size: 17px; }
+.recent-project-info { min-width: 0; flex: 1; }
+.recent-project-info strong, .recent-project-info small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.recent-project-info strong { color: #d8dde3; font-size: 11px; font-weight: 600; }
+.recent-project-info small { margin-top: 4px; color: #78828f; font-size: 9px; }
+.current-project-label { color: #d3a06e; font: 8px "DM Mono", monospace; letter-spacing: .1em; }
+.dialog-error { padding: 9px 10px; border: 1px solid #7d4b48; border-radius: 3px; color: #f0cfcc; background: #3e2929; font-size: 10px; }
+.dialog-empty { padding: 24px 12px; color: #798491; text-align: center; font-size: 11px; }
+.dialog-footnote { margin: 17px 0 0; padding-top: 13px; border-top: 1px solid #2b313b; color: #737e8b; font-size: 9px; line-height: 1.5; }
 
 .workspace { display: grid; grid-template-columns: 64px minmax(0, 1fr) 278px; min-height: 0; flex: 1; }
 .left-rail { background: #15181e; border-right: 1px solid var(--line); padding: 13px 8px; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 3; }
@@ -164,7 +191,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 @media (max-width: 1050px) {
   .workspace { grid-template-columns: 56px minmax(0, 1fr) 250px; }
   .topbar { padding: 0 11px; }
-  .project-title strong { max-width: 140px; }
+  .project-name-input { width: 135px; max-width: 18vw; }
   .topbar-button span { display: none; }
 }
 @media (max-width: 760px) {
@@ -200,7 +227,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
   .add-menu { left: 45px; }
 }
 @media (max-width: 420px) {
-  .topbar-button { display: none; }
+  .topbar-button:not(.project-manager-button) { display: none; }
+  .project-manager-button { display: inline-flex; align-items: center; height: 27px; padding: 0 7px; font-size: 9px; }
   .export-button { font-size: 8px; }
   .stage-breadcrumb span, .stage-breadcrumb b { display: none; }
   .stage-controls .small-action:last-of-type { display: none; }
