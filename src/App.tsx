@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import Viewport from "./components/Viewport";
+const Viewport = lazy(() => import("./components/Viewport"));
 import Outliner from "./components/Outliner";
 import Inspector from "./components/Inspector";
 import { loadProject, saveProject } from "./lib/persistence";
@@ -276,7 +276,9 @@ export default function App() {
           </div>
 
           <div className="viewport-frame">
-            <Viewport />
+            <Suspense fallback={<div className="canvas-fallback">Loading 3D viewport…</div>}>
+              <Viewport />
+            </Suspense>
             {importError && (
               <div className="error-toast" role="alert">
                 <span>{importError}</span>
