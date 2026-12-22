@@ -143,6 +143,39 @@ describe("editor document history", () => {
     expect(useEditorStore.getState().project.scenes[0].objects).toHaveLength(count - scene.characters[0].objectIds.length);
   });
 
+  it("creates an animation clip and records undoable object keyframes", () => {
+    const object = useEditorStore.getState().project.scenes[0].objects[0];
+    useEditorStore.getState().selectObject(object.id);
+    useEditorStore.getState().createAnimation("Move");
+    const clipId = useEditorStore.getState().activeAnimationId;
+    expect(clipId).toBeTruthy();
+
+    useEditorStore.getState().addKeyframe();
+    useEditorStore.getState().updateTransform(object.id, {
+      ...object.transform,
+      position: [3, 0.5, 0],
+    });
+    useEditorStore.getState().setCurrentFrame(24);
+    useEditorStore.getState().addKeyframe();
+
+    const clip = useEditorStore.getState().project.scenes[0].animations[0];
+    expect(clip.tracks).toHaveLength(1);
+    expect(clip.tracks[0].keyframes.map((key) => key.frame)).toEqual([0, 24]);
+    expect(clip.tracks[0].keyframes[1].transform.position[0]).toBe(3);
+
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.scenes[0].animations[0].tracks[0].keyframes).toHaveLength(1);
+  });
+
+  it("removes a keyframe at the current frame", () => {
+    const object = useEditorStore.getState().project.scenes[0].objects[0];
+    useEditorStore.getState().selectObject(object.id);
+    useEditorStore.getState().createAnimation("Move");
+    useEditorStore.getState().addKeyframe();
+    useEditorStore.getState().removeKeyframeAtCurrentFrame();
+    expect(useEditorStore.getState().project.scenes[0].animations[0].tracks).toHaveLength(0);
+  });
+
   it("does not add history for selection changes", () => {
     const initial = useEditorStore.getState().project.scenes[0].objects[0];
     const historyLength = useEditorStore.getState().history.past.length;
