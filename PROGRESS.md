@@ -6,71 +6,82 @@ Updated: 2026-12-23
 
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active development branch: `studio-dev`
-- Production branch: `main` (do not merge or deploy to production without explicit approval)
-- Initial commit: `6af15461ee2f505b416f3130e6361a203bb94a0b`
-- Roadmap source: original docs commit `d07efd5e371044a52be92d62e542219a2cd89146`
-- Scaffold commit: `4016e36efd699ab5624fa519fd05f3084eeee7c1`
-- CSS type declaration fix: `e6e73d70ded4684ac17d3d0801359754a3476571`
-- Build-gate update: `98921382b5214b556ed5dc8977e414f8261d0ade`
-- CI workflow: `284ad66156efcd132455bbf35737fe6fa7d5c7ce`
+- Production branch: `main`. Keep incomplete work off `main`; no production deployment or merge was authorized.
+- Original documentation commit: `d07efd5e371044a52be92d62e542219a2cd89146`
+- Active development contains the restored roadmap and progress tracker. The first app scaffold commit was created with a root tree that omitted those earlier docs; the docs were restored on `studio-dev`.
+- Current verified CI commit: `044416a2c3c54f498a391ba9b709a01e971ff1f2`
+- GitHub Actions run: [Y3D quality checks #24](https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51162856259)
 
 ## Done
 
-- [x] Inspected the repository and confirmed its initial state.
-- [x] Authored the Stage 1–6 roadmap with task-level acceptance criteria.
-- [x] Created the initial Vite + React + TypeScript application scaffold.
+- [x] Inspected the initial repository and recorded its baseline.
+- [x] Created `ROADMAP.md` with Stage 1–6 tasks and acceptance criteria.
+- [x] Created and restored this `PROGRESS.md` on the active development branch.
+- [x] Scaffolded Vite + React + strict TypeScript.
 - [x] Added Three.js, React Three Fiber, Drei, and Zustand.
-- [x] Implemented the initial responsive editor shell, 3D viewport, primitive objects, viewport/Outliner selection, numeric transforms, and inspector fields.
-- [x] Added version 1 `.y3d` document creation, serialization, and validation.
-- [x] Added IndexedDB persistence with a localStorage fallback when IndexedDB is unavailable.
-- [x] Added debounced autosave and visible save state.
-- [x] Added document undo/redo and keyboard shortcuts.
-- [x] Added `.y3d` file open/export flows.
-- [x] Added starter unit tests for project parsing/serialization and document history.
-- [x] Added a GitHub Actions quality workflow.
-- [x] Added the missing Vite client declaration needed for CSS imports.
-- [x] Verified one Vercel preview build on `studio-dev` reached READY. It built commit `e6e73d70ded4684ac17d3d0801359754a3476571`, ran TypeScript and Vite production bundling, and transformed 575 modules.
+- [x] Built the initial dark-neutral responsive editor shell with a lazy-loaded 3D viewport.
+- [x] Added a working R3F viewport with lighting, grid, axes, orbit/pan/zoom, and transform gizmos.
+- [x] Added cube, sphere, cylinder, cone, and plane creation.
+- [x] Added viewport and Outliner selection, multi-selection, duplicate, delete, rename, visibility, and numeric transforms.
+- [x] Added base color, roughness, and metalness fields.
+- [x] Added undo/redo with keyboard shortcuts and bounded document history.
+- [x] Added versioned `.y3d` project document format version 2 and version 1 migration.
+- [x] Added project serialization, validation, and download/open code.
+- [x] Added debounced local autosave and a visible save indicator.
+- [x] Added a local project browser, new-project flow, recent-project list, and project naming.
+- [x] Added localStorage multi-project fallback and legacy single-project migration tests.
+- [x] Added initial static GLB import/export implementation. Imported triangle geometry, transforms, vertex normals/UVs and basic PBR values are stored in the native project document.
+- [x] Added warnings for GLB features not yet preserved.
+- [x] Added unit tests for project JSON round-trip, v1-to-v2 migration, future version rejection, invalid transforms, invalid mesh indices, document history, and local multi-project persistence.
+- [x] Added GitHub Actions quality workflow.
+- [x] GitHub Actions run #24 completed successfully on commit `044416a`: `npm install`, `npm run typecheck`, `npm test`, and `npm run build` all passed. The install reported 0 vulnerabilities.
 
 ## In progress
 
-- [ ] Stage 1.1: full quality gate. The READY preview predates the latest `package.json` change that adds `npm test` to the Vercel build command; unit tests have not yet been evidenced as executed in a remote build.
-- [ ] Stage 1.2: editor shell. Desktop and responsive styles exist, but no screenshot-based browser review has been completed, and panel state persistence/resizing is not implemented.
-- [ ] Stage 1.3: project format. Version validation and JSON round-trip tests exist; project migration support, full assets/material metadata, and malformed-file interaction testing remain.
-- [ ] Stage 1.4: history. Basic snapshot undo/redo exists and has tests in source; remote test execution is still pending. Continuous gizmo drag grouping and history boundaries need further tests.
-- [ ] Stage 1.5: autosave. IndexedDB debounced save and reload restoration are implemented in source; browser quota/error behavior and fresh-context export/import need integration tests.
-- [ ] Stage 1.6: scene objects. Primitive creation, rename, duplicate, delete, single/multi-select are in source; collections, parenting, lock states, and empty objects remain.
-- [ ] Stage 1.7: transform/camera. Transform gizmos, numeric inputs, orbit/pan/zoom and shortcuts are in source; frame-selected, home-camera, and touch-device checks remain.
-- [ ] Stage 1.8: hierarchy/properties. Basic Outliner and Inspector exist; collections, drag ordering, persistent panel state, and lock toggles remain.
-- [ ] Stage 1.9: GLTF/GLB import/export is not implemented.
-- [ ] Stage 1.10: browser E2E and verified deployment checks are not implemented.
+- [ ] Stage 1.1: app scaffold and engineering baseline. CI passes; responsive visual review and runtime console checks still need a browser test.
+- [ ] Stage 1.2: editor shell. Main panels and small-screen collapse exist; panel resizing, persisted panel layout, keyboard audit, and manual desktop/mobile visual review remain.
+- [ ] Stage 1.3: project document. Versioning, migration, validation, and unit round-trip exist; complete browser import/export and invalid-file UI regression tests remain.
+- [ ] Stage 1.4: undo/redo. Add and transform history tests pass; delete, rename, material edit, history boundaries, and grouped transform-drag regression tests remain.
+- [ ] Stage 1.5: local persistence. Multi-project UI and localStorage fallback tests exist; IndexedDB-specific tests, quota handling, reload recovery, and fresh-context export/import remain.
+- [ ] Stage 1.6: scene objects. Primitive creation, selection, duplicate, rename, visibility, and delete exist; empty objects, parenting, collections/folders, lock state, and persisted hierarchy ordering remain.
+- [ ] Stage 1.7: transforms/camera. Move/rotate/scale gizmos, numeric fields, orbit/pan/zoom exist; frame-selected, home camera, touch QA, and grouped transform history remain.
+- [ ] Stage 1.8: properties/hierarchy. Basic Outliner and Inspector exist; collection operations, drag ordering, lock toggles, and active-scene settings remain.
+- [ ] Stage 1.9: static GLB code exists; fixture-based GLB round-trip and browser runtime validation remain. Only .glb binary import is supported. Texture maps, multi-material meshes, skin rigs, and animation data are reported as unsupported.
+- [ ] Stage 1.10: browser E2E and verified deployment gates remain.
 
 ## Next
 
-1. Trigger a preview build from the latest `studio-dev` commit so the new build command runs TypeScript checks, Vitest, and Vite bundling.
-2. Fix any test/build failures and record exact build evidence.
-3. Split the large Three.js viewport bundle with lazy loading and verify the next bundle report.
-4. Add GLTF/GLB import/export and a sample round-trip test.
-5. Complete Stage 1 usability gaps (project naming/new project, panel state, hierarchy, camera framing, and tested autosave recovery).
-6. Complete browser E2E checks before checking off Stage 1 acceptance criteria.
+1. Add a deterministic GLB fixture and automated import/export round-trip test; exercise it in a browser-capable test environment.
+2. Run the full GitHub Actions workflow again after any corrections.
+3. Rebuild a Vercel preview when the current deployment API daily limit permits; measure the lazy-loaded chunk split and manually inspect desktop/mobile behavior.
+4. Add IndexedDB tests and storage quota/recovery handling.
+5. Finish Stage 1 gaps before starting full mesh editing in Stage 2.
+6. Continue Stage 2–6 implementation in task-sized commits and record evidence after each gate.
 
 ## Known bugs and blockers
 
-- The first scaffold commit was created with a new root Git tree and unintentionally removed the already committed roadmap/progress files from the branch history after the docs commit. Those documents are being restored to the active development branch from their original commit.
-- A Vercel deployment accidentally targeted the `main` production branch when the Git project was first connected. That deployment is in ERROR state from the missing Vite CSS declaration. No successful production build or production release occurred. Keep working on `studio-dev`.
-- The currently READY preview is for commit `e6e73d7`; it predates the later package build-script and CI workflow commits. It does not prove the current branch's new test gate passes.
-- Vercel reported a 1.21 MB minified JavaScript entry chunk (329.63 kB gzip), above its 500 kB warning threshold.
-- The build container cannot resolve `github.com`, so local clone/install/build commands cannot run here. Remote Vercel build logs and GitHub Actions are the available build/test evidence sources.
+- The Vercel project was first connected using a tool flow that generated a deployment from `main` with a production target. That deployment failed due to a missing Vite CSS type declaration. No successful production release occurred; keep production untouched.
+- A `studio-dev` preview exists and reached READY on commit `e6e73d70`, but that deployment predates the latest schema, project-browser, and GLB work.
+- Vercel currently rejects new deployments because its deployment API daily limit has been reached. This is an external deployment limit, not a code build result.
+- The build container cannot resolve `github.com`, so local clone/install/build commands cannot run in this environment. GitHub Actions provides current TypeScript, unit-test, and production-build evidence.
 - No browser screenshot or manual mobile-device interaction test has been performed.
-- Current autosave only stores the active project record. There is no recent-project picker or multiple-project manager yet.
-- GLTF/GLB import/export, mesh editing, character generation, rigging, animation authoring, environment tools, Remotion composition, FFmpeg export, and TTS adapters are not implemented.
+- The most recent successful CI run verifies TypeScript/tests/Vite build, not an actual in-browser GLB import/export session or IndexedDB database path.
+- Static GLB import currently flattens scene mesh nodes into editable triangle-mesh objects, uses the first material of multi-material meshes, and keeps base PBR values only. Texture images, rigging, skinning, and animations are not preserved in this milestone.
+- GLB importer supports `.glb` binary files, not external-resource `.gltf` files.
+- The native project stores mesh geometry arrays directly in JSON; very large imported assets may grow project size and should be benchmarked.
+- The initial production JavaScript entry chunk was reported as approximately 1.21 MB minified (329.63 kB gzip). The viewport is now lazy-loaded, but the new chunk sizes have not been measured by a fresh deployment.
+- Autosave writes the active project locally and the recent-project list is local to the current browser profile/device; there is no cloud sync.
 
 ## Decisions
 
-- Use `.y3d` versioned JSON as the native editable project format; GLB is the 3D asset interchange format.
-- Keep editor projects local-first with IndexedDB autosave; do not introduce sign-in or a backend database without a clear requirement.
-- Use React Three Fiber/Drei for the 3D viewport, Zustand for editor state, and explicit document history for undo/redo.
-- Build a useful Blender-inspired subset with clear limitations rather than attempting a complete Blender clone.
-- Use Remotion for the composition model/preview where feasible and FFmpeg for media processing, while measuring browser/Vercel runtime limits before choosing the final export topology.
-- Imported audio must work without paid services. TTS providers remain optional and may only be connected through explicit user configuration.
-- Use `studio-dev` for incomplete work and Vercel preview deployments. Do not deploy to production or merge to `main` without explicit approval.
-- Keep secrets out of Git. Do not add paid dependencies or paid provider usage without approval.
+- Native editable files use versioned `.y3d` JSON; GLB is the static 3D asset interchange format.
+- Version 1 projects are migrated to version 2 with default roughness and metalness values.
+- Keep the editor local-first with IndexedDB as primary storage and a localStorage fallback.
+- Keep imported scene geometry embedded in the project for offline portability.
+- Use React Three Fiber/Drei for rendering, Zustand for editor state, and explicit document history for undo/redo.
+- Build a focused Blender-inspired subset rather than claim to reproduce all Blender functionality.
+- Keep texture preservation, full material support, rigging, and animation in their dedicated later-stage work rather than silently discarding such information.
+- Use Remotion for composition preview and FFmpeg for final media processing only after measuring browser/Vercel resource constraints.
+- Imported audio and core editing must work without paid services; external TTS providers remain optional and require explicit user configuration.
+- Use `studio-dev` for incomplete work and preview deployments. Do not merge to `main` or deploy production without explicit approval.
+- Do not commit secrets or enable paid provider usage without approval.
