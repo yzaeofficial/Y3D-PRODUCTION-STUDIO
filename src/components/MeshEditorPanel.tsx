@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { useEditorStore } from "../store/editor-store";
 import {
   deleteMeshFaces,
+  deleteMeshVertices,
   extrudeMeshFaces,
+  getMeshEdges,
+  subdivideMesh,
   mergeMeshVertices,
   moveMeshVertices,
   primitiveToMeshData,
@@ -16,12 +19,14 @@ export default function MeshEditorPanel() {
   const selectedId = useEditorStore((state) => state.selectedId);
   const editMode = useEditorStore((state) => state.editMode);
   const selectedVertexIndices = useEditorStore((state) => state.selectedVertexIndices);
+  const selectedEdgeIndices = useEditorStore((state) => state.selectedEdgeIndices);
   const selectedFaceIndices = useEditorStore((state) => state.selectedFaceIndices);
   const convertObjectToMesh = useEditorStore((state) => state.convertObjectToMesh);
   const updateMeshData = useEditorStore((state) => state.updateMeshData);
   const setEditMode = useEditorStore((state) => state.setEditMode);
   const clearMeshSelection = useEditorStore((state) => state.clearMeshSelection);
   const object = scene?.objects.find((candidate) => candidate.id === selectedId);
+  const meshEdges = object?.kind === "mesh" && object.meshData ? getMeshEdges(object.meshData) : [];
   const primitiveKind: PrimitiveKind | undefined = object && object.kind !== "mesh" ? object.kind : undefined;
   const [delta, setDelta] = useState<[number, number, number]>([0, 0.25, 0]);
   const [extrusion, setExtrusion] = useState(0.5);
@@ -79,10 +84,11 @@ export default function MeshEditorPanel() {
             <>
               <div className="mesh-mode-switch">
                 <span>VERTICES <strong>{selectedVertexIndices.length}</strong></span>
+                <span>EDGES <strong>{selectedEdgeIndices.length}</strong></span>
                 <span>FACES <strong>{selectedFaceIndices.length}</strong></span>
                 <button type="button" onClick={clearMeshSelection}>Clear</button>
               </div>
-              <p className="mesh-editor-copy">Click mesh points to select vertices. Click triangles to select faces. Shift-click adds or removes selections.</p>
+              <p className="mesh-editor-copy">Click points to select vertices, edge midpoints to select edges, or triangles to select faces. Shift-click adds or removes selections.</p>
               <div className="mesh-tool-group">
                 <div className="mesh-tool-title">MOVE SELECTED VERTICES</div>
                 <div className="mesh-delta-fields">
@@ -101,9 +107,28 @@ export default function MeshEditorPanel() {
                 </div>
                 <button
                   type="button"
-                  disabled={selectedVertexIndices.length === 0}
-                  onClick={() => runMeshOperation((mesh) => moveMeshVertices(mesh, selectedVertexIndices, delta))}
+                  disabled={selectedVertexIndices.length === 0 && selectedEdgeIndices.length === 0}
+                  onClick={() => {
+                    const edgeVertices = selectedEdgeIndices.flatMap((index) => meshEdges[index] ?? []);
+                    const vertices = [...new Set([...selectedVertexIndices, ...edgeVertices])];
+                    runMeshOperation((mesh) => moveMeshVertices(mesh, vertices, delta));
+                  }}
                 >Move vertices</button>
+              </div>
+              <div className="mesh-tool-group">
+                <div className="mesh-tool-title">DELETE SELECTED VERTICES</div>
+                <button
+                  type="button"
+                  className="mesh-danger-action"
+                  disabled={selectedVertexIndices.length === 0}
+                  onClick={() => runMeshOperation((mesh) => deleteMeshVertices(mesh, selectedVertexIndices))}
+                >Delete vertices and connected faces</button>
+              </div>
+              <div className="mesh-tool-group">
+                <div className="mesh-tool-title">SUBDIVISION</div>
+                <button type="button" onClick={() => runMeshOperation((mesh) => subdivideMesh(mesh))}>
+                  Subdivide all triangles
+                </button>
               </div>
               <div className="mesh-tool-group">
                 <div className="mesh-tool-title">EXTRUDE SELECTED FACES</div>
