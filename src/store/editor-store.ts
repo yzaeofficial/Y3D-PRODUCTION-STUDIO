@@ -27,6 +27,7 @@ interface EditorState {
   history: History;
   addObject: (kind: PrimitiveKind) => void;
   addImportedObjects: (objects: SceneObject[]) => void;
+  addImportedObjects: (objects: SceneObject[]) => void;
   duplicateSelection: () => void;
   deleteSelection: () => void;
   selectObject: (id: string | null, additive?: boolean) => void;
@@ -90,6 +91,18 @@ export const useEditorStore = create<EditorState>((set) => ({
         ),
         selectedId: object.id,
         selectedIds: [object.id],
+      };
+    }),
+
+  addImportedObjects: (objects) =>
+    set((state) => {
+      if (objects.length === 0) return state;
+      return {
+        ...withDocumentEdit(state, (project) =>
+          updateActiveScene(project, (current) => [...current, ...objects]),
+        ),
+        selectedId: objects[0].id,
+        selectedIds: objects.map((object) => object.id),
       };
     }),
 
