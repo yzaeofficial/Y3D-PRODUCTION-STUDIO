@@ -83,6 +83,25 @@ describe("local project persistence fallback", () => {
       kind: "object",
       object,
     };
+    const characterAsset: LibraryAsset = {
+      format: "Y3D_ASSET",
+      version: 1,
+      id: "asset-character",
+      name: "Mira",
+      createdAt: "2026-12-21T00:00:00.000Z",
+      kind: "character",
+      appearance: {
+        skinColor: "#c88f68",
+        hairColor: "#35271f",
+        hairStyle: "long",
+        clothingColor: "#416b83",
+        height: 1.1,
+        bodyWidth: 1,
+        headSize: 1,
+        armLength: 0.95,
+        legLength: 1.05,
+      },
+    };
     const materialAsset: LibraryAsset = {
       format: "Y3D_ASSET",
       version: 1,
@@ -95,13 +114,16 @@ describe("local project persistence fallback", () => {
 
     await saveLibraryAsset(objectAsset);
     await saveLibraryAsset(materialAsset);
+    await saveLibraryAsset(characterAsset);
     expect((await listLibraryAssets()).map((asset) => asset.name)).toEqual([
       "Warm Bronze",
+      "Mira",
       "Starter Cube",
     ]);
 
     await deleteLibraryAsset(objectAsset.id);
     expect((await listLibraryAssets()).map((asset) => asset.id)).toEqual([
+      characterAsset.id,
       materialAsset.id,
     ]);
   });
