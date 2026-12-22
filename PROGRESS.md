@@ -5,83 +5,104 @@ Updated: 2026-12-23
 ## Repository and branch
 
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
-- Active development branch: `studio-dev`
-- Production branch: `main`. Keep incomplete work off `main`; no production deployment or merge was authorized.
-- Original documentation commit: `d07efd5e371044a52be92d62e542219a2cd89146`
-- Active development contains the restored roadmap and progress tracker. The first app scaffold commit was created with a root tree that omitted those earlier docs; the docs were restored on `studio-dev`.
-- Current verified CI commit: `044416a2c3c54f498a391ba9b709a01e971ff1f2`
-- GitHub Actions run: [Y3D quality checks #24](https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51162856259)
+- Active branch: `studio-dev`
+- Main/production branch remains untouched.
+- Implementation head before this documentation update: `4b80964646d0ea64cdeefc63336064ecbc81bae6`
+- Latest branch GitHub Actions run: #144 (completed (failure)) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51170351645
+- The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
+- No production deployment has been made.
 
-## Done
+## Done (implemented)
 
-- [x] Inspected the initial repository and recorded its baseline.
-- [x] Created `ROADMAP.md` with Stage 1–6 tasks and acceptance criteria.
-- [x] Created and restored this `PROGRESS.md` on the active development branch.
-- [x] Scaffolded Vite + React + strict TypeScript.
-- [x] Added Three.js, React Three Fiber, Drei, and Zustand.
-- [x] Built the initial dark-neutral responsive editor shell with a lazy-loaded 3D viewport.
-- [x] Added a working R3F viewport with lighting, grid, axes, orbit/pan/zoom, and transform gizmos.
-- [x] Added cube, sphere, cylinder, cone, and plane creation.
-- [x] Added viewport and Outliner selection, multi-selection, duplicate, delete, rename, visibility, and numeric transforms.
-- [x] Added base color, roughness, and metalness fields.
-- [x] Added undo/redo with keyboard shortcuts and bounded document history.
-- [x] Added versioned `.y3d` project document format version 2 and version 1 migration.
-- [x] Added project serialization, validation, and download/open code.
-- [x] Added debounced local autosave and a visible save indicator.
-- [x] Added a local project browser, new-project flow, recent-project list, and project naming.
-- [x] Added localStorage multi-project fallback and legacy single-project migration tests.
-- [x] Added initial static GLB import/export implementation. Imported triangle geometry, transforms, vertex normals/UVs and basic PBR values are stored in the native project document.
-- [x] Added warnings for GLB features not yet preserved.
-- [x] Added unit tests for project JSON round-trip, v1-to-v2 migration, future version rejection, invalid transforms, invalid mesh indices, document history, and local multi-project persistence.
-- [x] Added GitHub Actions quality workflow.
-- [x] GitHub Actions run #24 completed successfully on commit `044416a`: `npm install`, `npm run typecheck`, `npm test`, and `npm run build` all passed. The install reported 0 vulnerabilities.
+### Stage 1
+- [x] Vite + React + TypeScript application shell and responsive editor layout.
+- [x] Three.js / React Three Fiber viewport, grid, axes, lights, orbit/pan/zoom and transform gizmos.
+- [x] Primitive creation, object selection, multiselect, duplicate, delete, rename, visibility and numeric transforms.
+- [x] Inspector, Outliner, grid toggle, home view and frame-selected controls.
+- [x] Zustand undo/redo with bounded document history.
+- [x] Versioned .y3d serialization, parsing and schema migration.
+- [x] Debounced local autosave, recent-project browser, new/open project and project naming.
+- [x] IndexedDB primary persistence with localStorage fallback and legacy migration code.
+- [x] Static GLB triangle mesh import/export implementation and unsupported-content reporting.
+
+### Stage 2
+- [x] Primitive geometry conversion into editable mesh data.
+- [x] Vertex, edge midpoint and triangle face selection.
+- [x] Vertex translation, vertex deletion, triangle face extrusion/deletion, subdivision and coincident-vertex merge.
+- [x] Basic material fields: base color, roughness and metalness.
+- [x] Local persistent reusable object and material asset library.
+
+### Stage 3
+- [x] Procedural modular humanoid character generation.
+- [x] Skin, hair and clothing colors; short, long and spiky hair; body proportion controls.
+- [x] Character metadata and appearance stored inside scene documents.
+- [x] Undoable create/customize/rename/delete actions and reusable character presets.
+
+### Stage 4
+- [x] Six-bone rigid-part hierarchy generated for procedural characters.
+- [x] Versioned animation clips and object transform keyframes.
+- [x] Linear and eased transform interpolation with unit tests.
+- [x] Animation timeline with clip creation, playback, frame scrubbing and keyframe add/remove.
+- [x] Viewport animation preview and GLB animation export implementation.
+
+### Stage 5
+- [x] Multi-scene create, duplicate, rename, switch and delete actions.
+- [x] Scene duplication remaps object, character, bone, animation, track and keyframe IDs.
+- [x] Per-scene background, ambient/sun intensity, fog and camera settings.
+- [x] Save-current-camera action.
+- [x] Deterministic procedural terrain heightfield mesh with normals and UVs.
+
+### Stage 6
+- [x] Versioned video sequence document containing scene clips, audio tracks and subtitle cues.
+- [x] Add/remove scene clips and audio tracks with undoable history.
+- [x] Import audio as embedded data URLs with per-file size guard, native playback preview and volume adjustment.
+- [x] SRT subtitle import/export and frame-based subtitle cue editing.
 
 ## In progress
 
-- [ ] Stage 1.1: app scaffold and engineering baseline. CI passes; responsive visual review and runtime console checks still need a browser test.
-- [ ] Stage 1.2: editor shell. Main panels and small-screen collapse exist; panel resizing, persisted panel layout, keyboard audit, and manual desktop/mobile visual review remain.
-- [ ] Stage 1.3: project document. Versioning, migration, validation, and unit round-trip exist; complete browser import/export and invalid-file UI regression tests remain.
-- [ ] Stage 1.4: undo/redo. Add and transform history tests pass; delete, rename, material edit, history boundaries, and grouped transform-drag regression tests remain.
-- [ ] Stage 1.5: local persistence. Multi-project UI and localStorage fallback tests exist; IndexedDB-specific tests, quota handling, reload recovery, and fresh-context export/import remain.
-- [ ] Stage 1.6: scene objects. Primitive creation, selection, duplicate, rename, visibility, and delete exist; empty objects, parenting, collections/folders, lock state, and persisted hierarchy ordering remain.
-- [ ] Stage 1.7: transforms/camera. Move/rotate/scale gizmos, numeric fields, orbit/pan/zoom exist; frame-selected, home camera, touch QA, and grouped transform history remain.
-- [ ] Stage 1.8: properties/hierarchy. Basic Outliner and Inspector exist; collection operations, drag ordering, lock toggles, and active-scene settings remain.
-- [ ] Stage 1.9: static GLB code exists; fixture-based GLB round-trip and browser runtime validation remain. Only .glb binary import is supported. Texture maps, multi-material meshes, skin rigs, and animation data are reported as unsupported.
-- [ ] Stage 1.10: browser E2E and verified deployment gates remain.
+- [ ] Re-run and pass CI on the current branch head after schema-v6 and scene/video timeline additions.
+- [ ] Browser verification of GLB import/export and animation export.
+- [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
+- [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
+- [ ] Manual desktop and Android layout/accessibility checks.
+- [ ] Add actual Remotion composition preview and sequence-aware 3D preview.
+- [ ] Implement tested FFmpeg-based MP4 rendering from the composition (the current output workflow does not export video).
+- [ ] Continue remaining Stage 2–5 acceptance items listed in ROADMAP.md.
 
 ## Next
 
-1. Add a deterministic GLB fixture and automated import/export round-trip test; exercise it in a browser-capable test environment.
-2. Run the full GitHub Actions workflow again after any corrections.
-3. Rebuild a Vercel preview when the current deployment API daily limit permits; measure the lazy-loaded chunk split and manually inspect desktop/mobile behavior.
-4. Add IndexedDB tests and storage quota/recovery handling.
-5. Finish Stage 1 gaps before starting full mesh editing in Stage 2.
-6. Continue Stage 2–6 implementation in task-sized commits and record evidence after each gate.
+1. Inspect the latest CI result for the current head and fix any TypeScript, unit-test or Vite build failures.
+2. Verify project schema v6 migration, including old project, object/material/character asset wrappers and video timeline validation.
+3. Add tests for scene deletion/clip references, animation GLB export, audio/SRT import persistence and project size limits.
+4. Implement sequence-aware viewport playback and Remotion composition preview.
+5. Add a real browser MP4 path: capture/render the scene sequence, mix embedded audio, render subtitles, encode via FFmpeg, and test browser support, cancellation and memory limits.
+6. Revisit remaining Stage 1–5 modeling/rig/environment acceptance tasks and gather desktop/mobile screenshots.
+7. After a green quality gate, create a new preview only when Vercel deployment quota is available. Production remains approval-gated.
 
-## Known bugs and blockers
+## Known bugs, limitations and blockers
 
-- The Vercel project was first connected using a tool flow that generated a deployment from `main` with a production target. That deployment failed due to a missing Vite CSS type declaration. No successful production release occurred; keep production untouched.
-- A `studio-dev` preview exists and reached READY on commit `e6e73d70`, but that deployment predates the latest schema, project-browser, and GLB work.
-- Vercel currently rejects new deployments because its deployment API daily limit has been reached. This is an external deployment limit, not a code build result.
-- The build container cannot resolve `github.com`, so local clone/install/build commands cannot run in this environment. GitHub Actions provides current TypeScript, unit-test, and production-build evidence.
-- No browser screenshot or manual mobile-device interaction test has been performed.
-- The most recent successful CI run verifies TypeScript/tests/Vite build, not an actual in-browser GLB import/export session or IndexedDB database path.
-- Static GLB import currently flattens scene mesh nodes into editable triangle-mesh objects, uses the first material of multi-material meshes, and keeps base PBR values only. Texture images, rigging, skinning, and animations are not preserved in this milestone.
-- GLB importer supports `.glb` binary files, not external-resource `.gltf` files.
-- The native project stores mesh geometry arrays directly in JSON; very large imported assets may grow project size and should be benchmarked.
-- The initial production JavaScript entry chunk was reported as approximately 1.21 MB minified (329.63 kB gzip). The viewport is now lazy-loaded, but the new chunk sizes have not been measured by a fresh deployment.
-- Autosave writes the active project locally and the recent-project list is local to the current browser profile/device; there is no cloud sync.
+- Vercel previously rejected new deployments after the deployment API daily limit was reached. The READY preview is older than current code; no deployment of current code has been verified.
+- The container cannot resolve GitHub, so local clone/npm install/build are unavailable. Use GitHub Actions as the build/test source until a working local environment is available.
+- No browser screenshot or manual device test has been performed.
+- IndexedDB fallback and persistence paths have unit coverage for localStorage, but IndexedDB transaction/quota recovery is not yet fully tested.
+- Static GLB import does not preserve texture images, multi-material meshes, rigs, skinning or imported animation clips. GLB transform animation export code exists but requires a successful full round-trip test.
+- Rigid character bones currently organize part bindings; they do not implement weighted skeletal deformation.
+- The terrain generator creates a procedural heightfield; there is no terrain sculpt/paint interface yet.
+- Audio files are embedded in the project as data URLs. This is portable but increases .y3d file size; individual imports are limited to 25 MB and project-wide limits need testing.
+- Scene clips/audio/subtitles are editable but are not yet composed into a rendered video. MP4 output is not implemented.
+- Remotion and FFmpeg dependencies are not yet integrated into the application.
+- No paid AI narration provider has been connected. External provider use requires explicit approval and credentials.
 
 ## Decisions
 
-- Native editable files use versioned `.y3d` JSON; GLB is the static 3D asset interchange format.
-- Version 1 projects are migrated to version 2 with default roughness and metalness values.
-- Keep the editor local-first with IndexedDB as primary storage and a localStorage fallback.
-- Keep imported scene geometry embedded in the project for offline portability.
-- Use React Three Fiber/Drei for rendering, Zustand for editor state, and explicit document history for undo/redo.
-- Build a focused Blender-inspired subset rather than claim to reproduce all Blender functionality.
-- Keep texture preservation, full material support, rigging, and animation in their dedicated later-stage work rather than silently discarding such information.
-- Use Remotion for composition preview and FFmpeg for final media processing only after measuring browser/Vercel resource constraints.
-- Imported audio and core editing must work without paid services; external TTS providers remain optional and require explicit user configuration.
-- Use `studio-dev` for incomplete work and preview deployments. Do not merge to `main` or deploy production without explicit approval.
-- Do not commit secrets or enable paid provider usage without approval.
+- Native .y3d project format is versioned; current schema is intended to be version 6.
+- Version 1–5 project documents migrate forward, with default PBR values, character records, rig/animation structures, scene environment/camera settings and an empty video timeline added as needed.
+- Project storage is local-first: IndexedDB primary, localStorage fallback.
+- GLB is the 3D interchange format; .y3d is the editable native project.
+- Scene clips reference scene IDs; scene duplication re-maps all contained identifiers and sequence deletion removes dangling references.
+- Audio assets are embedded in the .y3d JSON for portability, guarded to 25 MB per file.
+- Use R3F for viewport, Zustand for editor state and bounded document history.
+- Rigid-part animation is a first implementation, not a replacement for a complete weighted skeletal animation system.
+- Remotion is intended for composition preview; FFmpeg is intended for final MP4 encoding once a working browser/server rendering path is verified.
+- Use `studio-dev` for incomplete changes. Do not merge or production-deploy without explicit approval.
+- No paid services, external AI providers or secrets are introduced without approval.
