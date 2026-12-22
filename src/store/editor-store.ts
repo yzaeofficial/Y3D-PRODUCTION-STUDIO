@@ -37,7 +37,7 @@ interface EditorState {
   history: History;
   addObject: (kind: PrimitiveKind) => void;
   addImportedObjects: (objects: SceneObject[]) => void;
-  createCharacter: (name?: string) => void;
+  createCharacter: (name?: string, appearance?: CharacterAppearance) => void;
   selectCharacter: (id: string | null) => void;
   updateCharacter: (id: string, appearance: CharacterAppearance) => void;
   renameCharacter: (id: string, name: string) => void;
@@ -140,14 +140,14 @@ export const useEditorStore = create<EditorState>((set) => ({
       };
     }),
 
-  createCharacter: (name) =>
+  createCharacter: (name, appearance = DEFAULT_CHARACTER_APPEARANCE) =>
     set((state) => {
       const scene = state.project.scenes.find(
         (candidate) => candidate.id === state.project.activeSceneId,
       );
       if (!scene) return state;
       const characterName = name?.trim() || `Character ${scene.characters.length + 1}`;
-      const built = buildCharacter(characterName, DEFAULT_CHARACTER_APPEARANCE);
+      const built = buildCharacter(characterName, appearance);
       return {
         ...withDocumentEdit(state, (project) => ({
           ...project,
