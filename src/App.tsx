@@ -203,7 +203,7 @@ export default function App() {
         (candidate) => candidate.id === currentProject.activeSceneId,
       );
       if (!scene) throw new Error("There is no active scene to export.");
-      const binary = await exportSceneToGlb(scene.objects);
+      const binary = await exportSceneToGlb(scene.objects, scene.animations);
       const blob = new Blob([binary], { type: "model/gltf-binary" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -211,7 +211,7 @@ export default function App() {
       anchor.download = `${currentProject.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "y3d-scene"}.glb`;
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setImportError(`Exported ${scene.objects.filter((object) => object.visible).length} visible object(s) to GLB.`);
+      setImportError(`Exported ${scene.objects.filter((object) => object.visible).length} visible object(s) and ${scene.animations.length} animation clip(s) to GLB.`);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Could not export this scene to GLB.");
     }
