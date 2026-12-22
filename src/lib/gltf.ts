@@ -92,20 +92,21 @@ export async function importGlbFile(file: File): Promise<GltfImportResult> {
           if (material?.map || material?.normalMap || material?.roughnessMap || material?.metalnessMap) {
             warnings.add("Texture maps are not embedded in the editable mesh yet; imported meshes use their base material color.");
           }
-          if (mesh.isSkinnedMesh || gltf.animations.length > 0) {
+          if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || gltf.animations.length > 0) {
             warnings.add("Rigging and animation data from this GLB are not imported in this milestone.");
           }
           if (mesh.material && Array.isArray(mesh.material) && mesh.material.length > 1) {
             warnings.add("Meshes with multiple materials are imported using their first material only.");
           }
 
+          const worldEuler = new THREE.Euler().setFromQuaternion(worldRotation);
           objects.push({
             id: createId(),
             name: mesh.name?.trim() || `Imported Mesh ${objects.length + 1}`,
             kind: "mesh",
             transform: {
               position: [worldPosition.x, worldPosition.y, worldPosition.z],
-              rotation: [0, 0, 0],
+              rotation: [worldEuler.x, worldEuler.y, worldEuler.z],
               scale: [worldScale.x, worldScale.y, worldScale.z],
             },
             color,
@@ -114,11 +115,6 @@ export async function importGlbFile(file: File): Promise<GltfImportResult> {
             visible: mesh.visible,
             meshData,
           });
-          objects[objects.length - 1].transform.rotation = [
-            new THREE.Euler().setFromQuaternion(worldRotation).x,
-            new THREE.Euler().setFromQuaternion(worldRotation).y,
-            new THREE.Euler().setFromQuaternion(worldRotation).z,
-          ];
         });
 
         if (objects.length === 0) {
