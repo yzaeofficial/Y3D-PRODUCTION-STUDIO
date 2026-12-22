@@ -1,6 +1,8 @@
 import type {
   AnimationClip,
   CharacterDocument,
+  SceneCamera,
+  SceneEnvironment,
   MeshData,
   RigBone,
   PrimitiveKind,
@@ -10,7 +12,23 @@ import type {
 } from "../types/project";
 
 const FORMAT = "Y3D";
-const PROJECT_VERSION = 4;
+const PROJECT_VERSION = 5;
+
+export const DEFAULT_SCENE_ENVIRONMENT: SceneEnvironment = {
+  backgroundColor: "#11151b",
+  ambientIntensity: 0.72,
+  sunIntensity: 2.1,
+  fogEnabled: false,
+  fogColor: "#11151b",
+  fogNear: 18,
+  fogFar: 80,
+};
+
+export const DEFAULT_SCENE_CAMERA: SceneCamera = {
+  position: [7, 6, 8],
+  target: [0, 0, 0],
+  fov: 42,
+};
 
 function createId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `y3d-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -118,6 +136,43 @@ function isCharacterDocument(value: unknown): value is CharacterDocument {
   );
 }
 
+function isSceneEnvironment(value: unknown): value is SceneEnvironment {
+  return (
+    isRecord(value) &&
+    typeof value.backgroundColor === "string" &&
+    /^#[\\da-fA-F]{6}$/.test(value.backgroundColor) &&
+    typeof value.ambientIntensity === "number" &&
+    Number.isFinite(value.ambientIntensity) &&
+    value.ambientIntensity >= 0 &&
+    value.ambientIntensity <= 5 &&
+    typeof value.sunIntensity === "number" &&
+    Number.isFinite(value.sunIntensity) &&
+    value.sunIntensity >= 0 &&
+    value.sunIntensity <= 10 &&
+    typeof value.fogEnabled === "boolean" &&
+    typeof value.fogColor === "string" &&
+    /^#[\\da-fA-F]{6}$/.test(value.fogColor) &&
+    typeof value.fogNear === "number" &&
+    Number.isFinite(value.fogNear) &&
+    value.fogNear >= 0 &&
+    typeof value.fogFar === "number" &&
+    Number.isFinite(value.fogFar) &&
+    value.fogFar > value.fogNear
+  );
+}
+
+function isSceneCamera(value: unknown): value is SceneCamera {
+  return (
+    isRecord(value) &&
+    isVec3(value.position) &&
+    isVec3(value.target) &&
+    typeof value.fov === "number" &&
+    Number.isFinite(value.fov) &&
+    value.fov >= 10 &&
+    value.fov <= 120
+  );
+}
+
 function isTransform(value: unknown): boolean {
   return (
     isRecord(value) &&
@@ -216,6 +271,8 @@ export function createDefaultProject(name = "Untitled Project"): ProjectDocument
         name: "Scene",
         characters: [],
         animations: [],
+        environment: { ...DEFAULT_SCENE_ENVIRONMENT },
+        camera: { ...DEFAULT_SCENE_CAMERA },
         objects: [
           {
             id: createId(),
@@ -248,9 +305,9 @@ export function parseProject(input: unknown): ProjectDocument {
   }
 
   const projectVersion = input.version;
-  if (projectVersion !== 1 && projectVersion !== 2 && projectVersion !== 3 && projectVersion !== PROJECT_VERSION) {
+  if (projectVersion !== 1 && projectVersion !== 2 && projectVersion !== 3 && projectVersion !== 4 && projectVersion !== PROJECT_VERSION) {
     throw new Error(
-      `Project version ${String(projectVersion)} is not supported. This version of Y3D supports versions 1, 2, 3, and ${PROJECT_VERSION}.`,
+      `Project version ${String(projectVersion)} is not supported. This version of Y3D supports versions 1, 2, 3, 4, and ${PROJECT_VERSION}.`,
     );
   }
 
@@ -330,7 +387,21 @@ export function parseProject(input: unknown): ProjectDocument {
       throw new Error("The Y3D project contains an invalid animation clip.");
     }
 
-    return { id: scene.id, name: scene.name, objects, characters, animations: rawAnimations };
+    const environment = projectVersion < 5 ? DEFAULT_SCENE_ENVIRONMENT : scene.environment;
+    const camera = projectVersion < 5 ? DEFAULT_SCENE_CAMERA : scene.camera;
+    if (!isSceneEnvironment(environment) || !isSceneCamera(camera)) {
+      throw new Error("The Y3D project contains invalid scene environment or camera settings.");
+    }
+
+    return {
+      id: scene.id,
+      name: scene.name,
+      objects,
+      characters,
+      animations: rawAnimations,
+      environment,
+      camera,
+    };
   });
 
   if (!scenes.some((scene) => scene.id === input.activeSceneId)) {
