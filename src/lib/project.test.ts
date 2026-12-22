@@ -7,7 +7,7 @@ describe("Y3D project documents", () => {
     const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
 
     expect(parsed.format).toBe("Y3D");
-    expect(parsed.version).toBe(4);
+    expect(parsed.version).toBe(5);
     expect(parsed.scenes[0].objects[0].kind).toBe("box");
   });
 
@@ -23,7 +23,7 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionOne);
-    expect(migrated.version).toBe(4);
+    expect(migrated.version).toBe(5);
     expect(migrated.scenes[0].characters).toEqual([]);
     expect(migrated.scenes[0].animations).toEqual([]);
     expect(migrated.scenes[0].objects[0].roughness).toBe(0.72);
@@ -39,7 +39,7 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionTwo);
-    expect(migrated.version).toBe(4);
+    expect(migrated.version).toBe(5);
     expect(migrated.scenes[0].characters).toEqual([]);
   });
 
@@ -120,7 +120,7 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionThree);
-    expect(migrated.version).toBe(4);
+    expect(migrated.version).toBe(5);
     expect(migrated.scenes[0].characters[0].bones).toEqual([]);
     expect(migrated.scenes[0].animations).toEqual([]);
   });
@@ -151,6 +151,27 @@ describe("Y3D project documents", () => {
     const invalid = structuredClone(project);
     invalid.scenes[0].animations[0].tracks[0].targetObjectId = "missing-object";
     expect(() => parseProject(invalid)).toThrow("invalid animation");
+  });
+
+  it("migrates version 4 scenes with default environment and camera settings", () => {
+    const project = createDefaultProject();
+    const versionFour = {
+      ...project,
+      version: 4,
+      scenes: project.scenes.map(({ environment: _environment, camera: _camera, ...scene }) => scene),
+    };
+
+    const migrated = parseProject(versionFour);
+    expect(migrated.version).toBe(5);
+    expect(migrated.scenes[0].environment.backgroundColor).toBe("#11151b");
+    expect(migrated.scenes[0].camera.fov).toBe(42);
+  });
+
+  it("rejects invalid scene environment values", () => {
+    const project = createDefaultProject();
+    const invalid = structuredClone(project);
+    invalid.scenes[0].environment.fogFar = invalid.scenes[0].environment.fogNear;
+    expect(() => parseProject(invalid)).toThrow("environment or camera");
   });
 
   it("rejects unsupported document versions", () => {
