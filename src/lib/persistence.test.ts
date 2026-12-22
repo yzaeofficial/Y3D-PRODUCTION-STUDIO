@@ -158,7 +158,7 @@ describe("local project persistence fallback", () => {
 
     const migrated = await loadProject();
 
-    expect(migrated?.version).toBe(4);
+    expect(migrated?.version).toBe(5);
     expect(migrated?.name).toBe("Legacy project");
     expect(storage.getItem("y3d.activeProject.v1")).toBeNull();
     expect((await listRecentProjects()).map((project) => project.id)).toContain(current.id);
