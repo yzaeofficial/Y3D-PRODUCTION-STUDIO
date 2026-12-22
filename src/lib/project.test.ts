@@ -174,6 +174,37 @@ describe("Y3D project documents", () => {
     expect(() => parseProject(invalid)).toThrow("environment or camera");
   });
 
+  it("persists scene world and camera settings", () => {
+    const project = createDefaultProject("Camera test");
+    project.scenes[0].environment = {
+      backgroundColor: "#1a2b3c",
+      ambientIntensity: 1.1,
+      sunIntensity: 2.8,
+      fogEnabled: true,
+      fogColor: "#778899",
+      fogNear: 10,
+      fogFar: 90,
+    };
+    project.scenes[0].camera = {
+      position: [4, 5, 6],
+      target: [1, 0, -2],
+      fov: 55,
+    };
+
+    const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
+    expect(parsed.scenes[0].environment.fogEnabled).toBe(true);
+    expect(parsed.scenes[0].environment.fogFar).toBe(90);
+    expect(parsed.scenes[0].camera.position).toEqual([4, 5, 6]);
+    expect(parsed.scenes[0].camera.fov).toBe(55);
+  });
+
+  it("rejects invalid camera field of view", () => {
+    const project = createDefaultProject();
+    const invalid = structuredClone(project);
+    invalid.scenes[0].camera.fov = 180;
+    expect(() => parseProject(invalid)).toThrow("environment or camera");
+  });
+
   it("rejects unsupported document versions", () => {
     const project = createDefaultProject();
     expect(() => parseProject({ ...project, version: 99 })).toThrow("not supported");
