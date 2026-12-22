@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as THREE from "three";
 import { exportSceneToGlb, importGlbFile } from "./gltf";
+import { createAnimationClip, upsertKeyframe } from "./animation";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 
 class TestFileReader {
@@ -120,6 +123,27 @@ describe("GLB interchange", () => {
     expect(reimported.objects[0].meshData?.positions).toHaveLength(9);
     expect(reimported.objects[0].meshData?.indices).toEqual([0, 1, 2]);
     expect(reimported.objects[0].color).toBe("#e78959");
+  });
+
+  it("exports animated transform tracks into GLB animation data", async () => {
+    vi.stubGlobal("FileReader", TestFileReader);
+    const imported = await importGlbFile(createTriangleGlb());
+    const object = imported.objects[0];
+    let clip = createAnimationClip("Move", 48, 24);
+    clip = upsertKeyframe(clip, object.id, 0, object.transform);
+    clip = upsertKeyframe(clip, object.id, 24, {
+      ...object.transform,
+      position: [2, 1, 0],
+    });
+
+    const exported = await exportSceneToGlb(imported.objects, [clip]);
+    const loaded = await new Promise<{ animations: THREE.AnimationClip[] }>((resolve, reject) => {
+      new GLTFLoader().parse(exported, "", resolve, reject);
+    });
+
+    expect(loaded.animations).toHaveLength(1);
+    expect(loaded.animations[0].name).toBe("Move");
+    expect(loaded.animations[0].tracks.length).toBeGreaterThanOrEqual(3);
   });
 
   it("rejects external-resource glTF until sidecar import is implemented", async () => {
