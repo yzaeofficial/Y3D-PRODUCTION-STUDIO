@@ -3,6 +3,7 @@ import type { ElementRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, TransformControls } from "@react-three/drei";
 import * as THREE from "three";
+import { getMeshEdges } from "../lib/mesh";
 import { useEditorStore } from "../store/editor-store";
 import type { SceneObject } from "../types/project";
 
@@ -11,10 +12,12 @@ function SceneMesh({ object, selected }: { object: SceneObject; selected: boolea
   const activeTool = useEditorStore((state) => state.activeTool);
   const editMode = useEditorStore((state) => state.editMode);
   const selectedVertexIndices = useEditorStore((state) => state.selectedVertexIndices);
+  const selectedEdgeIndices = useEditorStore((state) => state.selectedEdgeIndices);
   const selectedFaceIndices = useEditorStore((state) => state.selectedFaceIndices);
   const selectObject = useEditorStore((state) => state.selectObject);
   const setEditMode = useEditorStore((state) => state.setEditMode);
   const toggleSelectedVertex = useEditorStore((state) => state.toggleSelectedVertex);
+  const toggleSelectedEdge = useEditorStore((state) => state.toggleSelectedEdge);
   const setSelectedFace = useEditorStore((state) => state.setSelectedFace);
 
   const importedGeometry = useMemo(() => {
@@ -42,6 +45,11 @@ function SceneMesh({ object, selected }: { object: SceneObject; selected: boolea
     geometry.computeBoundingSphere();
     return geometry;
   }, [object.kind, object.meshData]);
+
+  const meshEdges = useMemo(
+    () => object.kind === "mesh" && object.meshData ? getMeshEdges(object.meshData) : [],
+    [object.kind, object.meshData],
+  );
 
   const selectedFaceGeometry = useMemo(() => {
     if (object.kind !== "mesh" || !object.meshData || selectedFaceIndices.length === 0) {
@@ -105,7 +113,7 @@ function SceneMesh({ object, selected }: { object: SceneObject; selected: boolea
         wireframe={editMode && object.kind === "mesh"}
         side={object.kind === "plane" ? THREE.DoubleSide : THREE.FrontSide}
       />
-      {editMode && object.kind === "mesh" && object.meshData?.positions && (
+      {editMode && selected && object.kind === "mesh" && object.meshData?.positions && (
         <>
           {Array.from(
             { length: object.meshData.positions.length / 3 },
@@ -130,6 +138,30 @@ function SceneMesh({ object, selected }: { object: SceneObject; selected: boolea
               </mesh>
             ),
           )}
+          {meshEdges.map(([a, b], index) => {
+            const midpoint = [
+              (object.meshData!.positions[a * 3] + object.meshData!.positions[b * 3]) / 2,
+              (object.meshData!.positions[a * 3 + 1] + object.meshData!.positions[b * 3 + 1]) / 2,
+              (object.meshData!.positions[a * 3 + 2] + object.meshData!.positions[b * 3 + 2]) / 2,
+            ] as [number, number, number];
+            const isEdgeSelected = selectedEdgeIndices.includes(index);
+            return (
+              <mesh
+                key={`edge-${index}`}
+                position={midpoint}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  toggleSelectedEdge(index);
+                }}
+              >
+                <sphereGeometry args={[isEdgeSelected ? 0.047 : 0.026, 7, 7]} />
+                <meshBasicMaterial
+                  color={isEdgeSelected ? "#ef9e5b" : "#8799ad"}
+                  depthTest={false}
+                />
+              </mesh>
+            );
+          })}
           {selectedFaceGeometry && (
             <mesh geometry={selectedFaceGeometry} renderOrder={5}>
               <meshBasicMaterial
