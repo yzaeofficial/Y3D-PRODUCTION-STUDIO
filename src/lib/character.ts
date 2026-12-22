@@ -1,6 +1,7 @@
 import type {
   CharacterAppearance,
   CharacterDocument,
+  RigBone,
   SceneObject,
   Vec3,
 } from "../types/project";
@@ -200,12 +201,77 @@ export function buildCharacter(
     visible: true,
   }));
 
+  const objectIdByKey = new Map(
+    buildPartSpecs(appearance).map((part, index) => [part.key, objects[index].id]),
+  );
+  const previousBoneIds = new Map(
+    (existing?.bones ?? []).map((bone) => [bone.name, bone.id]),
+  );
+  const boneId = (name: string) => previousBoneIds.get(name) ?? createId();
+  const torsoBoneId = boneId("Torso");
+  const bones: RigBone[] = [
+    {
+      id: torsoBoneId,
+      name: "Torso",
+      parentId: null,
+      objectIds: ["torso", "hips"].flatMap((key) => {
+        const objectId = objectIdByKey.get(key);
+        return objectId ? [objectId] : [];
+      }),
+    },
+    {
+      id: boneId("Head"),
+      name: "Head",
+      parentId: torsoBoneId,
+      objectIds: [...objectIdByKey.entries()]
+        .filter(([key]) => key === "head" || key === "neck" || key.endsWith("eye") || key.startsWith("hair-"))
+        .map(([, objectId]) => objectId),
+    },
+    {
+      id: boneId("Left Arm"),
+      name: "Left Arm",
+      parentId: torsoBoneId,
+      objectIds: ["left-arm", "left-hand"].flatMap((key) => {
+        const objectId = objectIdByKey.get(key);
+        return objectId ? [objectId] : [];
+      }),
+    },
+    {
+      id: boneId("Right Arm"),
+      name: "Right Arm",
+      parentId: torsoBoneId,
+      objectIds: ["right-arm", "right-hand"].flatMap((key) => {
+        const objectId = objectIdByKey.get(key);
+        return objectId ? [objectId] : [];
+      }),
+    },
+    {
+      id: boneId("Left Leg"),
+      name: "Left Leg",
+      parentId: torsoBoneId,
+      objectIds: ["left-leg", "left-foot"].flatMap((key) => {
+        const objectId = objectIdByKey.get(key);
+        return objectId ? [objectId] : [];
+      }),
+    },
+    {
+      id: boneId("Right Leg"),
+      name: "Right Leg",
+      parentId: torsoBoneId,
+      objectIds: ["right-leg", "right-foot"].flatMap((key) => {
+        const objectId = objectIdByKey.get(key);
+        return objectId ? [objectId] : [];
+      }),
+    },
+  ];
+
   return {
     character: {
       id,
       name,
       objectIds: objects.map((object) => object.id),
       appearance: structuredClone(appearance),
+      bones,
     },
     objects,
   };
