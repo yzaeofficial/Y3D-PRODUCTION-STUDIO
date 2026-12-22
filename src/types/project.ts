@@ -52,3 +52,29 @@ export interface ProjectDocument {
 export type EditableObjectPatch = Partial<
   Pick<SceneObject, "name" | "color" | "roughness" | "metalness" | "visible" | "transform">
 >;
+
+export interface MaterialAssetData {
+  color: string;
+  roughness: number;
+  metalness: number;
+}
+
+interface LibraryAssetBase {
+  format: "Y3D_ASSET";
+  version: 1;
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface ObjectLibraryAsset extends LibraryAssetBase {
+  kind: "object";
+  object: SceneObject;
+}
+
+export interface MaterialLibraryAsset extends LibraryAssetBase {
+  kind: "material";
+  material: MaterialAssetData;
+}
+
+export type LibraryAsset = ObjectLibraryAsset | MaterialLibraryAsset;
