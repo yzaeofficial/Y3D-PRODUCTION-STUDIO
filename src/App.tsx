@@ -6,6 +6,8 @@ import Inspector from "./components/Inspector";
 import MeshEditorPanel from "./components/MeshEditorPanel";
 import AssetLibrary from "./components/AssetLibrary";
 import CharacterCreator from "./components/CharacterCreator";
+import RigPanel from "./components/RigPanel";
+import AnimationTimeline from "./components/AnimationTimeline";
 import { listRecentProjects, loadProject, loadProjectById, saveProject } from "./lib/persistence";
 import { createDefaultProject, parseProject, serializeProject } from "./lib/project";
 import { exportSceneToGlb, importGlbFile } from "./lib/gltf";
@@ -450,29 +452,7 @@ export default function App() {
             )}
           </div>
 
-          <section className="timeline-dock">
-            <div className="timeline-head">
-              <div className="timeline-heading"><span className="timeline-icon">▤</span> TIMELINE <span className="timeline-stage">STAGE 4</span></div>
-              <div className="timeline-frame-readout">FRAME <strong>001</strong> <span>/</span> 240</div>
-            </div>
-            <div className="timeline-body">
-              <div className="track-labels">
-                <div>Scene</div>
-                <div>Animation tracks</div>
-              </div>
-              <div className="timeline-ruler">
-                <div className="ruler-ticks">
-                  {Array.from({ length: 9 }, (_, index) => (
-                    <span key={index}>{String(index * 30 + 1).padStart(3, "0")}</span>
-                  ))}
-                </div>
-                <div className="timeline-empty">
-                  <div className="playhead" />
-                  <span>Animation tracks and keyframes will be available in Stage 4.</span>
-                </div>
-              </div>
-            </div>
-          </section>
+          <AnimationTimeline />
 
           <footer className="statusbar">
             <span><i className="status-square" /> {hydrated ? "PROJECT READY" : "RESTORING PROJECT…"}</span>
@@ -489,6 +469,7 @@ export default function App() {
           <MeshEditorPanel />
           <AssetLibrary />
           <CharacterCreator />
+          <RigPanel />
           <div className="dock-footer">
             <span>OBJECTS UPDATE IN REAL TIME</span>
             <span className="dock-footer-mark">Y3D / 01</span>
