@@ -201,7 +201,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
     if (asset.kind !== "object") throw new Error("This local object asset is invalid.");
     parseProject({
       format: "Y3D",
-      version: 3,
+      version: 4,
       id: "asset-validation",
       name: "Asset validation",
       createdAt: asset.createdAt,
@@ -212,6 +212,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
         name: "Asset",
         objects: [asset.object],
         characters: [],
+        animations: [],
       }],
       settings: { gridVisible: true },
     });
@@ -222,7 +223,7 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
     const asset = value as CharacterLibraryAsset;
     parseProject({
       format: "Y3D",
-      version: 3,
+      version: 4,
       id: "character-asset-validation",
       name: "Character asset validation",
       createdAt: asset.createdAt,
@@ -232,11 +233,13 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
         id: "character-asset-scene",
         name: "Character asset",
         objects: [],
+        animations: [],
         characters: [{
           id: "character-asset",
           name: asset.name,
           objectIds: [],
           appearance: asset.appearance,
+          bones: [],
         }],
       }],
       settings: { gridVisible: true },
