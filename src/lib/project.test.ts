@@ -64,6 +64,30 @@ describe("Y3D project documents", () => {
     expect(() => parseProject(invalid)).toThrow("invalid character");
   });
 
+  it("round-trips procedural character appearance and object references", () => {
+    const project = createDefaultProject();
+    project.scenes[0].characters.push({
+      id: "character-1",
+      name: "Mira",
+      objectIds: [project.scenes[0].objects[0].id],
+      appearance: {
+        skinColor: "#c88f68",
+        hairColor: "#35271f",
+        hairStyle: "long",
+        clothingColor: "#416b83",
+        height: 1.1,
+        bodyWidth: 1,
+        headSize: 1,
+        armLength: 0.95,
+        legLength: 1.05,
+      },
+    });
+
+    const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
+    expect(parsed.scenes[0].characters[0].name).toBe("Mira");
+    expect(parsed.scenes[0].characters[0].appearance.hairStyle).toBe("long");
+  });
+
   it("rejects unsupported document versions", () => {
     const project = createDefaultProject();
     expect(() => parseProject({ ...project, version: 99 })).toThrow("not supported");
