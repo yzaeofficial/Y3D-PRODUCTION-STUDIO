@@ -279,7 +279,7 @@ export default function VideoTimeline() {
       </div>
       {stillImage ? (
         <div className="remotion-preview-wrap">
-          <Player<VideoCompositionProps>
+          <Player
             ref={playerRef}
             component={VideoComposition}
             inputProps={{
