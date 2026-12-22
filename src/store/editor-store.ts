@@ -165,13 +165,32 @@ export const useEditorStore = create<EditorState>((set) => ({
         ),
         selectedId: null,
         selectedIds: [],
+        editMode: false,
+        selectedVertexIndices: [],
+        selectedFaceIndices: [],
       };
     }),
 
   selectObject: (id, additive = false) =>
     set((state) => {
-      if (id === null) return { selectedId: null, selectedIds: [] };
-      if (!additive) return { selectedId: id, selectedIds: [id] };
+      if (id === null) {
+        return {
+          selectedId: null,
+          selectedIds: [],
+          editMode: false,
+          selectedVertexIndices: [],
+          selectedFaceIndices: [],
+        };
+      }
+      if (!additive) {
+        return {
+          selectedId: id,
+          selectedIds: [id],
+          ...(id !== state.selectedId
+            ? { editMode: false, selectedVertexIndices: [], selectedFaceIndices: [] }
+            : {}),
+        };
+      }
       const selected = new Set(state.selectedIds);
       if (selected.has(id)) selected.delete(id);
       else selected.add(id);
@@ -179,6 +198,9 @@ export const useEditorStore = create<EditorState>((set) => ({
       return {
         selectedIds,
         selectedId: selected.has(id) ? id : selectedIds.at(-1) ?? null,
+        editMode: false,
+        selectedVertexIndices: [],
+        selectedFaceIndices: [],
       };
     }),
 
@@ -311,6 +333,9 @@ export const useEditorStore = create<EditorState>((set) => ({
         },
         selectedId: null,
         selectedIds: [],
+        editMode: false,
+        selectedVertexIndices: [],
+        selectedFaceIndices: [],
       };
     }),
 
@@ -326,6 +351,9 @@ export const useEditorStore = create<EditorState>((set) => ({
         },
         selectedId: null,
         selectedIds: [],
+        editMode: false,
+        selectedVertexIndices: [],
+        selectedFaceIndices: [],
       };
     }),
 
