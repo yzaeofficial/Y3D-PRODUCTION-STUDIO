@@ -176,6 +176,62 @@ describe("editor document history", () => {
     expect(useEditorStore.getState().project.scenes[0].animations[0].tracks).toHaveLength(0);
   });
 
+  it("creates and switches scenes without losing the original scene", () => {
+    const firstId = useEditorStore.getState().project.activeSceneId;
+    useEditorStore.getState().createScene("Second Scene");
+    const afterCreate = useEditorStore.getState().project;
+    expect(afterCreate.scenes).toHaveLength(2);
+    expect(afterCreate.scenes.find((scene) => scene.id === afterCreate.activeSceneId)?.name).toBe("Second Scene");
+
+    useEditorStore.getState().setActiveScene(firstId);
+    expect(useEditorStore.getState().project.activeSceneId).toBe(firstId);
+    expect(useEditorStore.getState().selectedId).toBeNull();
+  });
+
+  it("duplicates scenes with remapped rig and animation references", () => {
+    useEditorStore.getState().createCharacter("Rigged");
+    const state = useEditorStore.getState();
+    const scene = state.project.scenes.find((candidate) => candidate.id === state.project.activeSceneId)!;
+    const character = scene.characters[0];
+    state.createAnimation("Pose");
+    const objectId = character.objectIds[0];
+    state.selectObject(objectId);
+    state.addKeyframe();
+
+    const original = useEditorStore.getState().project.scenes.find(
+      (candidate) => candidate.id === useEditorStore.getState().project.activeSceneId,
+    )!;
+    useEditorStore.getState().duplicateActiveScene();
+    const duplicated = useEditorStore.getState().project.scenes.find(
+      (candidate) => candidate.id === useEditorStore.getState().project.activeSceneId,
+    )!;
+
+    expect(duplicated.id).not.toBe(original.id);
+    expect(duplicated.objects[0].id).not.toBe(original.objects[0].id);
+    expect(duplicated.characters[0].id).not.toBe(original.characters[0].id);
+    expect(duplicated.characters[0].bones[0].id).not.toBe(original.characters[0].bones[0].id);
+    expect(duplicated.animations[0].tracks[0].targetObjectId).toBe(
+      duplicated.objects.find((object) => object.name === original.objects.find((entry) => entry.id === original.animations[0].tracks[0].targetObjectId)?.name)?.id,
+    );
+    expect(duplicated.animations[0].tracks[0].targetObjectId).not.toBe(
+      original.animations[0].tracks[0].targetObjectId,
+    );
+  });
+
+  it("does not delete the last remaining scene", () => {
+    const id = useEditorStore.getState().project.activeSceneId;
+    useEditorStore.getState().deleteActiveScene();
+    expect(useEditorStore.getState().project.scenes).toHaveLength(1);
+    expect(useEditorStore.getState().project.activeSceneId).toBe(id);
+  });
+
+  it("records scene environment edits in undo history", () => {
+    useEditorStore.getState().updateSceneEnvironment({ backgroundColor: "#223344" });
+    expect(useEditorStore.getState().project.scenes[0].environment.backgroundColor).toBe("#223344");
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.scenes[0].environment.backgroundColor).toBe("#11151b");
+  });
+
   it("does not add history for selection changes", () => {
     const initial = useEditorStore.getState().project.scenes[0].objects[0];
     const historyLength = useEditorStore.getState().history.past.length;
