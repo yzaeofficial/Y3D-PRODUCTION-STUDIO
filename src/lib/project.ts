@@ -1,6 +1,8 @@
 import type {
+  AnimationClip,
   CharacterDocument,
   MeshData,
+  RigBone,
   PrimitiveKind,
   ProjectDocument,
   SceneObject,
@@ -8,7 +10,7 @@ import type {
 } from "../types/project";
 
 const FORMAT = "Y3D";
-const PROJECT_VERSION = 3;
+const PROJECT_VERSION = 4;
 
 function createId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `y3d-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -81,6 +83,17 @@ function isMeshData(value: unknown): value is MeshData {
   return true;
 }
 
+function isRigBone(value: unknown): value is RigBone {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    (value.parentId === null || typeof value.parentId === "string") &&
+    Array.isArray(value.objectIds) &&
+    value.objectIds.every((id) => typeof id === "string")
+  );
+}
+
 function isCharacterDocument(value: unknown): value is CharacterDocument {
   if (
     !isRecord(value) ||
@@ -88,19 +101,75 @@ function isCharacterDocument(value: unknown): value is CharacterDocument {
     typeof value.name !== "string" ||
     !Array.isArray(value.objectIds) ||
     !value.objectIds.every((id) => typeof id === "string") ||
-    !isRecord(value.appearance)
+    !isRecord(value.appearance) ||
+    !Array.isArray(value.bones) ||
+    !value.bones.every(isRigBone)
   ) return false;
 
   const appearance = value.appearance;
   const colorFields = [appearance.skinColor, appearance.hairColor, appearance.clothingColor];
   return (
-    colorFields.every((color) => typeof color === "string" && /^#[\da-fA-F]{6}$/.test(color)) &&
+    colorFields.every((color) => typeof color === "string" && /^#[\\da-fA-F]{6}$/.test(color)) &&
     (appearance.hairStyle === "short" || appearance.hairStyle === "long" || appearance.hairStyle === "spiky") &&
     ["height", "bodyWidth", "headSize", "armLength", "legLength"].every(
       (key) => typeof appearance[key] === "number" && Number.isFinite(appearance[key]) &&
         appearance[key] >= 0.4 && appearance[key] <= 1.8,
     )
   );
+}
+
+function isTransform(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isVec3(value.position) &&
+    isVec3(value.rotation) &&
+    isVec3(value.scale)
+  );
+}
+
+function isAnimationClip(
+  value: unknown,
+  objectIds: Set<string>,
+): value is AnimationClip {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.name !== "string" ||
+    !Number.isInteger(value.durationFrames) ||
+    (value.durationFrames as number) < 1 ||
+    (value.durationFrames as number) > 100_000 ||
+    typeof value.fps !== "number" ||
+    !Number.isFinite(value.fps) ||
+    value.fps < 1 ||
+    value.fps > 120 ||
+    !Array.isArray(value.tracks)
+  ) return false;
+
+  return value.tracks.every((track) => {
+    if (
+      !isRecord(track) ||
+      typeof track.id !== "string" ||
+      typeof track.targetObjectId !== "string" ||
+      !objectIds.has(track.targetObjectId) ||
+      !Array.isArray(track.keyframes)
+    ) return false;
+
+    let previousFrame = -1;
+    return track.keyframes.every((keyframe) => {
+      if (
+        !isRecord(keyframe) ||
+        typeof keyframe.id !== "string" ||
+        !Number.isInteger(keyframe.frame) ||
+        (keyframe.frame as number) < 0 ||
+        (keyframe.frame as number) >= (value.durationFrames as number) ||
+        (keyframe.frame as number) <= previousFrame ||
+        !isTransform(keyframe.transform) ||
+        (keyframe.interpolation !== "linear" && keyframe.interpolation !== "ease")
+      ) return false;
+      previousFrame = keyframe.frame as number;
+      return true;
+    });
+  });
 }
 
 function isSceneObject(value: unknown): value is SceneObject {
@@ -146,6 +215,7 @@ export function createDefaultProject(name = "Untitled Project"): ProjectDocument
         id: sceneId,
         name: "Scene",
         characters: [],
+        animations: [],
         objects: [
           {
             id: createId(),
@@ -178,9 +248,9 @@ export function parseProject(input: unknown): ProjectDocument {
   }
 
   const projectVersion = input.version;
-  if (projectVersion !== 1 && projectVersion !== 2 && projectVersion !== PROJECT_VERSION) {
+  if (projectVersion !== 1 && projectVersion !== 2 && projectVersion !== 3 && projectVersion !== PROJECT_VERSION) {
     throw new Error(
-      `Project version ${String(projectVersion)} is not supported. This version of Y3D supports versions 1, 2, and ${PROJECT_VERSION}.`,
+      `Project version ${String(projectVersion)} is not supported. This version of Y3D supports versions 1, 2, 3, and ${PROJECT_VERSION}.`,
     );
   }
 
@@ -224,18 +294,43 @@ export function parseProject(input: unknown): ProjectDocument {
       return migrated;
     });
 
-    const characters = projectVersion < 3 ? [] : scene.characters;
-    if (
-      !Array.isArray(characters) ||
-      !characters.every(isCharacterDocument) ||
-      characters.some((character) =>
-        character.objectIds.some((id) => !objects.some((object) => object.id === id)),
-      )
-    ) {
+    const rawCharacters = projectVersion < 3 ? [] : scene.characters;
+    if (!Array.isArray(rawCharacters)) {
       throw new Error("The Y3D project contains an invalid character record.");
     }
+    const migratedCharacters = rawCharacters.map((character) =>
+      projectVersion < 4 && isRecord(character)
+        ? { ...character, bones: [] }
+        : character,
+    );
+    const characters = migratedCharacters;
+    if (
+      !characters.every(isCharacterDocument) ||
+      characters.some((character) => {
+        const characterObjects = new Set(character.objectIds);
+        const boneIds = new Set(character.bones.map((bone) => bone.id));
+        return (
+          character.objectIds.some((id) => !objects.some((object) => object.id === id)) ||
+          character.bones.some((bone) =>
+            bone.objectIds.some((id) => !characterObjects.has(id)) ||
+            (bone.parentId !== null && !boneIds.has(bone.parentId)),
+          )
+        );
+      })
+    ) {
+      throw new Error("The Y3D project contains an invalid character or rig record.");
+    }
 
-    return { id: scene.id, name: scene.name, objects, characters };
+    const objectIds = new Set(objects.map((object) => object.id));
+    const rawAnimations = projectVersion < 4 ? [] : scene.animations;
+    if (
+      !Array.isArray(rawAnimations) ||
+      !rawAnimations.every((animation) => isAnimationClip(animation, objectIds))
+    ) {
+      throw new Error("The Y3D project contains an invalid animation clip.");
+    }
+
+    return { id: scene.id, name: scene.name, objects, characters, animations: rawAnimations };
   });
 
   if (!scenes.some((scene) => scene.id === input.activeSceneId)) {
