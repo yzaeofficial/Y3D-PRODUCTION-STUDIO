@@ -7,7 +7,7 @@ describe("Y3D project documents", () => {
     const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
 
     expect(parsed.format).toBe("Y3D");
-    expect(parsed.version).toBe(2);
+    expect(parsed.version).toBe(3);
     expect(parsed.scenes[0].objects[0].kind).toBe("box");
   });
 
@@ -23,9 +23,45 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionOne);
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(3);
+    expect(migrated.scenes[0].characters).toEqual([]);
     expect(migrated.scenes[0].objects[0].roughness).toBe(0.72);
     expect(migrated.scenes[0].objects[0].metalness).toBe(0.08);
+  });
+
+  it("migrates version 2 scenes by initializing character records", () => {
+    const project = createDefaultProject();
+    const versionTwo = {
+      ...project,
+      version: 2,
+      scenes: project.scenes.map(({ characters: _characters, ...scene }) => scene),
+    };
+
+    const migrated = parseProject(versionTwo);
+    expect(migrated.version).toBe(3);
+    expect(migrated.scenes[0].characters).toEqual([]);
+  });
+
+  it("rejects malformed character records", () => {
+    const project = createDefaultProject();
+    const invalid = structuredClone(project);
+    invalid.scenes[0].characters.push({
+      id: "bad-character",
+      name: "Bad",
+      objectIds: ["missing-object"],
+      appearance: {
+        skinColor: "#ffffff",
+        hairColor: "#000000",
+        hairStyle: "short",
+        clothingColor: "#ffffff",
+        height: 1,
+        bodyWidth: 1,
+        headSize: 1,
+        armLength: 1,
+        legLength: 1,
+      },
+    });
+    expect(() => parseProject(invalid)).toThrow("invalid character");
   });
 
   it("rejects unsupported document versions", () => {
