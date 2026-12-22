@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import type { ElementRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, TransformControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -76,10 +77,12 @@ function SceneMesh({ object, selected }: { object: SceneObject; selected: boolea
 }
 
 export default function Viewport() {
+  const controlsRef = useRef<ElementRef<typeof OrbitControls>>(null);
+  const selectedId = useEditorStore((state) => state.selectedId);
+  const setGridVisible = useEditorStore((state) => state.setGridVisible);
   const scene = useEditorStore((state) =>
     state.project.scenes.find((candidate) => candidate.id === state.project.activeSceneId),
   );
-  const selectedId = useEditorStore((state) => state.selectedId);
   const selectObject = useEditorStore((state) => state.selectObject);
   const gridVisible = useEditorStore((state) => state.project.settings.gridVisible);
 
@@ -102,9 +105,45 @@ export default function Viewport() {
         {scene?.objects.map((object) => (
           <SceneMesh key={object.id} object={object} selected={object.id === selectedId} />
         ))}
-        <OrbitControls makeDefault minDistance={2} maxDistance={65} />
+        <OrbitControls ref={controlsRef} makeDefault minDistance={2} maxDistance={65} />
       </Canvas>
       <div className="viewport-label"><span className="live-dot" /> PERSPECTIVE</div>
+      <div className="viewport-actions">
+        <button
+          type="button"
+          disabled={!selectedId}
+          onClick={() => {
+            const controls = controlsRef.current;
+            const currentState = useEditorStore.getState();
+            const activeScene = currentState.project.scenes.find(
+              (candidate) => candidate.id === currentState.project.activeSceneId,
+            );
+            const selected = activeScene?.objects.find((object) => object.id === currentState.selectedId);
+            if (!controls || !selected) return;
+            const target = new THREE.Vector3(...selected.transform.position);
+            const direction = controls.object.position.clone().sub(controls.target).normalize();
+            const scale = Math.max(...selected.transform.scale.map((value) => Math.abs(value)));
+            controls.target.copy(target);
+            controls.object.position.copy(target).add(direction.multiplyScalar(Math.max(3.5, scale * 4.5)));
+            controls.update();
+          }}
+        >Frame selected</button>
+        <button
+          type="button"
+          onClick={() => {
+            const controls = controlsRef.current;
+            if (!controls) return;
+            controls.target.set(0, 0, 0);
+            controls.object.position.set(7, 6, 8);
+            controls.update();
+          }}
+        >Home view</button>
+        <button
+          type="button"
+          aria-pressed={gridVisible}
+          onClick={() => setGridVisible(!gridVisible)}
+        >{gridVisible ? "Grid on" : "Grid off"}</button>
+      </div>
       <div className="viewport-hint">
         Orbit: drag · Pan: right-drag · Zoom: scroll · Multi-select: Shift + click
       </div>
