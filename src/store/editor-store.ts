@@ -4,7 +4,6 @@ import { getMeshEdges } from "../lib/mesh";
 import { buildCharacter, DEFAULT_CHARACTER_APPEARANCE } from "../lib/character";
 import type {
   CharacterAppearance,
-  CharacterDocument,
   EditableObjectPatch,
   PrimitiveKind,
   ProjectDocument,
@@ -38,11 +37,6 @@ interface EditorState {
   history: History;
   addObject: (kind: PrimitiveKind) => void;
   addImportedObjects: (objects: SceneObject[]) => void;
-  createCharacter: (name?: string) => void;
-  selectCharacter: (id: string | null) => void;
-  updateCharacter: (id: string, appearance: CharacterAppearance) => void;
-  renameCharacter: (id: string, name: string) => void;
-  deleteCharacter: (id: string) => void;
   setGridVisible: (visible: boolean) => void;
   setEditMode: (enabled: boolean) => void;
   toggleSelectedVertex: (index: number) => void;
