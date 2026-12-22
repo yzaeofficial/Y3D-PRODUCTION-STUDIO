@@ -3,16 +3,21 @@ import { exportSceneToGlb, importGlbFile } from "./gltf";
 
 
 class TestFileReader {
-  result: ArrayBuffer | null = null;
+  result: ArrayBuffer | string | null = null;
+  onloadend: (() => void) | null = null;
   onload: ((event: ProgressEvent<FileReader>) => void) | null = null;
   onerror: ((event: ProgressEvent<FileReader>) => void) | null = null;
 
   readAsArrayBuffer(blob: Blob): void {
     blob.arrayBuffer().then((buffer) => {
       this.result = buffer;
-      this.onload?.({ target: this } as unknown as ProgressEvent<FileReader>);
+      const event = { target: this } as unknown as ProgressEvent<FileReader>;
+      this.onload?.(event);
+      this.onloadend?.();
     }).catch(() => {
-      this.onerror?.({ target: this } as unknown as ProgressEvent<FileReader>);
+      const event = { target: this } as unknown as ProgressEvent<FileReader>;
+      this.onerror?.(event);
+      this.onloadend?.();
     });
   }
 }
