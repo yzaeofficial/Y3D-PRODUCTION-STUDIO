@@ -218,6 +218,17 @@ describe("editor document history", () => {
     );
   });
 
+  it("removes video clips referencing a deleted scene", () => {
+    useEditorStore.getState().createScene("Temporary");
+    const removedSceneId = useEditorStore.getState().project.activeSceneId;
+    useEditorStore.getState().addSceneClip(60);
+    expect(useEditorStore.getState().project.video.clips[0].sceneId).toBe(removedSceneId);
+
+    useEditorStore.getState().deleteActiveScene();
+    expect(useEditorStore.getState().project.scenes.some((scene) => scene.id === removedSceneId)).toBe(false);
+    expect(useEditorStore.getState().project.video.clips.some((clip) => clip.sceneId === removedSceneId)).toBe(false);
+  });
+
   it("does not delete the last remaining scene", () => {
     const id = useEditorStore.getState().project.activeSceneId;
     useEditorStore.getState().deleteActiveScene();
