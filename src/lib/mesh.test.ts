@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import {
+  deleteMeshFaces,
+  extrudeMeshFaces,
+  geometryToMeshData,
+  mergeMeshVertices,
+  moveMeshVertices,
+  primitiveToMeshData,
+} from "./mesh";
+
+const triangle = {
+  positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+  indices: [0, 1, 2],
+  uvs: [0, 0, 1, 0, 0, 1],
+};
+
+describe("mesh editing operations", () => {
+  it("converts Three.js primitive geometry to editable indexed mesh data", () => {
+    const mesh = primitiveToMeshData("box");
+    expect(mesh.positions.length).toBeGreaterThan(0);
+    expect(mesh.indices.length).toBeGreaterThan(0);
+    expect(mesh.indices.length % 3).toBe(0);
+    expect(mesh.normals).toHaveLength(mesh.positions.length);
+  });
+
+  it("serializes non-indexed buffer geometry", () => {
+    const geometry = new (await import("three")).BufferGeometry();
+    geometry.setAttribute("position", new (await import("three")).Float32BufferAttribute(
+      triangle.positions, 3,
+    ));
+    const mesh = geometryToMeshData(geometry);
+    expect(mesh.indices).toEqual([0, 1, 2]);
+    geometry.dispose();
+  });
+
+  it("moves only selected vertices and invalidates normals for recomputation", () => {
+    const moved = moveMeshVertices(triangle, [1], [0, 0, 2]);
+    expect(moved.positions).toEqual([0, 0, 0, 1, 0, 2, 0, 1, 0]);
+    expect(moved.normals).toBeUndefined();
+  });
+
+  it("extrudes a selected triangle into a prism section", () => {
+    const extruded = extrudeMeshFaces(triangle, [0], 1);
+    expect(extruded.positions).toHaveLength(18);
+    expect(extruded.indices).toHaveLength(24);
+    expect(() => extrudeMeshFaces(triangle, [0], 0)).toThrow("non-zero");
+  });
+
+  it("deletes selected faces and compacts unreferenced vertices", () => {
+    const mesh = {
+      positions: [...triangle.positions, 1, 1, 0],
+      indices: [0, 1, 2, 1, 3, 2],
+    };
+    const deleted = deleteMeshFaces(mesh, [0]);
+    expect(deleted.indices).toEqual([0, 1, 2]);
+    expect(deleted.positions).toHaveLength(9);
+    expect(() => deleteMeshFaces(triangle, [0])).toThrow("empty mesh");
+  });
+
+  it("merges duplicate vertices and drops collapsed faces", () => {
+    const mesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0],
+      indices: [0, 1, 2, 3, 1, 2],
+    };
+    const merged = mergeMeshVertices(mesh);
+    expect(merged.positions).toHaveLength(9);
+    expect(merged.indices).toEqual([0, 1, 2, 0, 1, 2]);
+  });
+});
