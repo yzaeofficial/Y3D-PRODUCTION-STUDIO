@@ -232,6 +232,61 @@ describe("editor document history", () => {
     expect(useEditorStore.getState().project.scenes[0].environment.backgroundColor).toBe("#11151b");
   });
 
+  it("appends the active scene to the video sequence", () => {
+    useEditorStore.getState().addSceneClip(90);
+    useEditorStore.getState().addSceneClip(60);
+    const clips = useEditorStore.getState().project.video.clips;
+    expect(clips).toHaveLength(2);
+    expect(clips[0].startFrame).toBe(0);
+    expect(clips[0].durationFrames).toBe(90);
+    expect(clips[1].startFrame).toBe(90);
+    expect(clips[1].durationFrames).toBe(60);
+    expect(useEditorStore.getState().project.video.durationFrames).toBe(150);
+  });
+
+  it("stores audio and subtitle edits in undoable project history", () => {
+    useEditorStore.getState().addAudioTrack({
+      id: "audio-1",
+      name: "Narration",
+      sourceName: "voice.wav",
+      mimeType: "audio/wav",
+      dataUrl: "data:audio/wav;base64,AAAA",
+      startFrame: 0,
+      durationFrames: 120,
+      volume: 1,
+    });
+    useEditorStore.getState().addSubtitleCues([{
+      id: "cue-1",
+      startFrame: 0,
+      endFrame: 60,
+      text: "Hello.",
+    }]);
+
+    expect(useEditorStore.getState().project.video.audioTracks).toHaveLength(1);
+    expect(useEditorStore.getState().project.video.subtitles[0].text).toBe("Hello.");
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.video.subtitles).toHaveLength(0);
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.video.audioTracks).toHaveLength(0);
+  });
+
+  it("updates audio volume and removes video timeline tracks", () => {
+    useEditorStore.getState().addAudioTrack({
+      id: "audio-1",
+      name: "Music",
+      sourceName: "music.wav",
+      mimeType: "audio/wav",
+      dataUrl: "data:audio/wav;base64,AAAA",
+      startFrame: 0,
+      durationFrames: 100,
+      volume: 1,
+    });
+    useEditorStore.getState().updateAudioTrack("audio-1", { volume: 0.5 });
+    expect(useEditorStore.getState().project.video.audioTracks[0].volume).toBe(0.5);
+    useEditorStore.getState().removeAudioTrack("audio-1");
+    expect(useEditorStore.getState().project.video.audioTracks).toHaveLength(0);
+  });
+
   it("does not add history for selection changes", () => {
     const initial = useEditorStore.getState().project.scenes[0].objects[0];
     const historyLength = useEditorStore.getState().history.past.length;
