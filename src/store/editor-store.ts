@@ -271,6 +271,8 @@ export const useEditorStore = create<EditorState>((set) => ({
           ),
         ),
       ),
+      selectedId: id,
+      selectedIds: [id],
       editMode: true,
       selectedVertexIndices: [],
       selectedFaceIndices: [],
