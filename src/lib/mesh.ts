@@ -235,3 +235,92 @@ export function mergeMeshVertices(mesh: MeshData, tolerance = 0.0001): MeshData 
 
   return compactMesh(nextPositions, nextIndices, mesh.uvs ? nextUvs : undefined);
 }
+
+export type MeshEdge = [number, number];
+
+export function getMeshEdges(mesh: MeshData): MeshEdge[] {
+  const edges = new Map<string, MeshEdge>();
+  for (let face = 0; face < mesh.indices.length; face += 3) {
+    const a = mesh.indices[face];
+    const b = mesh.indices[face + 1];
+    const c = mesh.indices[face + 2];
+    for (const [left, right] of [[a, b], [b, c], [c, a]] as MeshEdge[]) {
+      const edge: MeshEdge = left < right ? [left, right] : [right, left];
+      const key = `${edge[0]}:${edge[1]}`;
+      if (!edges.has(key)) edges.set(key, edge);
+    }
+  }
+  return [...edges.values()];
+}
+
+export function deleteMeshVertices(mesh: MeshData, vertexIndices: number[]): MeshData {
+  const selected = new Set(
+    vertexIndices.filter(
+      (index) => Number.isInteger(index) && index >= 0 && index < mesh.positions.length / 3,
+    ),
+  );
+  if (selected.size === 0) throw new Error("Select at least one vertex to delete.");
+
+  const facesToDelete: number[] = [];
+  for (let face = 0; face < mesh.indices.length / 3; face += 1) {
+    const offset = face * 3;
+    if (
+      selected.has(mesh.indices[offset]) ||
+      selected.has(mesh.indices[offset + 1]) ||
+      selected.has(mesh.indices[offset + 2])
+    ) {
+      facesToDelete.push(face);
+    }
+  }
+  return deleteMeshFaces(mesh, facesToDelete);
+}
+
+export function subdivideMesh(mesh: MeshData): MeshData {
+  if (mesh.indices.length / 3 > 100_000) {
+    throw new Error("This mesh is too large for one-step subdivision.");
+  }
+
+  const positions = [...mesh.positions];
+  const uvs = mesh.uvs ? [...mesh.uvs] : undefined;
+  const midpointCache = new Map<string, number>();
+
+  const midpoint = (left: number, right: number): number => {
+    const low = Math.min(left, right);
+    const high = Math.max(left, right);
+    const key = `${low}:${high}`;
+    const cached = midpointCache.get(key);
+    if (cached !== undefined) return cached;
+
+    const index = positions.length / 3;
+    positions.push(
+      (mesh.positions[left * 3] + mesh.positions[right * 3]) / 2,
+      (mesh.positions[left * 3 + 1] + mesh.positions[right * 3 + 1]) / 2,
+      (mesh.positions[left * 3 + 2] + mesh.positions[right * 3 + 2]) / 2,
+    );
+    if (uvs && mesh.uvs) {
+      uvs.push(
+        (mesh.uvs[left * 2] + mesh.uvs[right * 2]) / 2,
+        (mesh.uvs[left * 2 + 1] + mesh.uvs[right * 2 + 1]) / 2,
+      );
+    }
+    midpointCache.set(key, index);
+    return index;
+  };
+
+  const indices: number[] = [];
+  for (let face = 0; face < mesh.indices.length; face += 3) {
+    const a = mesh.indices[face];
+    const b = mesh.indices[face + 1];
+    const c = mesh.indices[face + 2];
+    const ab = midpoint(a, b);
+    const bc = midpoint(b, c);
+    const ca = midpoint(c, a);
+    indices.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+  }
+
+  return {
+    positions,
+    indices,
+    ...(uvs ? { uvs } : {}),
+  };
+}
