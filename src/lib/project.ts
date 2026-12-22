@@ -1,4 +1,5 @@
 import type {
+  CharacterDocument,
   MeshData,
   PrimitiveKind,
   ProjectDocument,
@@ -7,7 +8,7 @@ import type {
 } from "../types/project";
 
 const FORMAT = "Y3D";
-const PROJECT_VERSION = 2;
+const PROJECT_VERSION = 3;
 
 function createId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `y3d-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -80,6 +81,28 @@ function isMeshData(value: unknown): value is MeshData {
   return true;
 }
 
+function isCharacterDocument(value: unknown): value is CharacterDocument {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.name !== "string" ||
+    !Array.isArray(value.objectIds) ||
+    !value.objectIds.every((id) => typeof id === "string") ||
+    !isRecord(value.appearance)
+  ) return false;
+
+  const appearance = value.appearance;
+  const colorFields = [appearance.skinColor, appearance.hairColor, appearance.clothingColor];
+  return (
+    colorFields.every((color) => typeof color === "string" && /^#[\\da-fA-F]{6}$/.test(color)) &&
+    (appearance.hairStyle === "short" || appearance.hairStyle === "long" || appearance.hairStyle === "spiky") &&
+    ["height", "bodyWidth", "headSize", "armLength", "legLength"].every(
+      (key) => typeof appearance[key] === "number" && Number.isFinite(appearance[key]) &&
+        appearance[key] >= 0.4 && appearance[key] <= 1.8,
+    )
+  );
+}
+
 function isSceneObject(value: unknown): value is SceneObject {
   if (!isRecord(value) || !isRecord(value.transform)) return false;
   const transform = value.transform;
@@ -122,6 +145,7 @@ export function createDefaultProject(name = "Untitled Project"): ProjectDocument
       {
         id: sceneId,
         name: "Scene",
+        characters: [],
         objects: [
           {
             id: createId(),
@@ -153,9 +177,9 @@ export function parseProject(input: unknown): ProjectDocument {
     throw new Error("This file is not a Y3D project file.");
   }
 
-  if (input.version !== 1 && input.version !== PROJECT_VERSION) {
+  if (input.version !== 1 && input.version !== 2 && input.version !== PROJECT_VERSION) {
     throw new Error(
-      `Project version ${String(input.version)} is not supported. This version of Y3D supports versions 1 and ${PROJECT_VERSION}.`,
+      `Project version ${String(input.version)} is not supported. This version of Y3D supports versions 1, 2, and ${PROJECT_VERSION}.`,
     );
   }
 
@@ -199,7 +223,18 @@ export function parseProject(input: unknown): ProjectDocument {
       return migrated;
     });
 
-    return { id: scene.id, name: scene.name, objects };
+    const characters = input.version < 3 ? [] : scene.characters;
+    if (
+      !Array.isArray(characters) ||
+      !characters.every(isCharacterDocument) ||
+      characters.some((character) =>
+        character.objectIds.some((id) => !objects.some((object) => object.id === id)),
+      )
+    ) {
+      throw new Error("The Y3D project contains an invalid character record.");
+    }
+
+    return { id: scene.id, name: scene.name, objects, characters };
   });
 
   if (!scenes.some((scene) => scene.id === input.activeSceneId)) {
