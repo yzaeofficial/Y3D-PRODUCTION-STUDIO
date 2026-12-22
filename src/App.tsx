@@ -11,6 +11,7 @@ import SceneManager from "./components/SceneManager";
 import EnvironmentPanel from "./components/EnvironmentPanel";
 import TerrainPanel from "./components/TerrainPanel";
 import AnimationTimeline from "./components/AnimationTimeline";
+import VideoTimeline from "./components/VideoTimeline";
 import { listRecentProjects, loadProject, loadProjectById, saveProject } from "./lib/persistence";
 import { createDefaultProject, parseProject, serializeProject } from "./lib/project";
 import { exportSceneToGlb, importGlbFile } from "./lib/gltf";
@@ -456,6 +457,7 @@ export default function App() {
           </div>
 
           <AnimationTimeline />
+          <VideoTimeline />
 
           <footer className="statusbar">
             <span><i className="status-square" /> {hydrated ? "PROJECT READY" : "RESTORING PROJECT…"}</span>
