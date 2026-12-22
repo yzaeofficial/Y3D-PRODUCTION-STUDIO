@@ -127,7 +127,7 @@ function isCharacterDocument(value: unknown): value is CharacterDocument {
   const appearance = value.appearance;
   const colorFields = [appearance.skinColor, appearance.hairColor, appearance.clothingColor];
   return (
-    colorFields.every((color) => typeof color === "string" && /^#[\\da-fA-F]{6}$/.test(color)) &&
+    colorFields.every((color) => typeof color === "string" && /^#[\da-fA-F]{6}$/.test(color)) &&
     (appearance.hairStyle === "short" || appearance.hairStyle === "long" || appearance.hairStyle === "spiky") &&
     ["height", "bodyWidth", "headSize", "armLength", "legLength"].every(
       (key) => typeof appearance[key] === "number" && Number.isFinite(appearance[key]) &&
@@ -140,7 +140,7 @@ function isSceneEnvironment(value: unknown): value is SceneEnvironment {
   return (
     isRecord(value) &&
     typeof value.backgroundColor === "string" &&
-    /^#[\\da-fA-F]{6}$/.test(value.backgroundColor) &&
+    /^#[\da-fA-F]{6}$/.test(value.backgroundColor) &&
     typeof value.ambientIntensity === "number" &&
     Number.isFinite(value.ambientIntensity) &&
     value.ambientIntensity >= 0 &&
@@ -151,7 +151,7 @@ function isSceneEnvironment(value: unknown): value is SceneEnvironment {
     value.sunIntensity <= 10 &&
     typeof value.fogEnabled === "boolean" &&
     typeof value.fogColor === "string" &&
-    /^#[\\da-fA-F]{6}$/.test(value.fogColor) &&
+    /^#[\da-fA-F]{6}$/.test(value.fogColor) &&
     typeof value.fogNear === "number" &&
     Number.isFinite(value.fogNear) &&
     value.fogNear >= 0 &&
