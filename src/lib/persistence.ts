@@ -5,11 +5,22 @@ const DATABASE_NAME = "y3d-production-studio";
 const DATABASE_VERSION = 1;
 const STORE_NAME = "projects";
 const ACTIVE_PROJECT_KEY = "active-project";
-const LOCAL_STORAGE_KEY = "y3d.activeProject.v1";
+const PROJECT_KEY_PREFIX = "project:";
+const LEGACY_LOCAL_STORAGE_KEY = "y3d.activeProject.v1";
 
 interface StoredProject {
   key: string;
-  value: ProjectDocument;
+  value: ProjectDocument | string;
+}
+
+export interface RecentProject {
+  id: string;
+  name: string;
+  updatedAt: string;
+}
+
+function projectKey(id: string): string {
+  return `${PROJECT_KEY_PREFIX}${id}`;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -31,9 +42,25 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
+function readAllLocalProjects(): ProjectDocument[] {
+  const projects: ProjectDocument[] = [];
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (!key?.startsWith(PROJECT_KEY_PREFIX)) continue;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) projects.push(parseProject(JSON.parse(raw) as unknown));
+    } catch {
+      // Corrupt records are omitted from the recent-project list; the active record remains untouched.
+    }
+  }
+  return projects;
+}
+
 export async function saveProject(project: ProjectDocument): Promise<void> {
   if (typeof indexedDB === "undefined") {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(project));
+    localStorage.setItem(projectKey(project.id), JSON.stringify(project));
+    localStorage.setItem(ACTIVE_PROJECT_KEY, project.id);
     return;
   }
 
@@ -41,10 +68,9 @@ export async function saveProject(project: ProjectDocument): Promise<void> {
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, "readwrite");
-      transaction.objectStore(STORE_NAME).put({
-        key: ACTIVE_PROJECT_KEY,
-        value: project,
-      } satisfies StoredProject);
+      const store = transaction.objectStore(STORE_NAME);
+      store.put({ key: projectKey(project.id), value: project } satisfies StoredProject);
+      store.put({ key: ACTIVE_PROJECT_KEY, value: project.id } satisfies StoredProject);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error ?? new Error("Project autosave failed."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Project autosave was interrupted."));
@@ -54,9 +80,9 @@ export async function saveProject(project: ProjectDocument): Promise<void> {
   }
 }
 
-export async function loadProject(): Promise<ProjectDocument | null> {
+export async function loadProjectById(id: string): Promise<ProjectDocument | null> {
   if (typeof indexedDB === "undefined") {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    const raw = localStorage.getItem(projectKey(id));
     return raw ? parseProject(JSON.parse(raw) as unknown) : null;
   }
 
@@ -64,13 +90,84 @@ export async function loadProject(): Promise<ProjectDocument | null> {
   try {
     const stored = await new Promise<StoredProject | undefined>((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, "readonly");
-      const request = transaction.objectStore(STORE_NAME).get(ACTIVE_PROJECT_KEY);
+      const request = transaction.objectStore(STORE_NAME).get(projectKey(id));
       request.onsuccess = () => resolve(request.result as StoredProject | undefined);
-      request.onerror = () => reject(request.error ?? new Error("Could not read the saved project."));
+      request.onerror = () => reject(request.error ?? new Error("Could not read the selected project."));
     });
-
     return stored ? parseProject(stored.value) : null;
   } finally {
     database.close();
   }
+}
+
+export async function loadProject(): Promise<ProjectDocument | null> {
+  if (typeof indexedDB === "undefined") {
+    const activeId = localStorage.getItem(ACTIVE_PROJECT_KEY);
+    if (activeId) {
+      const current = await loadProjectById(activeId);
+      if (current) return current;
+    }
+
+    const legacy = localStorage.getItem(LEGACY_LOCAL_STORAGE_KEY);
+    if (!legacy) return null;
+    const migrated = parseProject(JSON.parse(legacy) as unknown);
+    await saveProject(migrated);
+    localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
+    return migrated;
+  }
+
+  const database = await openDatabase();
+  let active: StoredProject | undefined;
+  try {
+    active = await new Promise<StoredProject | undefined>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).get(ACTIVE_PROJECT_KEY);
+      request.onsuccess = () => resolve(request.result as StoredProject | undefined);
+      request.onerror = () => reject(request.error ?? new Error("Could not read the active project."));
+    });
+  } finally {
+    database.close();
+  }
+
+  if (!active) return null;
+
+  // Migrate the original single-project record written by Y3D v0.1.
+  if (typeof active.value !== "string") {
+    const migrated = parseProject(active.value);
+    await saveProject(migrated);
+    return migrated;
+  }
+
+  return loadProjectById(active.value);
+}
+
+export async function listRecentProjects(): Promise<RecentProject[]> {
+  let projects: ProjectDocument[];
+
+  if (typeof indexedDB === "undefined") {
+    projects = readAllLocalProjects();
+  } else {
+    const database = await openDatabase();
+    try {
+      projects = await new Promise<ProjectDocument[]>((resolve, reject) => {
+        const transaction = database.transaction(STORE_NAME, "readonly");
+        const request = transaction.objectStore(STORE_NAME).getAll();
+        request.onsuccess = () => {
+          const records = request.result as StoredProject[];
+          resolve(
+            records
+              .filter((record) => record.key.startsWith(PROJECT_KEY_PREFIX))
+              .map((record) => parseProject(record.value)),
+          );
+        };
+        request.onerror = () => reject(request.error ?? new Error("Could not list local projects."));
+      });
+    } finally {
+      database.close();
+    }
+  }
+
+  return projects
+    .map(({ id, name, updatedAt }) => ({ id, name, updatedAt }))
+    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
