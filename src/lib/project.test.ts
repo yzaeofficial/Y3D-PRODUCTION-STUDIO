@@ -125,6 +125,34 @@ describe("Y3D project documents", () => {
     expect(migrated.scenes[0].animations).toEqual([]);
   });
 
+  it("round-trips animation clips and validates object keyframe references", () => {
+    const project = createDefaultProject();
+    const object = project.scenes[0].objects[0];
+    project.scenes[0].animations.push({
+      id: "walk-clip",
+      name: "Walk",
+      durationFrames: 48,
+      fps: 24,
+      tracks: [{
+        id: "object-track",
+        targetObjectId: object.id,
+        keyframes: [{
+          id: "start-key",
+          frame: 0,
+          transform: structuredClone(object.transform),
+          interpolation: "linear",
+        }],
+      }],
+    });
+
+    const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
+    expect(parsed.scenes[0].animations[0].name).toBe("Walk");
+
+    const invalid = structuredClone(project);
+    invalid.scenes[0].animations[0].tracks[0].targetObjectId = "missing-object";
+    expect(() => parseProject(invalid)).toThrow("invalid animation");
+  });
+
   it("rejects unsupported document versions", () => {
     const project = createDefaultProject();
     expect(() => parseProject({ ...project, version: 99 })).toThrow("not supported");
