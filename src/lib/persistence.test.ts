@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultProject } from "./project";
+import type { LibraryAsset } from "../types/project";
 import {
   listRecentProjects,
   loadProject,
   loadProjectById,
+  listLibraryAssets,
+  deleteLibraryAsset,
+  saveLibraryAsset,
   saveProject,
 } from "./persistence";
 
@@ -64,6 +68,57 @@ describe("local project persistence fallback", () => {
       "Second Scene",
       "First Scene",
     ]);
+  });
+
+  it("saves and deletes reusable object and material assets", async () => {
+    useLocalStorageFallback();
+    const project = createDefaultProject("Asset test");
+    const object = project.scenes[0].objects[0];
+    const objectAsset: LibraryAsset = {
+      format: "Y3D_ASSET",
+      version: 1,
+      id: "asset-object",
+      name: "Starter Cube",
+      createdAt: "2026-12-22T00:00:00.000Z",
+      kind: "object",
+      object,
+    };
+    const materialAsset: LibraryAsset = {
+      format: "Y3D_ASSET",
+      version: 1,
+      id: "asset-material",
+      name: "Warm Bronze",
+      createdAt: "2026-12-23T00:00:00.000Z",
+      kind: "material",
+      material: { color: "#b77a42", roughness: 0.55, metalness: 0.4 },
+    };
+
+    await saveLibraryAsset(objectAsset);
+    await saveLibraryAsset(materialAsset);
+    expect((await listLibraryAssets()).map((asset) => asset.name)).toEqual([
+      "Warm Bronze",
+      "Starter Cube",
+    ]);
+
+    await deleteLibraryAsset(objectAsset.id);
+    expect((await listLibraryAssets()).map((asset) => asset.id)).toEqual([
+      materialAsset.id,
+    ]);
+  });
+
+  it("rejects invalid local material asset values", async () => {
+    useLocalStorageFallback();
+    const invalid = {
+      format: "Y3D_ASSET",
+      version: 1,
+      id: "invalid",
+      name: "Broken",
+      createdAt: new Date().toISOString(),
+      kind: "material",
+      material: { color: "red", roughness: 2, metalness: 0 },
+    } as unknown as LibraryAsset;
+
+    await expect(saveLibraryAsset(invalid)).rejects.toThrow("invalid");
   });
 
   it("migrates the original single-project localStorage record", async () => {
