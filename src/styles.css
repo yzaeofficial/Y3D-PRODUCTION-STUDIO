@@ -188,6 +188,26 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .color-control input { width: 31px; height: 23px; padding: 1px; background: #11151a; border: 1px solid #39414c; border-radius: 3px; cursor: pointer; }
 .material-number { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; color: #a7b0bb; font-size: 10px; }
 .material-number input { width: 70px; height: 25px; padding: 0 6px; border: 1px solid #303741; background: #11151a; color: #d0d5dc; border-radius: 2px; font: 10px "DM Mono", monospace; }
+.asset-save-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; padding: 9px 13px 6px; }
+.asset-save-actions button { height: 27px; border: 1px solid #3a4652; border-radius: 3px; background: #20262e; color: #b8c1cc; font-size: 9px; cursor: pointer; }
+.asset-save-actions button:hover:not(:disabled) { border-color: #8c6a47; color: #edc79e; background: #2b251f; }
+.asset-save-actions button:disabled { opacity: .4; cursor: not-allowed; }
+.asset-library-list { display: flex; flex-direction: column; gap: 2px; padding: 4px 9px 10px; }
+.asset-library-item { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 4px; border: 1px solid transparent; border-radius: 3px; }
+.asset-library-item:hover { border-color: #323b46; background: #1e242c; }
+.asset-preview { width: 25px; height: 25px; flex: 0 0 25px; display: grid; place-items: center; border: 1px solid #46515e; border-radius: 3px; color: #d7a56f; font-size: 16px; }
+.asset-material-preview { border-color: #626c78; }
+.asset-library-info { min-width: 0; flex: 1; }
+.asset-library-info strong, .asset-library-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asset-library-info strong { color: #cbd1d8; font-size: 9px; font-weight: 600; }
+.asset-library-info small { margin-top: 3px; color: #788390; font: 7px "DM Mono", monospace; letter-spacing: .05em; }
+.asset-action, .asset-remove { min-width: 25px; height: 24px; padding: 0 5px; border: 1px solid #3a4551; border-radius: 2px; background: #222a33; color: #c3cbd5; font-size: 8px; cursor: pointer; }
+.asset-remove { border-color: transparent; background: transparent; color: #a8756f; font-size: 15px; }
+.asset-action:hover:not(:disabled) { border-color: #97734e; color: #f0cda4; }
+.asset-remove:hover:not(:disabled) { background: #3b292a; border-color: #754947; }
+.asset-action:disabled, .asset-remove:disabled { opacity: .35; cursor: not-allowed; }
+.asset-library-empty { margin: 5px 4px; padding: 9px 7px; color: #74808d; font-size: 9px; line-height: 1.45; }
+.asset-library-error { margin: 5px 13px; padding: 7px 8px; border: 1px solid #784a47; border-radius: 3px; background: #3d2829; color: #f0c9c5; font-size: 9px; line-height: 1.4; }
 .mesh-editor-empty, .mesh-editor-copy { margin: 0; padding: 10px 13px; color: #818c98; font-size: 10px; line-height: 1.5; }
 .mesh-editor-content { padding: 9px 13px 13px; }
 .mesh-primary-action { width: 100%; height: 30px; border: 1px solid #785633; border-radius: 3px; background: #2b241d; color: #e2c19d; font-size: 10px; font-weight: 600; cursor: pointer; }
