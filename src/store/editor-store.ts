@@ -4,6 +4,7 @@ import type {
   EditableObjectPatch,
   PrimitiveKind,
   ProjectDocument,
+  MeshData,
   SceneObject,
   Transform,
   TransformMode,
@@ -25,10 +26,19 @@ interface EditorState {
   activeTool: TransformMode | "select";
   saveState: SaveState;
   hydrated: boolean;
+  editMode: boolean;
+  selectedVertexIndices: number[];
+  selectedFaceIndices: number[];
   history: History;
   addObject: (kind: PrimitiveKind) => void;
   addImportedObjects: (objects: SceneObject[]) => void;
   setGridVisible: (visible: boolean) => void;
+  setEditMode: (enabled: boolean) => void;
+  toggleSelectedVertex: (index: number) => void;
+  setSelectedFace: (index: number, additive?: boolean) => void;
+  clearMeshSelection: () => void;
+  convertObjectToMesh: (id: string, meshData: MeshData) => void;
+  updateMeshData: (id: string, meshData: MeshData) => void;
   duplicateSelection: () => void;
   deleteSelection: () => void;
   selectObject: (id: string | null, additive?: boolean) => void;
@@ -78,6 +88,9 @@ export const useEditorStore = create<EditorState>((set) => ({
   activeTool: "select",
   saveState: "saved",
   hydrated: false,
+  editMode: false,
+  selectedVertexIndices: [],
+  selectedFaceIndices: [],
   history: { past: [], future: [] },
 
   addObject: (kind) =>
@@ -170,6 +183,64 @@ export const useEditorStore = create<EditorState>((set) => ({
     }),
 
   setActiveTool: (activeTool) => set({ activeTool }),
+
+  setEditMode: (enabled) =>
+    set({
+      editMode: enabled,
+      selectedVertexIndices: [],
+      selectedFaceIndices: [],
+    }),
+
+  toggleSelectedVertex: (index) =>
+    set((state) => {
+      const selected = new Set(state.selectedVertexIndices);
+      if (selected.has(index)) selected.delete(index);
+      else selected.add(index);
+      return { selectedVertexIndices: [...selected] };
+    }),
+
+  setSelectedFace: (index, additive = false) =>
+    set((state) => {
+      if (!additive) return { selectedFaceIndices: [index] };
+      const selected = new Set(state.selectedFaceIndices);
+      if (selected.has(index)) selected.delete(index);
+      else selected.add(index);
+      return { selectedFaceIndices: [...selected] };
+    }),
+
+  clearMeshSelection: () =>
+    set({ selectedVertexIndices: [], selectedFaceIndices: [] }),
+
+  convertObjectToMesh: (id, meshData) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) =>
+        updateActiveScene(project, (objects) =>
+          objects.map((object) =>
+            object.id === id
+              ? { ...object, kind: "mesh", meshData: structuredClone(meshData) }
+              : object,
+          ),
+        ),
+      ),
+      editMode: true,
+      selectedVertexIndices: [],
+      selectedFaceIndices: [],
+    })),
+
+  updateMeshData: (id, meshData) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) =>
+        updateActiveScene(project, (objects) =>
+          objects.map((object) =>
+            object.id === id && object.kind === "mesh"
+              ? { ...object, meshData: structuredClone(meshData) }
+              : object,
+          ),
+        ),
+      ),
+      selectedVertexIndices: [],
+      selectedFaceIndices: [],
+    })),
 
   setGridVisible: (visible) =>
     set((state) => {
