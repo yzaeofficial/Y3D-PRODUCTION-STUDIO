@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useState } from "react";
+import { useEditorStore } from "../store/editor-store";
+import {
+  deleteLibraryAsset,
+  listLibraryAssets,
+  saveLibraryAsset,
+} from "../lib/persistence";
+import type { LibraryAsset, SceneObject } from "../types/project";
+
+function createAssetId(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `asset-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function cloneObjectForScene(object: SceneObject, name: string): SceneObject {
+  return {
+    ...structuredClone(object),
+    id: createAssetId(),
+    name,
+    transform: {
+      ...object.transform,
+      position: [
+        object.transform.position[0] + 1.5,
+        object.transform.position[1],
+        object.transform.position[2] + 1.5,
+      ],
+    },
+  };
+}
+
+export default function AssetLibrary() {
+  const scene = useEditorStore((state) =>
+    state.project.scenes.find((candidate) => candidate.id === state.project.activeSceneId),
+  );
+  const selectedId = useEditorStore((state) => state.selectedId);
+  const updateObject = useEditorStore((state) => state.updateObject);
+  const addImportedObjects = useEditorStore((state) => state.addImportedObjects);
+  const object = scene?.objects.find((candidate) => candidate.id === selectedId);
+  const [assets, setAssets] = useState<LibraryAsset[]>([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      setAssets(await listLibraryAssets());
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load the local asset library.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const saveObject = async () => {
+    if (!object) return;
+    setBusy(true);
+    try {
+      await saveLibraryAsset({
+        format: "Y3D_ASSET",
+        version: 1,
+        id: createAssetId(),
+        name: object.name,
+        createdAt: new Date().toISOString(),
+        kind: "object",
+        object: structuredClone(object),
+      });
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save this object.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveMaterial = async () => {
+    if (!object) return;
+    setBusy(true);
+    try {
+      await saveLibraryAsset({
+        format: "Y3D_ASSET",
+        version: 1,
+        id: createAssetId(),
+        name: `${object.name} Material`,
+        createdAt: new Date().toISOString(),
+        kind: "material",
+        material: {
+          color: object.color,
+          roughness: object.roughness,
+          metalness: object.metalness,
+        },
+      });
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save this material.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const placeAsset = (asset: Extract<LibraryAsset, { kind: "object" }>) => {
+    addImportedObjects([cloneObjectForScene(asset.object, asset.name)]);
+  };
+
+  const applyMaterial = (asset: Extract<LibraryAsset, { kind: "material" }>) => {
+    if (!object) return;
+    updateObject(object.id, asset.material);
+  };
+
+  const removeAsset = async (asset: LibraryAsset) => {
+    setBusy(true);
+    try {
+      await deleteLibraryAsset(asset.id);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not delete this asset.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="panel-section asset-library-panel">
+      <div className="panel-heading">
+        <span>ASSET LIBRARY</span>
+        <span className="panel-count">{assets.length}</span>
+      </div>
+      <div className="asset-save-actions">
+        <button type="button" disabled={!object || busy} onClick={() => void saveObject()}>
+          Save object
+        </button>
+        <button type="button" disabled={!object || busy} onClick={() => void saveMaterial()}>
+          Save material
+        </button>
+      </div>
+      {error && <p className="asset-library-error" role="alert">{error}</p>}
+      <div className="asset-library-list">
+        {assets.map((asset) => (
+          <div className="asset-library-item" key={asset.id}>
+            {asset.kind === "object" ? (
+              <span className="asset-preview asset-object-preview">◇</span>
+            ) : (
+              <span
+                className="asset-preview asset-material-preview"
+                style={{ background: asset.material.color }}
+                aria-label={`Material color ${asset.material.color}`}
+              />
+            )}
+            <div className="asset-library-info">
+              <strong>{asset.name}</strong>
+              <small>{asset.kind === "object" ? `${asset.object.kind.toUpperCase()} OBJECT` : "PBR MATERIAL"}</small>
+            </div>
+            {asset.kind === "object" ? (
+              <button
+                type="button"
+                className="asset-action"
+                disabled={busy}
+                onClick={() => placeAsset(asset)}
+                aria-label={`Add ${asset.name} to scene`}
+                title="Add to scene"
+              >Add</button>
+            ) : (
+              <button
+                type="button"
+                className="asset-action"
+                disabled={!object || busy}
+                onClick={() => applyMaterial(asset)}
+                aria-label={`Apply ${asset.name} to selected object`}
+                title="Apply material"
+              >Use</button>
+            )}
+            <button
+              type="button"
+              className="asset-remove"
+              disabled={busy}
+              onClick={() => void removeAsset(asset)}
+              aria-label={`Delete ${asset.name}`}
+              title="Delete asset"
+            >×</button>
+          </div>
+        ))}
+        {assets.length === 0 && (
+          <p className="asset-library-empty">Saved objects and materials will appear here. Select an object to save it.</p>
+        )}
+      </div>
+    </section>
+  );
+}
