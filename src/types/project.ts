@@ -43,11 +43,42 @@ export interface CharacterAppearance {
   legLength: number;
 }
 
+export interface RigBone {
+  id: string;
+  name: string;
+  parentId: string | null;
+  objectIds: string[];
+}
+
 export interface CharacterDocument {
   id: string;
   name: string;
   objectIds: string[];
   appearance: CharacterAppearance;
+  bones: RigBone[];
+}
+
+export type AnimationInterpolation = "linear" | "ease";
+
+export interface AnimationKeyframe {
+  id: string;
+  frame: number;
+  transform: Transform;
+  interpolation: AnimationInterpolation;
+}
+
+export interface AnimationTrack {
+  id: string;
+  targetObjectId: string;
+  keyframes: AnimationKeyframe[];
+}
+
+export interface AnimationClip {
+  id: string;
+  name: string;
+  durationFrames: number;
+  fps: number;
+  tracks: AnimationTrack[];
 }
 
 export interface SceneDocument {
@@ -55,11 +86,12 @@ export interface SceneDocument {
   name: string;
   objects: SceneObject[];
   characters: CharacterDocument[];
+  animations: AnimationClip[];
 }
 
 export interface ProjectDocument {
   format: "Y3D";
-  version: 3;
+  version: 4;
   id: string;
   name: string;
   createdAt: string;
