@@ -177,9 +177,10 @@ export function parseProject(input: unknown): ProjectDocument {
     throw new Error("This file is not a Y3D project file.");
   }
 
-  if (input.version !== 1 && input.version !== 2 && input.version !== PROJECT_VERSION) {
+  const projectVersion = input.version;
+  if (projectVersion !== 1 && projectVersion !== 2 && projectVersion !== PROJECT_VERSION) {
     throw new Error(
-      `Project version ${String(input.version)} is not supported. This version of Y3D supports versions 1, 2, and ${PROJECT_VERSION}.`,
+      `Project version ${String(projectVersion)} is not supported. This version of Y3D supports versions 1, 2, and ${PROJECT_VERSION}.`,
     );
   }
 
@@ -213,7 +214,7 @@ export function parseProject(input: unknown): ProjectDocument {
       }
 
       const migrated =
-        input.version === 1
+        projectVersion === 1
           ? { ...object, roughness: 0.72, metalness: 0.08 }
           : object;
 
@@ -223,7 +224,7 @@ export function parseProject(input: unknown): ProjectDocument {
       return migrated;
     });
 
-    const characters = input.version < 3 ? [] : scene.characters;
+    const characters = projectVersion < 3 ? [] : scene.characters;
     if (
       !Array.isArray(characters) ||
       !characters.every(isCharacterDocument) ||
