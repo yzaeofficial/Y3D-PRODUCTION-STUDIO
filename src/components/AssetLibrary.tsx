@@ -32,9 +32,12 @@ export default function AssetLibrary() {
     state.project.scenes.find((candidate) => candidate.id === state.project.activeSceneId),
   );
   const selectedId = useEditorStore((state) => state.selectedId);
+  const activeCharacterId = useEditorStore((state) => state.activeCharacterId);
   const updateObject = useEditorStore((state) => state.updateObject);
   const addImportedObjects = useEditorStore((state) => state.addImportedObjects);
+  const createCharacter = useEditorStore((state) => state.createCharacter);
   const object = scene?.objects.find((candidate) => candidate.id === selectedId);
+  const character = scene?.characters.find((candidate) => candidate.id === activeCharacterId) ?? scene?.characters[0];
   const [assets, setAssets] = useState<LibraryAsset[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,6 +101,31 @@ export default function AssetLibrary() {
     }
   };
 
+  const saveCharacter = async () => {
+    if (!character) return;
+    setBusy(true);
+    try {
+      await saveLibraryAsset({
+        format: "Y3D_ASSET",
+        version: 1,
+        id: createAssetId(),
+        name: character.name,
+        createdAt: new Date().toISOString(),
+        kind: "character",
+        appearance: structuredClone(character.appearance),
+      });
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save this character preset.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const placeCharacter = (asset: Extract<LibraryAsset, { kind: "character" }>) => {
+    createCharacter(asset.name, asset.appearance);
+  };
+
   const placeAsset = (asset: Extract<LibraryAsset, { kind: "object" }>) => {
     addImportedObjects([cloneObjectForScene(asset.object, asset.name)]);
   };
@@ -132,6 +160,9 @@ export default function AssetLibrary() {
         <button type="button" disabled={!object || busy} onClick={() => void saveMaterial()}>
           Save material
         </button>
+        <button type="button" disabled={!character || busy} onClick={() => void saveCharacter()}>
+          Save character
+        </button>
       </div>
       {error && <p className="asset-library-error" role="alert">{error}</p>}
       <div className="asset-library-list">
@@ -139,16 +170,18 @@ export default function AssetLibrary() {
           <div className="asset-library-item" key={asset.id}>
             {asset.kind === "object" ? (
               <span className="asset-preview asset-object-preview">◇</span>
-            ) : (
+            ) : asset.kind === "material" ? (
               <span
                 className="asset-preview asset-material-preview"
                 style={{ background: asset.material.color }}
                 aria-label={`Material color ${asset.material.color}`}
               />
+            ) : (
+              <span className="asset-preview asset-character-preview" aria-hidden="true">♙</span>
             )}
             <div className="asset-library-info">
               <strong>{asset.name}</strong>
-              <small>{asset.kind === "object" ? `${asset.object.kind.toUpperCase()} OBJECT` : "PBR MATERIAL"}</small>
+              <small>{asset.kind === "object" ? `${asset.object.kind.toUpperCase()} OBJECT` : asset.kind === "material" ? "PBR MATERIAL" : "CHARACTER PRESET"}</small>
             </div>
             {asset.kind === "object" ? (
               <button
@@ -159,7 +192,7 @@ export default function AssetLibrary() {
                 aria-label={`Add ${asset.name} to scene`}
                 title="Add to scene"
               >Add</button>
-            ) : (
+            ) : asset.kind === "material" ? (
               <button
                 type="button"
                 className="asset-action"
@@ -168,6 +201,15 @@ export default function AssetLibrary() {
                 aria-label={`Apply ${asset.name} to selected object`}
                 title="Apply material"
               >Use</button>
+            ) : (
+              <button
+                type="button"
+                className="asset-action"
+                disabled={busy}
+                onClick={() => placeCharacter(asset)}
+                aria-label={`Add character ${asset.name} to scene`}
+                title="Add character to scene"
+              >Add</button>
             )}
             <button
               type="button"
