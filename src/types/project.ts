@@ -81,17 +81,35 @@ export interface AnimationClip {
   tracks: AnimationTrack[];
 }
 
+export interface SceneEnvironment {
+  backgroundColor: string;
+  ambientIntensity: number;
+  sunIntensity: number;
+  fogEnabled: boolean;
+  fogColor: string;
+  fogNear: number;
+  fogFar: number;
+}
+
+export interface SceneCamera {
+  position: Vec3;
+  target: Vec3;
+  fov: number;
+}
+
 export interface SceneDocument {
   id: string;
   name: string;
   objects: SceneObject[];
   characters: CharacterDocument[];
   animations: AnimationClip[];
+  environment: SceneEnvironment;
+  camera: SceneCamera;
 }
 
 export interface ProjectDocument {
   format: "Y3D";
-  version: 4;
+  version: 5;
   id: string;
   name: string;
   createdAt: string;
