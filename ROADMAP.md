@@ -416,3 +416,38 @@ Do not mark a feature complete because a button or panel merely exists. Known li
 - [ ] No secrets committed; no paid integrations enabled without explicit approval.
 - [ ] No production deployment without explicit approval.
 - [ ] Final README covers setup, scripts, architecture, project format, browser support, and known limitations.
+
+
+---
+
+## Implementation snapshot (2026-12-23)
+
+This section supplements the task-level acceptance criteria above. “Implemented” means code and a corresponding test or integration are present; it does not imply browser/device verification. Keep each acceptance checkbox open until its required evidence exists.
+
+### Stage 1: Editor foundation
+- Implemented: Vite/React/TypeScript app shell, R3F viewport, primitives, selection, transforms, Outliner/Inspector, undo/redo, versioned .y3d documents, autosave, multi-project browser, local storage fallback, GLB static import/export.
+- Still open: IndexedDB/quota and recovery tests, browser E2E, full keyboard/accessibility audit, panel resizing/layout persistence, desktop/mobile visual verification, broader hierarchy operations.
+
+### Stage 2: Modeling and materials
+- Implemented: primitive-to-mesh conversion, vertex/edge/face selection, vertex moves/deletion, triangle extrusion/deletion/subdivision, merge coincident vertices, basic PBR color/roughness/metalness, local object/material asset persistence.
+- Still open: robust edge operations, loop/ring selection, face inset/bevel, multi-material and texture maps, UV editing, collections/parenting, performance tests for large meshes, GLB fixture browser verification.
+
+### Stage 3: Character creator
+- Implemented: procedural modular humanoid, skin/hair/clothing colors, body proportion controls, three hair styles, reusable character presets, per-character scene records, undoable generation/customization/deletion.
+- Still open: broader head/face/clothing library, non-humanoid templates, full character import/export tests, appearance/accessibility polish.
+
+### Stage 4: Rigging and animation
+- Implemented: six-bone rigid part hierarchy for generated characters, object transform keyframes, linear/eased interpolation, timeline playback controls, viewport pose preview, GLB transform animation export code.
+- Still open: true skeletal deformation/skin weights, bone pose controls and hierarchy constraints, animation editing tools/tangents, root motion, full in-browser GLB animation export/import round-trip tests.
+
+### Stage 5: Scene and environment production
+- Implemented: multiple scenes, scene duplication with remapped object/character/rig/animation IDs, scene rename/delete/switch, per-scene background, ambient/sun intensity, fog, camera FOV and save-camera controls, deterministic terrain heightfield generator.
+- Still open: point/spot light entities, terrain sculpt/paint/erosion tools, environment asset library, camera keyframe tracks, scene transition/camera-cut tools, broader performance verification.
+
+### Stage 6: Video production
+- Implemented: versioned scene-sequence clips, audio-file embedding into .y3d documents (25 MB per audio file), audio volume controls/native playback preview, SRT import/export, editable frame-based subtitle cues, subtitle frame preview.
+- Still open: Remotion composition preview, sequence-aware 3D playback, narration/voice assignment, audio mixing and automation, sound-effect tracks, caption styling, actual MP4 rendering via FFmpeg, export progress/cancellation and browser resource testing.
+
+### Verification and deployment
+- Do not mark the project complete until the CI run for the latest branch head passes and every roadmap acceptance item has evidence.
+- Do not merge to main or deploy production without explicit approval.
