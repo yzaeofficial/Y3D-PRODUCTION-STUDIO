@@ -1,4 +1,4 @@
-import type { ProjectDocument } from "../types/project";
+import type { LibraryAsset, ProjectDocument } from "../types/project";
 import { parseProject } from "./project";
 
 const DATABASE_NAME = "y3d-production-studio";
@@ -6,17 +6,22 @@ const DATABASE_VERSION = 1;
 const STORE_NAME = "projects";
 const ACTIVE_PROJECT_KEY = "active-project";
 const PROJECT_KEY_PREFIX = "project:";
+const ASSET_KEY_PREFIX = "asset:";
 const LEGACY_LOCAL_STORAGE_KEY = "y3d.activeProject.v1";
 
 interface StoredProject {
   key: string;
-  value: ProjectDocument | string;
+  value: ProjectDocument | string | LibraryAsset;
 }
 
 export interface RecentProject {
   id: string;
   name: string;
   updatedAt: string;
+}
+
+function assetKey(id: string): string {
+  return `${ASSET_KEY_PREFIX}${id}`;
 }
 
 function projectKey(id: string): string {
@@ -170,4 +175,158 @@ export async function listRecentProjects(): Promise<RecentProject[]> {
   return projects
     .map(({ id, name, updatedAt }) => ({ id, name, updatedAt }))
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+}
+
+function validateLibraryAsset(value: unknown): LibraryAsset {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("format" in value) ||
+    value.format !== "Y3D_ASSET" ||
+    !("version" in value) ||
+    value.version !== 1 ||
+    !("id" in value) ||
+    typeof value.id !== "string" ||
+    !("name" in value) ||
+    typeof value.name !== "string" ||
+    !("createdAt" in value) ||
+    typeof value.createdAt !== "string" ||
+    !("kind" in value)
+  ) {
+    throw new Error("This local asset record is invalid.");
+  }
+
+  if (value.kind === "object" && "object" in value) {
+    const asset = value as LibraryAsset;
+    if (asset.kind !== "object") throw new Error("This local object asset is invalid.");
+    parseProject({
+      format: "Y3D",
+      version: 2,
+      id: "asset-validation",
+      name: "Asset validation",
+      createdAt: asset.createdAt,
+      updatedAt: asset.createdAt,
+      activeSceneId: "asset-scene",
+      scenes: [{
+        id: "asset-scene",
+        name: "Asset",
+        objects: [asset.object],
+      }],
+      settings: { gridVisible: true },
+    });
+    return asset;
+  }
+
+  if (value.kind === "material" && "material" in value) {
+    const asset = value as LibraryAsset;
+    if (
+      asset.kind !== "material" ||
+      !/^#[\\da-fA-F]{6}$/.test(asset.material.color) ||
+      !Number.isFinite(asset.material.roughness) ||
+      asset.material.roughness < 0 ||
+      asset.material.roughness > 1 ||
+      !Number.isFinite(asset.material.metalness) ||
+      asset.material.metalness < 0 ||
+      asset.material.metalness > 1
+    ) {
+      throw new Error("This local material asset is invalid.");
+    }
+    return asset;
+  }
+
+  throw new Error("This local asset type is not supported.");
+}
+
+export async function saveLibraryAsset(asset: LibraryAsset): Promise<void> {
+  const validated = validateLibraryAsset(asset);
+
+  if (typeof indexedDB === "undefined") {
+    localStorage.setItem(assetKey(validated.id), JSON.stringify(validated));
+    return;
+  }
+
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put({
+        key: assetKey(validated.id),
+        value: validated,
+      } satisfies StoredProject);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not save the asset."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Asset saving was interrupted."));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+export async function listLibraryAssets(): Promise<LibraryAsset[]> {
+  let values: unknown[];
+
+  if (typeof indexedDB === "undefined") {
+    values = [];
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith(ASSET_KEY_PREFIX)) continue;
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        values.push(JSON.parse(raw) as unknown);
+      } catch {
+        // Corrupt local asset records are ignored and can be replaced by saving the asset again.
+      }
+    }
+  } else {
+    const database = await openDatabase();
+    try {
+      values = await new Promise<unknown[]>((resolve, reject) => {
+        const transaction = database.transaction(STORE_NAME, "readonly");
+        const request = transaction.objectStore(STORE_NAME).getAll();
+        request.onsuccess = () => {
+          const records = request.result as StoredProject[];
+          resolve(
+            records
+              .filter((record) => record.key.startsWith(ASSET_KEY_PREFIX))
+              .map((record) => record.value),
+          );
+        };
+        request.onerror = () => reject(request.error ?? new Error("Could not list local assets."));
+      });
+    } finally {
+      database.close();
+    }
+  }
+
+  return values
+    .map((value) => {
+      try {
+        return validateLibraryAsset(value);
+      } catch {
+        return null;
+      }
+    })
+    .filter((asset): asset is LibraryAsset => asset !== null)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+}
+
+export async function deleteLibraryAsset(id: string): Promise<void> {
+  if (typeof indexedDB === "undefined") {
+    localStorage.removeItem(assetKey(id));
+    return;
+  }
+
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).delete(assetKey(id));
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not delete the local asset."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Asset deletion was interrupted."));
+    });
+  } finally {
+    database.close();
+  }
 }
