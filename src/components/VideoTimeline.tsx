@@ -3,7 +3,6 @@ import type { ChangeEvent } from "react";
 import { Player } from "@remotion/player";
 import type { PlayerRef } from "@remotion/player";
 import VideoComposition from "./VideoComposition";
-import type { VideoCompositionProps } from "./VideoComposition";
 import { exportStillCompositionToMp4 } from "../lib/video-export";
 import { useEditorStore } from "../store/editor-store";
 import { parseSrt, serializeSrt } from "../lib/subtitles";
