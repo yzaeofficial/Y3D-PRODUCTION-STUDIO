@@ -1,19 +1,25 @@
 import { useEditorStore } from "../store/editor-store";
-import type { PrimitiveKind } from "../types/project";
+import type { SceneObjectKind } from "../types/project";
 
-const objectIcons: Record<PrimitiveKind, string> = {
-  box: "cube",
-  sphere: "sphere",
-  cylinder: "cylinder",
-  cone: "cone",
-  plane: "square",
+const objectIcons: Record<SceneObjectKind, string> = {
+  box: "cube", sphere: "sphere", cylinder: "cylinder", cone: "cone",
+  plane: "square", mesh: "mesh",
 };
+
+function objectGlyph(kind: SceneObjectKind): string {
+  switch (kind) {
+    case "box": return "◇";
+    case "sphere": return "○";
+    case "cylinder": return "▤";
+    case "cone": return "△";
+    case "plane": return "□";
+    case "mesh": return "⬡";
+  }
+}
 
 export default function Outliner() {
   const scene = useEditorStore((state) =>
-    state.project.scenes.find(
-      (candidate) => candidate.id === state.project.activeSceneId,
-    ),
+    state.project.scenes.find((candidate) => candidate.id === state.project.activeSceneId),
   );
   const selectedIds = useEditorStore((state) => state.selectedIds);
   const selectObject = useEditorStore((state) => state.selectObject);
@@ -40,15 +46,13 @@ export default function Outliner() {
               title={object.name}
             >
               <span className={`object-icon icon-${objectIcons[object.kind]}`}>
-                {object.kind === "box" ? "◇" : object.kind === "sphere" ? "○" : object.kind === "cylinder" ? "▤" : object.kind === "cone" ? "△" : "□"}
+                {objectGlyph(object.kind)}
               </span>
               <span className="hierarchy-name">{object.name}</span>
               <span className={`visibility-dot ${object.visible ? "" : "hidden"}`} />
             </button>
           ))}
-          {scene?.objects.length === 0 && (
-            <p className="empty-hint">This scene has no objects.</p>
-          )}
+          {scene?.objects.length === 0 && <p className="empty-hint">This scene has no objects.</p>}
         </div>
       </div>
     </section>
