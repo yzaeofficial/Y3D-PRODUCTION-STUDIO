@@ -32,7 +32,7 @@ function readMeshData(geometry: THREE.BufferGeometry): MeshData | null {
   const uv = geometry.getAttribute("uv");
   const index = geometry.getIndex();
   const indices = index
-    ? Array.from(index.array as ArrayLike<number>, Number)
+    ? Array.from(index.array as ArrayLike<number>)
     : Array.from({ length: position.count }, (_, value) => value);
 
   if (indices.length < 3 || indices.length % 3 !== 0) return null;
