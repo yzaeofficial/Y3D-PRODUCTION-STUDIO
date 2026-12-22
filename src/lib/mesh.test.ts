@@ -3,6 +3,9 @@ import * as THREE from "three";
 import {
   deleteMeshFaces,
   extrudeMeshFaces,
+  deleteMeshVertices,
+  getMeshEdges,
+  subdivideMesh,
   geometryToMeshData,
   mergeMeshVertices,
   moveMeshVertices,
@@ -56,6 +59,38 @@ describe("mesh editing operations", () => {
     expect(deleted.indices).toEqual([0, 1, 2]);
     expect(deleted.positions).toHaveLength(9);
     expect(() => deleteMeshFaces(triangle, [0])).toThrow("empty mesh");
+  });
+
+  it("deletes faces connected to selected vertices", () => {
+    const mesh = {
+      positions: [...triangle.positions, 1, 1, 0],
+      indices: [0, 1, 2, 1, 3, 2],
+    };
+    const deleted = deleteMeshVertices(mesh, [0]);
+    expect(deleted.indices).toEqual([0, 1, 2]);
+    expect(() => deleteMeshVertices(triangle, [0])).toThrow("empty mesh");
+  });
+
+  it("returns unique triangle edges", () => {
+    const mesh = {
+      positions: [...triangle.positions, 1, 1, 0],
+      indices: [0, 1, 2, 1, 3, 2],
+    };
+    expect(getMeshEdges(mesh)).toEqual([[0, 1], [1, 2], [0, 2], [1, 3], [2, 3]]);
+  });
+
+  it("subdivides each triangle into four and shares edge midpoint vertices", () => {
+    const subdivided = subdivideMesh(triangle);
+    expect(subdivided.indices).toHaveLength(12);
+    expect(subdivided.positions).toHaveLength(18);
+    expect(subdivided.uvs).toHaveLength(12);
+
+    const twoFaces = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0],
+      indices: [0, 1, 2, 1, 3, 2],
+    };
+    const twice = subdivideMesh(twoFaces);
+    expect(twice.positions.length / 3).toBe(9);
   });
 
   it("merges duplicate vertices and drops collapsed faces", () => {
