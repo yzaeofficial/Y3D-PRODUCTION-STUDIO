@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDefaultProject } from "../lib/project";
 import { primitiveToMeshData } from "../lib/mesh";
+import { DEFAULT_CHARACTER_APPEARANCE } from "../lib/character";
 import { useEditorStore } from "./editor-store";
 
 describe("editor document history", () => {
@@ -93,6 +94,53 @@ describe("editor document history", () => {
     useEditorStore.getState().selectObject(second.id);
     expect(useEditorStore.getState().editMode).toBe(false);
     expect(useEditorStore.getState().selectedVertexIndices).toEqual([]);
+  });
+
+  it("creates a modular character and undoes the whole creation", () => {
+    useEditorStore.getState().createCharacter("Mira");
+    const scene = useEditorStore.getState().project.scenes[0];
+    expect(scene.characters).toHaveLength(1);
+    expect(scene.characters[0].name).toBe("Mira");
+    expect(scene.characters[0].objectIds.length).toBeGreaterThan(10);
+    expect(scene.objects.filter((object) => scene.characters[0].objectIds.includes(object.id))).toHaveLength(
+      scene.characters[0].objectIds.length,
+    );
+
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.scenes[0].characters).toHaveLength(0);
+  });
+
+  it("updates character geometry and appearance as one undoable edit", () => {
+    useEditorStore.getState().createCharacter("Mira");
+    const character = useEditorStore.getState().project.scenes[0].characters[0];
+    const nextAppearance = {
+      ...DEFAULT_CHARACTER_APPEARANCE,
+      hairStyle: "long" as const,
+      hairColor: "#e2c17a",
+      height: 1.2,
+    };
+    useEditorStore.getState().updateCharacter(character.id, nextAppearance);
+
+    const updated = useEditorStore.getState().project.scenes[0].characters[0];
+    expect(updated.appearance.hairStyle).toBe("long");
+    expect(updated.appearance.height).toBe(1.2);
+    expect(updated.objectIds.length).toBeGreaterThan(character.objectIds.length - 1);
+
+    useEditorStore.getState().undo();
+    const restored = useEditorStore.getState().project.scenes[0].characters[0];
+    expect(restored.appearance.hairStyle).toBe("short");
+    expect(restored.appearance.height).toBe(1);
+  });
+
+  it("removes character parts and metadata together", () => {
+    useEditorStore.getState().createCharacter("Mira");
+    const scene = useEditorStore.getState().project.scenes[0];
+    const count = scene.objects.length;
+    const characterId = scene.characters[0].id;
+
+    useEditorStore.getState().deleteCharacter(characterId);
+    expect(useEditorStore.getState().project.scenes[0].characters).toHaveLength(0);
+    expect(useEditorStore.getState().project.scenes[0].objects).toHaveLength(count - scene.characters[0].objectIds.length);
   });
 
   it("does not add history for selection changes", () => {
