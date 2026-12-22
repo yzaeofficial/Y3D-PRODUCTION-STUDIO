@@ -7,7 +7,7 @@ describe("Y3D project documents", () => {
     const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
 
     expect(parsed.format).toBe("Y3D");
-    expect(parsed.version).toBe(3);
+    expect(parsed.version).toBe(4);
     expect(parsed.scenes[0].objects[0].kind).toBe("box");
   });
 
@@ -23,8 +23,9 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionOne);
-    expect(migrated.version).toBe(3);
+    expect(migrated.version).toBe(4);
     expect(migrated.scenes[0].characters).toEqual([]);
+    expect(migrated.scenes[0].animations).toEqual([]);
     expect(migrated.scenes[0].objects[0].roughness).toBe(0.72);
     expect(migrated.scenes[0].objects[0].metalness).toBe(0.08);
   });
@@ -38,7 +39,7 @@ describe("Y3D project documents", () => {
     };
 
     const migrated = parseProject(versionTwo);
-    expect(migrated.version).toBe(3);
+    expect(migrated.version).toBe(4);
     expect(migrated.scenes[0].characters).toEqual([]);
   });
 
@@ -60,6 +61,7 @@ describe("Y3D project documents", () => {
         armLength: 1,
         legLength: 1,
       },
+      bones: [],
     });
     expect(() => parseProject(invalid)).toThrow("invalid character");
   });
@@ -70,6 +72,7 @@ describe("Y3D project documents", () => {
       id: "character-1",
       name: "Mira",
       objectIds: [project.scenes[0].objects[0].id],
+      bones: [],
       appearance: {
         skinColor: "#c88f68",
         hairColor: "#35271f",
@@ -86,6 +89,40 @@ describe("Y3D project documents", () => {
     const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
     expect(parsed.scenes[0].characters[0].name).toBe("Mira");
     expect(parsed.scenes[0].characters[0].appearance.hairStyle).toBe("long");
+  });
+
+  it("migrates version 3 character records by adding an empty rigid rig", () => {
+    const project = createDefaultProject();
+    const object = project.scenes[0].objects[0];
+    const versionThree = {
+      ...project,
+      version: 3,
+      scenes: [{
+        ...project.scenes[0],
+        animations: undefined,
+        characters: [{
+          id: "character-v3",
+          name: "Legacy Character",
+          objectIds: [object.id],
+          appearance: {
+            skinColor: "#c88f68",
+            hairColor: "#35271f",
+            hairStyle: "short",
+            clothingColor: "#416b83",
+            height: 1,
+            bodyWidth: 1,
+            headSize: 1,
+            armLength: 1,
+            legLength: 1,
+          },
+        }],
+      }],
+    };
+
+    const migrated = parseProject(versionThree);
+    expect(migrated.version).toBe(4);
+    expect(migrated.scenes[0].characters[0].bones).toEqual([]);
+    expect(migrated.scenes[0].animations).toEqual([]);
   });
 
   it("rejects unsupported document versions", () => {
