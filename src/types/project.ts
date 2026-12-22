@@ -107,9 +107,45 @@ export interface SceneDocument {
   camera: SceneCamera;
 }
 
+export interface VideoSceneClip {
+  id: string;
+  sceneId: string;
+  name: string;
+  startFrame: number;
+  durationFrames: number;
+}
+
+export interface VideoAudioTrack {
+  id: string;
+  name: string;
+  sourceName: string;
+  mimeType: string;
+  dataUrl: string;
+  startFrame: number;
+  durationFrames: number;
+  volume: number;
+}
+
+export interface SubtitleCue {
+  id: string;
+  startFrame: number;
+  endFrame: number;
+  text: string;
+}
+
+export interface VideoTimelineDocument {
+  fps: number;
+  width: number;
+  height: number;
+  durationFrames: number;
+  clips: VideoSceneClip[];
+  audioTracks: VideoAudioTrack[];
+  subtitles: SubtitleCue[];
+}
+
 export interface ProjectDocument {
   format: "Y3D";
-  version: 5;
+  version: 6;
   id: string;
   name: string;
   createdAt: string;
@@ -119,6 +155,7 @@ export interface ProjectDocument {
   settings: {
     gridVisible: boolean;
   };
+  video: VideoTimelineDocument;
 }
 
 export type EditableObjectPatch = Partial<
