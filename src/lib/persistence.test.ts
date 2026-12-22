@@ -117,14 +117,14 @@ describe("local project persistence fallback", () => {
     await saveLibraryAsset(characterAsset);
     expect((await listLibraryAssets()).map((asset) => asset.name)).toEqual([
       "Warm Bronze",
-      "Mira",
       "Starter Cube",
+      "Mira",
     ]);
 
     await deleteLibraryAsset(objectAsset.id);
     expect((await listLibraryAssets()).map((asset) => asset.id)).toEqual([
-      characterAsset.id,
       materialAsset.id,
+      characterAsset.id,
     ]);
   });
 
@@ -158,7 +158,7 @@ describe("local project persistence fallback", () => {
 
     const migrated = await loadProject();
 
-    expect(migrated?.version).toBe(2);
+    expect(migrated?.version).toBe(3);
     expect(migrated?.name).toBe("Legacy project");
     expect(storage.getItem("y3d.activeProject.v1")).toBeNull();
     expect((await listRecentProjects()).map((project) => project.id)).toContain(current.id);
