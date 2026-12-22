@@ -82,7 +82,7 @@ function SceneMesh({ object, selected }: { object: SceneObject; selected: boolea
       receiveShadow
       onClick={(event) => {
         event.stopPropagation();
-        if (editMode && object.kind === "mesh" && event.faceIndex !== undefined) {
+        if (editMode && object.kind === "mesh" && event.faceIndex !== null && event.faceIndex !== undefined) {
           selectObject(object.id);
           setSelectedFace(event.faceIndex, event.nativeEvent.shiftKey);
           return;
