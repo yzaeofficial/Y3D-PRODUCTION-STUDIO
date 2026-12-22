@@ -150,6 +150,9 @@ export const useEditorStore = create<EditorState>((set) => ({
         ),
         selectedId: duplicates[duplicates.length - 1].id,
         selectedIds: duplicates.map((object) => object.id),
+        editMode: false,
+        selectedVertexIndices: [],
+        selectedFaceIndices: [],
       };
     }),
 
@@ -215,6 +218,18 @@ export const useEditorStore = create<EditorState>((set) => ({
 
   toggleSelectedVertex: (index) =>
     set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const object = scene?.objects.find((candidate) => candidate.id === state.selectedId);
+      if (
+        !state.editMode ||
+        object?.kind !== "mesh" ||
+        !object.meshData ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= object.meshData.positions.length / 3
+      ) return state;
       const selected = new Set(state.selectedVertexIndices);
       if (selected.has(index)) selected.delete(index);
       else selected.add(index);
@@ -223,6 +238,18 @@ export const useEditorStore = create<EditorState>((set) => ({
 
   setSelectedFace: (index, additive = false) =>
     set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const object = scene?.objects.find((candidate) => candidate.id === state.selectedId);
+      if (
+        !state.editMode ||
+        object?.kind !== "mesh" ||
+        !object.meshData ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= object.meshData.indices.length / 3
+      ) return state;
       if (!additive) return { selectedFaceIndices: [index] };
       const selected = new Set(state.selectedFaceIndices);
       if (selected.has(index)) selected.delete(index);
@@ -317,6 +344,9 @@ export const useEditorStore = create<EditorState>((set) => ({
       project,
       selectedId: null,
       selectedIds: [],
+      editMode: false,
+      selectedVertexIndices: [],
+      selectedFaceIndices: [],
       history: { past: [], future: [] },
       saveState: "saved",
     }),
