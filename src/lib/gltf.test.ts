@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { exportSceneToGlb, importGlbFile } from "./gltf";
+
+function createTriangleGlb(): File {
+  const json = {
+    asset: { version: "2.0", generator: "Y3D test fixture" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0, name: "Test Triangle" }],
+    meshes: [{
+      primitives: [{
+        attributes: { POSITION: 0 },
+        indices: 1,
+        material: 0,
+      }],
+    }],
+    materials: [{
+      pbrMetallicRoughness: {
+        baseColorFactor: [0.8, 0.25, 0.1, 1],
+        roughnessFactor: 0.4,
+        metallicFactor: 0.2,
+      },
+    }],
+    buffers: [{ byteLength: 42 }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 36, target: 34962 },
+      { buffer: 0, byteOffset: 36, byteLength: 6, target: 34963 },
+    ],
+    accessors: [
+      {
+        bufferView: 0,
+        componentType: 5126,
+        count: 3,
+        type: "VEC3",
+        min: [0, 0, 0],
+        max: [1, 1, 0],
+      },
+      {
+        bufferView: 1,
+        componentType: 5123,
+        count: 3,
+        type: "SCALAR",
+      },
+    ],
+  };
+
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(json));
+  const jsonLength = Math.ceil(jsonBytes.length / 4) * 4;
+  const binaryLength = 44;
+  const totalLength = 12 + 8 + jsonLength + 8 + binaryLength;
+  const output = new ArrayBuffer(totalLength);
+  const view = new DataView(output);
+  const bytes = new Uint8Array(output);
+
+  view.setUint32(0, 0x46546c67, true);
+  view.setUint32(4, 2, true);
+  view.setUint32(8, totalLength, true);
+  view.setUint32(12, jsonLength, true);
+  view.setUint32(16, 0x4e4f534a, true);
+  bytes.set(jsonBytes, 20);
+  bytes.fill(0x20, 20 + jsonBytes.length, 20 + jsonLength);
+  view.setUint32(20 + jsonLength, binaryLength, true);
+  view.setUint32(24 + jsonLength, 0x004e4942, true);
+
+  const binaryOffset = 28 + jsonLength;
+  const positions = new Float32Array(output, binaryOffset, 9);
+  positions.set([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+  const indices = new Uint16Array(output, binaryOffset + 36, 4);
+  indices.set([0, 1, 2]);
+
+  return new File([output], "triangle.glb", { type: "model/gltf-binary" });
+}
+
+describe("GLB interchange", () => {
+  it("imports a binary GLB and exports the supported scene back to GLB", async () => {
+    const imported = await importGlbFile(createTriangleGlb());
+
+    expect(imported.objects).toHaveLength(1);
+    expect(imported.objects[0].name).toBe("Test Triangle");
+    expect(imported.objects[0].kind).toBe("mesh");
+    expect(imported.objects[0].meshData?.positions).toHaveLength(9);
+    expect(imported.objects[0].meshData?.indices).toEqual([0, 1, 2]);
+    expect(imported.objects[0].color).toBe("#cc401a");
+    expect(imported.objects[0].roughness).toBe(0.4);
+    expect(imported.objects[0].metalness).toBe(0.2);
+
+    const exported = await exportSceneToGlb(imported.objects);
+    expect(exported.byteLength).toBeGreaterThan(32);
+
+    const reimported = await importGlbFile(
+      new File([exported], "round-trip.glb", { type: "model/gltf-binary" }),
+    );
+
+    expect(reimported.objects).toHaveLength(1);
+    expect(reimported.objects[0].meshData?.positions).toHaveLength(9);
+    expect(reimported.objects[0].meshData?.indices).toEqual([0, 1, 2]);
+    expect(reimported.objects[0].color).toBe("#cc401a");
+  });
+
+  it("rejects external-resource glTF until sidecar import is implemented", async () => {
+    const file = new File(["{}"], "external.gltf", { type: "model/gltf+json" });
+    await expect(importGlbFile(file)).rejects.toThrow(".glb");
+  });
+});
