@@ -12,7 +12,7 @@ import type {
 } from "../types/project";
 
 const FORMAT = "Y3D";
-const PROJECT_VERSION = 5;
+const PROJECT_VERSION = 6;
 
 export const DEFAULT_SCENE_ENVIRONMENT: SceneEnvironment = {
   backgroundColor: "#11151b",
@@ -28,6 +28,16 @@ export const DEFAULT_SCENE_CAMERA: SceneCamera = {
   position: [7, 6, 8],
   target: [0, 0, 0],
   fov: 42,
+};
+
+export const DEFAULT_VIDEO_TIMELINE: VideoTimelineDocument = {
+  fps: 30,
+  width: 1920,
+  height: 1080,
+  durationFrames: 0,
+  clips: [],
+  audioTracks: [],
+  subtitles: [],
 };
 
 function createId(): string {
@@ -134,6 +144,72 @@ function isCharacterDocument(value: unknown): value is CharacterDocument {
         appearance[key] >= 0.4 && appearance[key] <= 1.8,
     )
   );
+}
+
+function isVideoTimeline(
+  value: unknown,
+  sceneIds: Set<string>,
+): value is VideoTimelineDocument {
+  if (
+    !isRecord(value) ||
+    !Number.isInteger(value.fps) ||
+    (value.fps as number) < 1 ||
+    (value.fps as number) > 120 ||
+    !Number.isInteger(value.width) ||
+    (value.width as number) < 160 ||
+    (value.width as number) > 3840 ||
+    !Number.isInteger(value.height) ||
+    (value.height as number) < 90 ||
+    (value.height as number) > 2160 ||
+    !Number.isInteger(value.durationFrames) ||
+    (value.durationFrames as number) < 0 ||
+    !Array.isArray(value.clips) ||
+    !Array.isArray(value.audioTracks) ||
+    !Array.isArray(value.subtitles)
+  ) return false;
+
+  const validRange = (start: unknown, duration: unknown) =>
+    Number.isInteger(start) &&
+    (start as number) >= 0 &&
+    Number.isInteger(duration) &&
+    (duration as number) > 0 &&
+    (start as number) + (duration as number) <= 1_000_000;
+
+  const clipsValid = value.clips.every((clip) =>
+    isRecord(clip) &&
+    typeof clip.id === "string" &&
+    typeof clip.sceneId === "string" &&
+    sceneIds.has(clip.sceneId) &&
+    typeof clip.name === "string" &&
+    validRange(clip.startFrame, clip.durationFrames),
+  );
+  const audioValid = value.audioTracks.every((track) =>
+    isRecord(track) &&
+    typeof track.id === "string" &&
+    typeof track.name === "string" &&
+    typeof track.sourceName === "string" &&
+    typeof track.mimeType === "string" &&
+    track.mimeType.startsWith("audio/") &&
+    typeof track.dataUrl === "string" &&
+    track.dataUrl.startsWith("data:audio/") &&
+    validRange(track.startFrame, track.durationFrames) &&
+    typeof track.volume === "number" &&
+    Number.isFinite(track.volume) &&
+    track.volume >= 0 &&
+    track.volume <= 2,
+  );
+  const subtitlesValid = value.subtitles.every((cue) =>
+    isRecord(cue) &&
+    typeof cue.id === "string" &&
+    Number.isInteger(cue.startFrame) &&
+    (cue.startFrame as number) >= 0 &&
+    Number.isInteger(cue.endFrame) &&
+    (cue.endFrame as number) > (cue.startFrame as number) &&
+    (cue.endFrame as number) <= 1_000_000 &&
+    typeof cue.text === "string",
+  );
+
+  return clipsValid && audioValid && subtitlesValid;
 }
 
 function isSceneEnvironment(value: unknown): value is SceneEnvironment {
@@ -292,6 +368,7 @@ export function createDefaultProject(name = "Untitled Project"): ProjectDocument
       },
     ],
     settings: { gridVisible: true },
+    video: structuredClone(DEFAULT_VIDEO_TIMELINE),
   };
 }
 
@@ -305,9 +382,9 @@ export function parseProject(input: unknown): ProjectDocument {
   }
 
   const projectVersion = input.version;
-  if (projectVersion !== 1 && projectVersion !== 2 && projectVersion !== 3 && projectVersion !== 4 && projectVersion !== PROJECT_VERSION) {
+  if (projectVersion !== 1 && projectVersion !== 2 && projectVersion !== 3 && projectVersion !== 4 && projectVersion !== 5 && projectVersion !== PROJECT_VERSION) {
     throw new Error(
-      `Project version ${String(projectVersion)} is not supported. This version of Y3D supports versions 1, 2, 3, 4, and ${PROJECT_VERSION}.`,
+      `Project version ${String(projectVersion)} is not supported. This version of Y3D supports versions 1, 2, 3, 4, 5, and ${PROJECT_VERSION}.`,
     );
   }
 
@@ -408,10 +485,17 @@ export function parseProject(input: unknown): ProjectDocument {
     throw new Error("The active scene referenced by this project does not exist.");
   }
 
+  const video = projectVersion < 6 ? DEFAULT_VIDEO_TIMELINE : input.video;
+  const sceneIds = new Set(scenes.map((scene) => scene.id));
+  if (!isVideoTimeline(video, sceneIds)) {
+    throw new Error("The Y3D project contains an invalid video timeline.");
+  }
+
   return {
-    ...(input as unknown as Omit<ProjectDocument, "scenes" | "version">),
+    ...(input as unknown as Omit<ProjectDocument, "scenes" | "version" | "video">),
     version: PROJECT_VERSION,
     scenes,
+    video,
   };
 }
 
