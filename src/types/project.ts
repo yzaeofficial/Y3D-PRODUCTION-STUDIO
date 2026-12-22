@@ -1,7 +1,7 @@
 export type Vec3 = [number, number, number];
 
 export type PrimitiveKind = "box" | "sphere" | "cylinder" | "cone" | "plane";
-
+export type SceneObjectKind = PrimitiveKind | "mesh";
 export type TransformMode = "translate" | "rotate" | "scale";
 
 export interface Transform {
@@ -10,13 +10,23 @@ export interface Transform {
   scale: Vec3;
 }
 
+export interface MeshData {
+  positions: number[];
+  indices: number[];
+  normals?: number[];
+  uvs?: number[];
+}
+
 export interface SceneObject {
   id: string;
   name: string;
-  kind: PrimitiveKind;
+  kind: SceneObjectKind;
   transform: Transform;
   color: string;
+  roughness: number;
+  metalness: number;
   visible: boolean;
+  meshData?: MeshData;
 }
 
 export interface SceneDocument {
@@ -27,7 +37,7 @@ export interface SceneDocument {
 
 export interface ProjectDocument {
   format: "Y3D";
-  version: 1;
+  version: 2;
   id: string;
   name: string;
   createdAt: string;
@@ -40,5 +50,5 @@ export interface ProjectDocument {
 }
 
 export type EditableObjectPatch = Partial<
-  Pick<SceneObject, "name" | "color" | "visible" | "transform">
+  Pick<SceneObject, "name" | "color" | "roughness" | "metalness" | "visible" | "transform">
 >;
