@@ -415,6 +415,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .video-track-info strong, .video-track-info small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .video-track-info strong { color: #c6ced7; font-size: 9px; font-weight: 600; }
 .video-track-info small { margin-top: 3px; color: #778390; font-size: 7px; }
+.video-audio-preview { width: 112px; height: 25px; }
 .video-volume { display: flex; align-items: center; gap: 5px; color: #82909d; font: 7px "DM Mono", monospace; }
 .video-volume input { width: 64px; accent-color: #c18a52; }
 .video-remove-button { width: 22px; height: 22px; flex: 0 0 22px; border: 1px solid transparent; border-radius: 2px; background: transparent; color: #a8756f; font-size: 14px; cursor: pointer; }
