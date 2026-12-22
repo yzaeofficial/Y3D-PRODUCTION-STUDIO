@@ -204,7 +204,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .character-range-control { display: grid; grid-template-columns: 83px minmax(0,1fr) 34px; gap: 6px; align-items: center; min-height: 29px; color: #a2abb6; font-size: 9px; }
 .character-range-control input { width: 100%; accent-color: #c18a52; }
 .character-hint { margin: 10px 0 0; color: #707c89; font-size: 8px; line-height: 1.45; }
-.asset-save-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; padding: 9px 13px 6px; }
+.asset-save-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; padding: 9px 13px 6px; }
 .asset-save-actions button { height: 27px; border: 1px solid #3a4652; border-radius: 3px; background: #20262e; color: #b8c1cc; font-size: 9px; cursor: pointer; }
 .asset-save-actions button:hover:not(:disabled) { border-color: #8c6a47; color: #edc79e; background: #2b251f; }
 .asset-save-actions button:disabled { opacity: .4; cursor: not-allowed; }
