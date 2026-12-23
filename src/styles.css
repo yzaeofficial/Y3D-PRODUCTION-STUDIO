@@ -459,4 +459,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
   .video-timeline-actions { width: 100%; justify-content: flex-start; }
   .video-timeline-actions button { padding: 0 6px; }
   .video-subtitle-row { grid-template-columns: minmax(90px,1fr) 54px 54px 22px; gap: 4px; padding: 4px; }
+  .timeline-transport { flex-wrap: wrap; gap: 5px; padding: 5px 0; }
+  .timeline-transport .timeline-key-button { margin-left: 0; }
+  .timeline-interpolation { margin-left: auto; }
+  .rig-pose-fields { gap: 4px; }
+  .asset-save-actions { grid-template-columns: 1fr; }
+  .video-preview-row { flex-wrap: wrap; }
+
 }
