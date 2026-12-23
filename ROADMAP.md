@@ -374,10 +374,12 @@ Do not mark a feature complete because a button or panel merely exists. Known li
 - Exported captions match the sequence timing.
 
 ### 6.4 Rendering and media export
-- [ ] Implement a render/export pipeline using Remotion composition output and FFmpeg processing appropriate to browser/Vercel runtime constraints.
-- [ ] Add MP4 export with selected resolution, frame rate, and audio mix.
-- [ ] Add progress, cancel, completion, and recoverable error states.
+- [x] Implement the initial browser render pipeline with Remotion Web Renderer, WebCodecs, and Mediabunny; preserve the Remotion composition as the render source.
+- [x] Add H.264 MP4 export with the project's configured resolution and frame rate, plus AAC audio when audio tracks are present.
+- [x] Add browser capability preflight, progress reporting, cancellation, completion feedback, and recoverable errors.
 - [ ] Include a WebM or image-sequence fallback if MP4 encoding is unsupported in the current browser.
+
+The first exporter is client-side only. It checks browser codec support before rendering and does not require FFmpeg, a rendering server, or an external API.
 
 **Acceptance criteria**
 - A short reference project renders to a playable video with picture, audio, and captions aligned.
@@ -445,8 +447,8 @@ This section supplements the task-level acceptance criteria above. “Implemente
 - Still open: persistent point/spot light entities, terrain sculpt/paint/erosion tools, environment asset library, per-scene clip animation assignment, camera keyframe tracks, scene transition/camera-cut tools, broader performance verification.
 
 ### Stage 6: Video production
-- Implemented: versioned scene-sequence clips, audio-file embedding into .y3d documents (25 MB per audio file), audio volume controls/native playback preview, SRT import/export, editable frame-based subtitle cues, and a Remotion Player composition that renders scene clips with transform keyframes through @remotion/three ThreeCanvas. Player scrubbing/playback drives the same frame clock as scene selection, audio, and subtitles. Pure sequence frame resolution has unit tests.
-- Still open: browser/device verification of the Remotion 3D composition, selection of a distinct animation per scene clip (currently the editor's active animation is used when it belongs to that scene, otherwise the first animation), audio timing verification with real files, caption styling, MP4 encoding, export progress/cancellation, and browser resource testing.
+- Implemented: versioned scene-sequence clips, audio-file embedding into .y3d documents (25 MB per audio file), audio volume controls/native playback preview, SRT import/export, editable frame-based subtitle cues, and a Remotion Player composition that renders scene clips with transform keyframes through @remotion/three ThreeCanvas. Player scrubbing/playback drives the same frame clock as scene selection, audio, and subtitles. The browser MP4 path uses `@remotion/web-renderer` with WebCodecs/Mediabunny, codec preflight, H.264/AAC configuration, progress, cancellation, and completion/error states; six exporter unit tests are included.
+- Still open: browser/device verification of the Remotion 3D composition and MP4 output, selection of a distinct animation per scene clip (currently the editor's active animation is used when it belongs to that scene, otherwise the first animation), audio timing verification with real files, visual caption review, WebM/image-sequence fallback, memory behavior, and final file playback verification.
 
 ### Verification and deployment
 - Do not mark the project complete until the CI run for the latest branch head passes and every roadmap acceptance item has evidence.
@@ -462,7 +464,7 @@ This section supplements the task-level acceptance criteria above. “Implemente
 | 3. Character creator | Partial | Procedural humanoid and appearance controls exist in `src/lib/character.ts` and `src/components/CharacterCreator.tsx`; full face/clothing depth and rig-ready mesh verification remain open. |
 | 4. Rigging and animation | Partial | `src/components/RigPanel.tsx` supports rigid-part bone posing; `src/components/AnimationTimeline.tsx` supports frame stepping, looping, and interpolation edits; `src/lib/gltf.ts` imports rigid transform animations. Weighted deformation and full rig authoring remain open. |
 | 5. Scenes and environments | Partial | `src/lib/environment-presets.ts` and `src/components/EnvironmentPanel.tsx` add tested environment presets; scene manager and terrain generator remain in place. Persistent light types and terrain sculpting remain open. |
-| 6. Video production | Partial | `src/components/VideoComposition.tsx` renders animated 3D scene clips with transform keyframes, camera targets, audio and subtitles; `src/lib/video-sequence.ts` resolves clip and animation frames. Browser runtime and MP4 export remain unverified/unimplemented. |
+| 6. Video production | Partial | `src/components/VideoComposition.tsx` renders animated 3D scene clips with transform keyframes, camera targets, audio and subtitles; `src/lib/video-sequence.ts` resolves clip and animation frames; `src/lib/video-export.ts` now provides H.264 MP4 rendering through WebCodecs/Mediabunny with codec preflight, progress and cancellation. Automated tests and CI pass; real browser output, audio sync, and device compatibility remain unverified. |
 
 Stage status is evidence-based and does not mean the stages meet their complete acceptance criteria.
 
@@ -472,15 +474,15 @@ Stage status is evidence-based and does not mean the stages meet their complete 
 - Approved by the owner: Remotion under its individual Free License, subject to its proprietary license terms. `remotion` and `@remotion/player` are pinned to `4.0.550`; `@remotion/three` is pinned to `4.0.550` and is MIT-licensed. Remotion is not OSI open source. Its Free License eligibility and restrictions must be respected; do not offer user-supplied Remotion-code rendering as a service or sell/relicense a Remotion derivative.
 - FFmpeg decision: the commonly used `@ffmpeg/core@0.12.10` npm package declares `GPL-2.0-or-later`, so it does not meet the approved LGPL-only condition and must not be added.
 - An LGPL-only WebAssembly FFmpeg distribution (wasmpeg) is LGPL-2.1-or-later, but its published LGPL preset has no inter-frame video encoder; its high-level `encode()` path is for still/multi-image output and its FFmpeg-compatible `exec()` path is decode/filter-only, not a file muxer. It is not sufficient for sequence MP4 export. No FFmpeg/WASM package has been added.
-- Candidate for MP4: Remotion's `@remotion/web-renderer@4.0.550` renders in-browser with WebCodecs and Mediabunny, without a server. It supports MP4 output where the browser can encode the selected codecs. The renderer is under the Remotion License already approved by the owner; its transitive Mediabunny packages use MPL-2.0 (weak copyleft, file-level obligations if modified). This is a rendering-architecture change from FFmpeg and needs owner approval before installation.
+- Approved and implemented: `@remotion/web-renderer@4.0.550` renders in-browser with WebCodecs and Mediabunny; the package version is aligned with the existing Remotion 4.0.550 packages. It uses Remotion's proprietary license already approved by the owner. Its transitive Mediabunny packages use MPL-2.0 (file-level copyleft obligations apply if covered source files are modified and distributed). The app declares individual Free License eligibility per render. Remotion client-side rendering sends operational telemetry including the render-triggering IP address, page origin/domain, and success/failure status; it does not send video content or project metadata. The Video Timeline discloses this before export.
 
 
-## Implementation snapshot (2026-12-23, latest CI run #211)
+## Implementation snapshot (2026-12-24, latest CI run #220)
 
 - Editor foundation: video workspace is lazy-loaded; status bar now correctly identifies project format v6.
 - Modeling: Laplacian smoothing with bounded strength/iterations, configurable merge tolerance, and searchable local asset library added with unit tests.
 - Rigging: rigid-part bone pose controls; bone-bound object groups can be selected and keyframed together; keyframe add/remove/interpolation changes are undoable. Weighted skin deformation remains absent.
 - GLB interchange: transform animation tracks are sampled into editable 24 FPS keyframes for supported rigid mesh nodes; skinned meshes remain static and are reported.
 - Environments: four tested presets (studio, sunset, overcast, night).
-- Video: Remotion Player preview renders actual scene clips, selected scene camera target, active animation where available, audio and subtitle cues on one frame clock.
-- Verification: GitHub Actions #211 passed `npm install`, `npm run typecheck`, `npm test` (12 files / 89 tests), and `npm run build`. Build still warns about chunks above 500 kB; the video workspace is now split into a 385.32 kB lazy chunk.
+- Video: Remotion Player preview renders actual scene clips, selected scene camera target, active animation where available, audio and subtitle cues on one frame clock. The initial H.264 MP4 exporter uses `@remotion/web-renderer@4.0.550`, WebCodecs and Mediabunny; it performs capability preflight and supports progress, cancellation, and recoverable errors. It exports using the same 3D composition, audio tracks, and subtitle cues as the preview.
+- Verification: GitHub Actions #220 passed `npm install` (117 packages added, 0 vulnerabilities), `npm run typecheck`, `npm test` (13 files / 95 tests), and `npm run build` on code head `3943c0da9267e19ad47e2acdeb3649cc5b559eab`. The build still warns about chunks above 500 kB; the lazy video workspace is about 389.90 kB (121.98 kB gzip), with the AAC encoder in a separate on-demand chunk. Browser export and final media playback have not yet been verified.
