@@ -340,6 +340,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .timeline-frame-count strong { color: #e0b887; font-size: 11px; font-weight: 600; }
 .timeline-fps { display: flex; gap: 5px; margin-left: 5px; color: #778390; font: 8px "DM Mono", monospace; }
 .timeline-fps strong { color: #aeb8c4; font-weight: 500; }
+.timeline-transport button.active { border-color: #806347; background: #33291f; color: #edc89f; }
+.timeline-interpolation { display: flex; align-items: center; gap: 5px; color: #778390; font: 7px "DM Mono", monospace; }
+.timeline-interpolation select { height: 23px; max-width: 76px; padding: 0 4px; border: 1px solid #35404b; border-radius: 3px; background: #11151a; color: #bfc8d1; font-size: 8px; }
+
 .timeline-transport .timeline-key-button { margin-left: auto; border-color: #765738; background: #2d251e; color: #e4c49f; }
 .timeline-frame-scrubber { position: relative; padding: 0 2px 3px; }
 .timeline-frame-scrubber input { width: 100%; height: 12px; margin: 0; accent-color: #c18a52; cursor: ew-resize; }
