@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createDefaultProject, createPrimitive, DEFAULT_SCENE_CAMERA, DEFAULT_SCENE_ENVIRONMENT } from "../lib/project";
 import { getMeshEdges } from "../lib/mesh";
+import { poseRigidBoneParts } from "../lib/rig";
 import { buildCharacter, DEFAULT_CHARACTER_APPEARANCE } from "../lib/character";
 import {
   createAnimationClip,
@@ -53,6 +54,7 @@ interface EditorState {
   createCharacter: (name?: string, appearance?: CharacterAppearance) => void;
   selectCharacter: (id: string | null) => void;
   updateCharacter: (id: string, appearance: CharacterAppearance) => void;
+  poseBone: (characterId: string, boneId: string, rotationDelta: [number, number, number]) => void;
   renameCharacter: (id: string, name: string) => void;
   deleteCharacter: (id: string) => void;
   createAnimation: (name?: string) => void;
@@ -241,6 +243,31 @@ export const useEditorStore = create<EditorState>((set) => ({
       };
     }),
 
+  poseBone: (characterId, boneId, rotationDelta) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const character = scene?.characters.find((candidate) => candidate.id === characterId);
+      const bone = character?.bones.find((candidate) => candidate.id === boneId);
+      if (!scene || !bone) return state;
+
+      let objects: SceneObject[];
+      try {
+        objects = poseRigidBoneParts(scene.objects, bone, rotationDelta);
+      } catch {
+        return state;
+      }
+      if (objects.every((object, index) => object === scene.objects[index])) return state;
+
+      return withDocumentEdit(state, (project) => ({
+        ...project,
+        scenes: project.scenes.map((candidate) =>
+          candidate.id === scene.id ? { ...candidate, objects } : candidate,
+        ),
+      }));
+    }),
+
   renameCharacter: (id, name) =>
     set((state) => {
       const scene = state.project.scenes.find(
@@ -350,14 +377,27 @@ export const useEditorStore = create<EditorState>((set) => ({
         (candidate) => candidate.id === state.project.activeSceneId,
       );
       const clip = scene?.animations.find((candidate) => candidate.id === state.activeAnimationId);
-      const object = scene?.objects.find((candidate) => candidate.id === state.selectedId);
-      if (!scene || !clip || !object) return state;
-      let updatedClip: AnimationClip;
+      if (!scene || !clip) return state;
+      const targetIds = state.selectedIds.length > 0
+        ? state.selectedIds
+        : state.selectedId ? [state.selectedId] : [];
+      if (targetIds.length === 0) return state;
+
+      const objectsById = new Map(scene.objects.map((object) => [object.id, object]));
+      let updatedClip = clip;
+      let changed = false;
       try {
-        updatedClip = upsertKeyframe(clip, object.id, state.currentFrame, object.transform);
+        for (const id of targetIds) {
+          const object = objectsById.get(id);
+          if (!object) continue;
+          updatedClip = upsertKeyframe(updatedClip, object.id, state.currentFrame, object.transform);
+          changed = true;
+        }
       } catch {
         return state;
       }
+      if (!changed) return state;
+
       return {
         ...withDocumentEdit(state, (project) => ({
           ...project,
