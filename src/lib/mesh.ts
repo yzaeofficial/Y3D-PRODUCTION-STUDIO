@@ -324,3 +324,63 @@ export function subdivideMesh(mesh: MeshData): MeshData {
     ...(uvs ? { uvs } : {}),
   };
 }
+
+export function smoothMesh(
+  mesh: MeshData,
+  strength = 0.35,
+  iterations = 1,
+): MeshData {
+  if (!Number.isFinite(strength) || strength <= 0 || strength > 1) {
+    throw new Error("Smoothing strength must be greater than zero and no more than one.");
+  }
+  if (!Number.isInteger(iterations) || iterations < 1 || iterations > 10) {
+    throw new Error("Smoothing iterations must be between 1 and 10.");
+  }
+  if (mesh.indices.length / 3 > 100_000) {
+    throw new Error("This mesh is too large for smoothing.");
+  }
+
+  const vertexCount = mesh.positions.length / 3;
+  const neighbors = Array.from({ length: vertexCount }, () => new Set<number>());
+  for (let face = 0; face < mesh.indices.length; face += 3) {
+    const a = mesh.indices[face];
+    const b = mesh.indices[face + 1];
+    const c = mesh.indices[face + 2];
+    neighbors[a].add(b);
+    neighbors[a].add(c);
+    neighbors[b].add(a);
+    neighbors[b].add(c);
+    neighbors[c].add(a);
+    neighbors[c].add(b);
+  }
+
+  let positions = [...mesh.positions];
+  for (let iteration = 0; iteration < iterations; iteration += 1) {
+    const next = [...positions];
+    for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+      const connected = [...neighbors[vertex]];
+      // Preserve boundary and isolated vertices; smooth only interior vertices.
+      if (connected.length < 3) continue;
+      const average: [number, number, number] = [0, 0, 0];
+      for (const neighbor of connected) {
+        average[0] += positions[neighbor * 3];
+        average[1] += positions[neighbor * 3 + 1];
+        average[2] += positions[neighbor * 3 + 2];
+      }
+      average[0] /= connected.length;
+      average[1] /= connected.length;
+      average[2] /= connected.length;
+      for (let axis = 0; axis < 3; axis += 1) {
+        const offset = vertex * 3 + axis;
+        next[offset] = positions[offset] + (average[axis] - positions[offset]) * strength;
+      }
+    }
+    positions = next;
+  }
+
+  return {
+    positions,
+    indices: [...mesh.indices],
+    ...(mesh.uvs ? { uvs: [...mesh.uvs] } : {}),
+  };
+}
