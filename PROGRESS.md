@@ -106,3 +106,17 @@ Updated: 2026-12-23
 - Remotion is intended for composition preview; FFmpeg is intended for final MP4 encoding once a working browser/server rendering path is verified.
 - Use `studio-dev` for incomplete changes. Do not merge or production-deploy without explicit approval.
 - No paid services, external AI providers or secrets are introduced without approval.
+
+
+## Last session
+
+- Branch: `studio-dev`; starting head `61ea4326dbc91a7051719675034cb6e0ff9cfac9`; latest committed head `73dfef331624c4ca31ddc07a614cb3032b255411`.
+- Repository synchronization: inspected the remote `studio-dev` branch head. A local checkout/pull could not be completed because the container cannot resolve `github.com` (git clone failed with DNS resolution error). GitHub Actions checked out the exact remote SHA.
+- Changed files: `src/store/editor-store.ts` (added missing video timeline type imports), `src/components/RigPanel.tsx` (removed unused map index), and `src/lib/terrain.test.ts` (made optional expected length explicit). Three small commits were pushed to `studio-dev`; `main` was not modified.
+- Baseline commands from GitHub Actions run #151 at `61ea4326dbc91a7051719675034cb6e0ff9cfac9`: `npm install` passed (106 packages, 0 vulnerabilities); `npm run typecheck` failed; `npm test` and `npm run build` were skipped.
+- Follow-up commands from GitHub Actions run #154 at `73dfef331624c4ca31ddc07a614cb3032b255411`: `npm install` passed (106 packages, 0 vulnerabilities); `npm run typecheck` failed only on missing `remotion`, `@remotion/player`, and `src/lib/video-export.ts`; `npm test` and `npm run build` were skipped.
+- Local verification: attempted `git clone --branch studio-dev --single-branch https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO.git /tmp/y3d-studio`; failed because this environment could not resolve `github.com`. No local npm commands or browser tests were possible.
+- License review: Remotion uses a proprietary/source-available license, not an OSI-approved open-source license. Individuals are eligible for its Free License, but the terms include restrictions on redistribution/derivative licensing and rendering services. FFmpeg upstream is LGPL 2.1+ by default with optional GPL components; no exact WASM build has been selected or audited. No new dependencies were added.
+- Still unverified: test suite, production build, browser behavior, scene-sequence playback, animated MP4 output, audio/subtitle synchronization, desktop/mobile layouts, and all physical Android checks.
+- Next: clear the Remotion license approval gate or choose a different preview implementation; then restore a green typecheck, run tests/build, and continue with sequence-aware 3D playback. Before adding FFmpeg, audit the exact WASM package/build and enabled codecs/filters.
+- Decisions waiting for owner: approve use of Remotion under its proprietary Free License and restrictions, or decline and authorize replacing the Remotion preview path. No paid service or production deployment has been initiated.
