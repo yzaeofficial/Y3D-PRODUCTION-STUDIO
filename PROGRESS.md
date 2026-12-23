@@ -7,8 +7,9 @@ Updated: 2026-12-23
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Implementation head before this documentation update: `7fec1b3cd8096ffe3165eef06e9ddc13869484ac`
-- Latest verified GitHub Actions run for that implementation head: #169 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51334072930
+- Latest implementation head passing CI: `3943c0da9267e19ad47e2acdeb3649cc5b559eab`.
+- Latest verified GitHub Actions run for that code head: #220 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51401290317.
+- Current documentation and implementation updates are being made on `studio-dev`; CI is rerun after documentation commits.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
 
@@ -60,25 +61,26 @@ Updated: 2026-12-23
 
 ## In progress
 
-- [ ] Re-run and pass CI on the current branch head after schema-v6 and scene/video timeline additions.
+- [x] Re-run CI on the MP4-export implementation head: GitHub Actions #220 passed install, typecheck, 95 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
 - [ ] Manual desktop and Android layout/accessibility checks.
 - [x] Add Remotion composition preview and sequence-aware 3D scene playback driven by timeline scrubbing/playback, with scene transform keyframes, audio tracks and subtitles sharing the composition frame clock. Unit tests cover sequence-to-scene/frame mapping.
 - [ ] Verify Remotion 3D playback, audio and subtitles in a real browser; animation selection currently uses the first animation clip in each scene.
-- [ ] Implement real MP4 rendering. The default `@ffmpeg/core` package is GPL-2.0-or-later, not LGPL-only; the audited LGPL-only wasmpeg build lacks video encoders. Do not add a GPL core.
+- [x] Implement the initial browser-only H.264 MP4 export through `@remotion/web-renderer@4.0.550`, WebCodecs, and Mediabunny. It preflights H.264/AAC support, renders the Remotion scene/audio/subtitle composition, reports progress, and supports cancellation.
+- [ ] Verify an actual playable MP4 in supported desktop and Android browsers, including 3D canvas capture and real audio/subtitle synchronization.
 - [ ] Continue remaining Stage 2–5 acceptance items listed in ROADMAP.md.
 
 ## Next
 
-1. Inspect the latest CI result for the current head and fix any TypeScript, unit-test or Vite build failures.
-2. Verify project schema v6 migration, including old project, object/material/character asset wrappers and video timeline validation.
-3. Add tests for scene deletion/clip references, animation GLB export, audio/SRT import persistence and project size limits.
-4. Implement sequence-aware viewport playback and Remotion composition preview.
-5. Add a real browser MP4 path: capture/render the scene sequence, mix embedded audio, render subtitles, encode via FFmpeg, and test browser support, cancellation and memory limits.
-6. Revisit remaining Stage 1–5 modeling/rig/environment acceptance tasks and gather desktop/mobile screenshots.
-7. After a green quality gate, create a new preview only when Vercel deployment quota is available. Production remains approval-gated.
+1. Verify the exporter in a real browser: render a short 3D sequence with audio and SRT captions, then confirm the downloaded MP4 plays and timing is correct.
+2. Test cancellation, unsupported-codec messaging, memory behavior, and output download in desktop and Android Chrome.
+3. Verify project schema v6 migration, scene deletion/clip references, GLB animation export, audio/SRT persistence and project size limits.
+4. Continue remaining Stage 1–5 modeling, rigging and environment acceptance tasks, prioritizing safe independent work.
+5. Add WebM or image-sequence fallback for browsers that cannot encode H.264/AAC.
+6. Revisit the bundle-size warning and large WebCodecs encoder chunks; retain lazy loading so the editor shell does not load the exporter until the video workspace/export path is used.
+7. Consider a preview deployment only after the full relevant checks pass and deployment capacity is available. Production remains approval-gated.
 
 ## Known bugs, limitations and blockers
 
@@ -91,7 +93,7 @@ Updated: 2026-12-23
 - Rigid character bones currently organize part bindings; they do not implement weighted skeletal deformation.
 - The terrain generator creates a procedural heightfield; there is no terrain sculpt/paint interface yet.
 - Audio files are embedded in the project as data URLs. This is portable but increases .y3d file size; individual imports are limited to 25 MB and project-wide limits need testing.
-- Scene clips/audio/subtitles are editable but are not yet composed into a rendered video. MP4 output is not implemented.
+- The first MP4 export implementation is present and CI-tested, but no browser render has yet been run; actual MP4 output, audio/caption synchronization, browser compatibility, file playback, memory use and Android behavior remain unverified.
 - Remotion is integrated for browser composition preview under the approved individual Free License. FFmpeg/WASM is not integrated because the standard package core is GPL-licensed and the audited LGPL-only build lacks video encoders.
 - No paid AI narration provider has been connected. External provider use requires explicit approval and credentials.
 
@@ -105,10 +107,23 @@ Updated: 2026-12-23
 - Audio assets are embedded in the .y3d JSON for portability, guarded to 25 MB per file.
 - Use R3F for viewport, Zustand for editor state and bounded document history.
 - Rigid-part animation is a first implementation, not a replacement for a complete weighted skeletal animation system.
-- Remotion 4.0.550 with @remotion/player and @remotion/three is used for deterministic scene composition preview. The LGPL-only FFmpeg core candidate currently lacks video encoding; no encoder is selected for MP4.
+- Remotion 4.0.550 with @remotion/player, @remotion/three, and @remotion/web-renderer is used for preview and initial browser MP4 export. All Remotion packages are pinned to the same exact version. The Web Renderer uses WebCodecs and Mediabunny; its transitive Mediabunny packages are MPL-2.0. No FFmpeg core was added because the common core is GPL-licensed and the audited LGPL-only candidate lacks a suitable video encoder.
+- Client-side Remotion rendering sends telemetry including the render-triggering IP address, page origin/domain, and success/failure; no video content or project metadata is collected. This disclosure is shown beside the Export MP4 control.
 - Use `studio-dev` for incomplete changes. Do not merge or production-deploy without explicit approval.
 - No paid services, external AI providers or secrets are introduced without approval.
 
+
+## Last session (2026-12-24)
+
+- Branch: `studio-dev`; baseline code/documentation head was `e7d583155f541e30aea0341a87039830ec32995d`. The initial exporter batch was committed as `2a71a2043a397bc92e360ebe0015a7e361f25ae1` (export service), `9dbd15d6406db0fee9ca1a4c547c221c339d8e1f` (tests), `9dde786bc40791cabe60490ac38175394278b20e` (dependency), `682810015f42d87b1c6bfec0a83669cfae56c7be` (timeline UI), `91ab7ae0a17b71a7347bc1d194b309e58b6700d0` (styles), and `3943c0da9267e19ad47e2acdeb3649cc5b559eab` (typed composition wrapper).
+- Owner approved browser WebCodecs rendering through Remotion Web Renderer and its MPL-2.0 Mediabunny dependencies. `@remotion/web-renderer@4.0.550` was added, aligned with existing Remotion packages.
+- Implemented `src/lib/video-export.ts`: validates MP4 settings, preflights H.264 and AAC browser support, renders the existing 3D composition with audio/subtitle tracks, uses the approved individual Free License key, reports render progress, supports cancellation, verifies a nonempty Blob, and downloads the MP4. Added six unit tests across settings/filename handling. `src/components/VideoTimeline.tsx` adds Export MP4/Cancel controls, progress, completion/error messages, and a client-render telemetry disclosure. `src/styles.css` styles the new controls.
+- First CI run #219 at `91ab7ae0a17b71a7347bc1d194b309e58b6700d0` exposed one TypeScript component-props mismatch. Fixed it with a wrapper typed to the renderer's record-based props and preserved the specific `VideoCompositionProps` type inside the wrapper.
+- GitHub Actions #220 passed at `3943c0da9267e19ad47e2acdeb3649cc5b559eab`: `npm install` passed (117 packages added; 0 vulnerabilities reported); `npm run typecheck` passed; `npm test` passed (13 files / 95 tests); `npm run build` passed. Vite still warns about chunks above 500 kB. Notable generated chunks: video timeline 389.90 kB (121.98 kB gzip); AAC encoder 1,132.68 kB (293.36 kB gzip); main index 788.26 kB (220.43 kB gzip). The Web Renderer is dynamically imported only when export is requested. No dependency lock file existed in the repo.
+- Documentation: ROADMAP update commit `7d92fc0b0dacc39c30f3562df957e3ddecea2744`; this PROGRESS update follows it. Both remain on `studio-dev`.
+- Local checkout and npm commands remain unavailable because the container cannot resolve `github.com`. GitHub Actions is the verified build/test source. No browser-render test or physical Android test has been performed. No deployment was created; `main` remains untouched.
+- Telemetry: Remotion client-side rendering sends the render-triggering IP address, page origin/domain, and render success/failure for license accountability; it does not send video content or project metadata. The Video Timeline discloses this before export.
+- Next: verify an actual short MP4 render in a supported browser, then verify 3D canvas capture, audio/subtitle sync, cancel/error behavior, downloaded-file playback, memory behavior and Android Chrome. Do not mark the browser export done until those checks are evidenced.
 
 ## Last session
 
