@@ -445,8 +445,8 @@ This section supplements the task-level acceptance criteria above. “Implemente
 - Still open: point/spot light entities, terrain sculpt/paint/erosion tools, environment asset library, camera keyframe tracks, scene transition/camera-cut tools, broader performance verification.
 
 ### Stage 6: Video production
-- Implemented: versioned scene-sequence clips, audio-file embedding into .y3d documents (25 MB per audio file), audio volume controls/native playback preview, SRT import/export, editable frame-based subtitle cues, subtitle frame preview.
-- Still open: Remotion composition preview, sequence-aware 3D playback, narration/voice assignment, audio mixing and automation, sound-effect tracks, caption styling, actual MP4 rendering via FFmpeg, export progress/cancellation and browser resource testing.
+- Implemented: versioned scene-sequence clips, audio-file embedding into .y3d documents (25 MB per audio file), audio volume controls/native playback preview, SRT import/export, editable frame-based subtitle cues, and a Remotion Player composition that renders scene clips with transform keyframes through @remotion/three ThreeCanvas. Player scrubbing/playback drives the same frame clock as scene selection, audio, and subtitles. Pure sequence frame resolution has unit tests.
+- Still open: browser/device verification of the Remotion 3D composition, selection of animation clip per scene clip (currently the first animation in each scene is used), audio timing verification with real files, caption styling, actual MP4 encoding, export progress/cancellation, and browser resource testing.
 
 ### Verification and deployment
 - Do not mark the project complete until the CI run for the latest branch head passes and every roadmap acceptance item has evidence.
@@ -465,3 +465,10 @@ This section supplements the task-level acceptance criteria above. “Implemente
 | 6. Video production | Partial | Sequence data, audio/SRT editing, and still-image Remotion preview are in `src/components/VideoTimeline.tsx`, `src/components/VideoComposition.tsx`, and `src/lib/subtitles.ts`. Animated scene rendering is absent; `src/lib/video-export.ts` is missing at current head. |
 
 Stage status is evidence-based and does not mean the stages meet their complete acceptance criteria.
+
+
+## Dependency and license decisions (2026-12-23)
+
+- Approved by the owner: Remotion under its individual Free License, subject to its proprietary license terms. `remotion` and `@remotion/player` are pinned to `4.0.550`; `@remotion/three` is pinned to `4.0.550` and is MIT-licensed. Remotion is not OSI open source. Its Free License eligibility and restrictions must be respected; do not offer user-supplied Remotion-code rendering as a service or sell/relicense a Remotion derivative.
+- FFmpeg decision: the commonly used `@ffmpeg/core@0.12.10` npm package declares `GPL-2.0-or-later`, so it does not meet the approved LGPL-only condition and must not be added.
+- An LGPL-only WebAssembly FFmpeg distribution (wasmpeg) reports no H.264/HEVC/VP8/VP9/AV1 video encoders in its LGPL build. It therefore does not provide the encoder needed for the current MP4 target. No FFmpeg/WASM package has been added. A different export architecture (for example, browser WebCodecs plus an MP4 muxer) requires owner approval because it changes the selected rendering approach.
