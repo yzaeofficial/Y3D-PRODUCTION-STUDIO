@@ -110,7 +110,7 @@ Updated: 2026-12-23
 
 ## Last session
 
-- Branch: `studio-dev`; starting head `61ea4326dbc91a7051719675034cb6e0ff9cfac9`; latest committed head `73dfef331624c4ca31ddc07a614cb3032b255411`.
+- Branch: `studio-dev`; starting head `61ea4326dbc91a7051719675034cb6e0ff9cfac9`; code-fix head `73dfef331624c4ca31ddc07a614cb3032b255411`; session documentation commits `acb4779ce0c5ab3af720d9aea35281af66324059` (ROADMAP) and `58b86b8e873f42367977ba89ddf8319df0578c51` (PROGRESS).
 - Repository synchronization: inspected the remote `studio-dev` branch head. A local checkout/pull could not be completed because the container cannot resolve `github.com` (git clone failed with DNS resolution error). GitHub Actions checked out the exact remote SHA.
 - Changed files: `src/store/editor-store.ts` (added missing video timeline type imports), `src/components/RigPanel.tsx` (removed unused map index), and `src/lib/terrain.test.ts` (made optional expected length explicit). Three small commits were pushed to `studio-dev`; `main` was not modified.
 - Baseline commands from GitHub Actions run #151 at `61ea4326dbc91a7051719675034cb6e0ff9cfac9`: `npm install` passed (106 packages, 0 vulnerabilities); `npm run typecheck` failed; `npm test` and `npm run build` were skipped.
