@@ -15,6 +15,7 @@ import {
   insetMeshFace,
   getConnectedMeshFaces,
   moveMeshUVs,
+  projectMeshUVs,
 } from "./mesh";
 
 const triangle = {
@@ -46,6 +47,33 @@ describe("mesh editing operations", () => {
     const moved = moveMeshVertices(triangle, [1], [0, 0, 2]);
     expect(moved.positions).toEqual([0, 0, 0, 1, 0, 2, 0, 1, 0]);
     expect(moved.normals).toBeUndefined();
+  });
+
+  it("projects a mesh onto the selected plane and normalizes UVs", () => {
+    const mesh = {
+      positions: [0, 0, 0, 2, 0, 0, 0, 3, 1],
+      indices: [0, 1, 2],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+    };
+
+    const projected = projectMeshUVs(mesh, "z");
+    expect(projected.uvs).toEqual([0, 0, 1, 0, 0, 1]);
+    expect(projected.positions).toEqual(mesh.positions);
+    expect(projected.indices).toEqual(mesh.indices);
+    expect(projected.normals).toEqual(mesh.normals);
+
+    const sideProjection = projectMeshUVs(mesh, "x");
+    expect(sideProjection.uvs).toEqual([0, 0, 0, 1, 1, 1]);
+  });
+
+  it("centers UV coordinates on degenerate projection axes and validates input", () => {
+    const flat = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      indices: [0, 1, 2],
+    };
+    expect(projectMeshUVs(flat, "x").uvs).toEqual([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
+    expect(() => projectMeshUVs(flat, "invalid" as "z")).toThrow("valid planar projection");
+    expect(() => projectMeshUVs({ positions: [0, Number.NaN, 0], indices: [] }, "z")).toThrow("finite XYZ");
   });
 
   it("moves UVs only for selected vertices and preserves geometry and normals", () => {
