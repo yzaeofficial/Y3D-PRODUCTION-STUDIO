@@ -1,4 +1,5 @@
 import { useEditorStore } from "../store/editor-store";
+import { ENVIRONMENT_PRESETS, findEnvironmentPreset } from "../lib/environment-presets";
 
 export default function EnvironmentPanel() {
   const scene = useEditorStore((state) =>
@@ -10,6 +11,7 @@ export default function EnvironmentPanel() {
 
   const environment = scene.environment;
   const camera = scene.camera;
+  const activePreset = findEnvironmentPreset(environment)?.id ?? "custom";
 
   return (
     <section className="panel-section environment-panel">
@@ -18,6 +20,22 @@ export default function EnvironmentPanel() {
         <span className="property-type">STAGE 5</span>
       </div>
       <div className="environment-content">
+        <label className="environment-preset-row">
+          <span>ENVIRONMENT PRESET</span>
+          <select
+            aria-label="Environment preset"
+            value={activePreset}
+            onChange={(event) => {
+              const preset = ENVIRONMENT_PRESETS.find((entry) => entry.id === event.target.value);
+              if (preset) updateSceneEnvironment(preset.environment);
+            }}
+          >
+            <option value="custom">Custom</option>
+            {ENVIRONMENT_PRESETS.map((preset) => (
+              <option key={preset.id} value={preset.id}>{preset.label}</option>
+            ))}
+          </select>
+        </label>
         <div className="environment-section-title">WORLD</div>
         <label className="environment-color-row">
           <span>Background</span>
