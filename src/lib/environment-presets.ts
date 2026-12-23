@@ -16,7 +16,7 @@ export const ENVIRONMENT_PRESETS: EnvironmentPreset[] = [
       sunIntensity: 2.1,
       fogEnabled: false,
       fogColor: "#11151b",
-      fogNear: 10,
+      fogNear: 18,
       fogFar: 80,
     },
   },
