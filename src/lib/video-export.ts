@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import type { ComponentType } from "react";
 import type { VideoCompositionProps } from "../components/VideoComposition";
 
 export interface VideoExportSettings {
@@ -111,16 +113,19 @@ export async function renderVideoSequence(
 
   throwIfAborted(signal);
   const { default: VideoComposition } = await import("../components/VideoComposition");
+  const ExportComposition: ComponentType<Record<string, unknown>> = (props) =>
+    createElement(VideoComposition, props as unknown as VideoCompositionProps);
+  const inputProps: Record<string, unknown> = { ...compositionProps };
   const result = await renderMediaOnWeb({
     composition: {
-      component: VideoComposition,
+      component: ExportComposition,
       durationInFrames,
       fps,
       width,
       height,
       id: "y3d-video-sequence",
     },
-    inputProps: compositionProps,
+    inputProps,
     container: "mp4",
     videoCodec: "h264",
     audioCodec: hasAudio ? "aac" : undefined,
