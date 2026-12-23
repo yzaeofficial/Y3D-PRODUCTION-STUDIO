@@ -129,39 +129,124 @@ export function extrudeMeshFaces(
     throw new Error("Extrusion distance must be a non-zero finite number.");
   }
 
+  const faceCount = mesh.indices.length / 3;
   const selected = [...new Set(faceIndices)].filter(
-    (face) => Number.isInteger(face) && face >= 0 && face < mesh.indices.length / 3,
+    (face) => Number.isInteger(face) && face >= 0 && face < faceCount,
   );
   if (selected.length === 0) throw new Error("Select at least one triangle face to extrude.");
 
-  const positions = [...mesh.positions];
-  const indices = [...mesh.indices];
+  const selectedSet = new Set(selected);
+  const selectedVertices = new Set<number>();
+  const vertexNormals = new Map<number, THREE.Vector3>();
+  const firstVertexNormals = new Map<number, THREE.Vector3>();
+  const faceNormals = new Map<number, THREE.Vector3>();
+  const edgeIncidents = new Map<
+    string,
+    { left: number; right: number; totalFaces: number; selectedFaces: number }
+  >();
 
-  for (const face of selected) {
+  for (let face = 0; face < faceCount; face += 1) {
     const offset = face * 3;
     const a = mesh.indices[offset];
     const b = mesh.indices[offset + 1];
     const c = mesh.indices[offset + 2];
-    const normal = faceNormal(mesh, a, b, c);
-    const newA = positions.length / 3;
-    const newB = newA + 1;
-    const newC = newA + 2;
+    const isSelected = selectedSet.has(face);
 
-    for (const vertex of [a, b, c]) {
-      positions.push(
-        mesh.positions[vertex * 3] + normal.x * distance,
-        mesh.positions[vertex * 3 + 1] + normal.y * distance,
-        mesh.positions[vertex * 3 + 2] + normal.z * distance,
-      );
+    for (const [left, right] of [[a, b], [b, c], [c, a]] as MeshEdge[]) {
+      const low = Math.min(left, right);
+      const high = Math.max(left, right);
+      const key = String(low) + ":" + String(high);
+      const existing = edgeIncidents.get(key);
+      if (existing) {
+        existing.totalFaces += 1;
+        if (isSelected) existing.selectedFaces += 1;
+      } else {
+        edgeIncidents.set(key, {
+          left,
+          right,
+          totalFaces: 1,
+          selectedFaces: isSelected ? 1 : 0,
+        });
+      }
     }
 
-    indices.push(newA, newB, newC);
-    indices.push(a, b, newB, a, newB, newA);
-    indices.push(b, c, newC, b, newC, newB);
-    indices.push(c, a, newA, c, newA, newC);
+    if (!isSelected) continue;
+
+    const normal = faceNormal(mesh, a, b, c);
+    if (!Number.isFinite(normal.x) || !Number.isFinite(normal.y) || !Number.isFinite(normal.z)) {
+      throw new Error("Selected faces must not contain degenerate triangles.");
+    }
+    faceNormals.set(face, normal);
+    for (const vertex of [a, b, c]) {
+      selectedVertices.add(vertex);
+      const accumulated = vertexNormals.get(vertex) ?? new THREE.Vector3();
+      accumulated.add(normal);
+      vertexNormals.set(vertex, accumulated);
+      if (!firstVertexNormals.has(vertex)) firstVertexNormals.set(vertex, normal.clone());
+    }
   }
 
-  return { positions, indices };
+  const positions = [...mesh.positions];
+  const uvs = mesh.uvs ? [...mesh.uvs] : undefined;
+  const topVertexBySource = new Map<number, number>();
+
+  for (const vertex of selectedVertices) {
+    const normal = vertexNormals.get(vertex) ?? new THREE.Vector3();
+    if (normal.lengthSq() < 1e-12) {
+      normal.copy(firstVertexNormals.get(vertex) ?? new THREE.Vector3(0, 0, 1));
+    } else {
+      normal.normalize();
+    }
+
+    const topIndex = positions.length / 3;
+    topVertexBySource.set(vertex, topIndex);
+    positions.push(
+      mesh.positions[vertex * 3] + normal.x * distance,
+      mesh.positions[vertex * 3 + 1] + normal.y * distance,
+      mesh.positions[vertex * 3 + 2] + normal.z * distance,
+    );
+
+    if (uvs && mesh.uvs) {
+      uvs.push(mesh.uvs[vertex * 2], mesh.uvs[vertex * 2 + 1]);
+    }
+  }
+
+  const indices = [...mesh.indices];
+
+  // Add one translated copy of every selected face, reusing the shared top vertices.
+  for (const face of selected) {
+    const offset = face * 3;
+    indices.push(
+      topVertexBySource.get(mesh.indices[offset])!,
+      topVertexBySource.get(mesh.indices[offset + 1])!,
+      topVertexBySource.get(mesh.indices[offset + 2])!,
+    );
+  }
+
+  // Add side walls only around the selected region boundary, never along selected-selected edges.
+  for (const edge of edgeIncidents.values()) {
+    if (
+      edge.selectedFaces === 0 ||
+      (edge.totalFaces > 1 && edge.selectedFaces === edge.totalFaces)
+    ) {
+      continue;
+    }
+
+    const topLeft = topVertexBySource.get(edge.left);
+    const topRight = topVertexBySource.get(edge.right);
+    if (topLeft === undefined || topRight === undefined) continue;
+
+    indices.push(
+      edge.left, edge.right, topRight,
+      edge.left, topRight, topLeft,
+    );
+  }
+
+  return {
+    positions,
+    indices,
+    ...(uvs ? { uvs } : {}),
+  };
 }
 
 export function deleteMeshFaces(mesh: MeshData, faceIndices: number[]): MeshData {
