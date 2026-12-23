@@ -187,11 +187,11 @@ export default function App() {
     if (!file) return;
     try {
       const result = await importGlbFile(file);
-      addImportedObjects(result.objects);
+      addImportedObjects(result.objects, result.animations);
       setImportError(
         result.warnings.length > 0
-          ? `Imported ${result.objects.length} mesh object(s). ${result.warnings.join(" ")}`
-          : `Imported ${result.objects.length} mesh object(s) from ${file.name}.`,
+          ? `Imported ${result.objects.length} mesh object(s) and ${result.animations.length} animation clip(s). ${result.warnings.join(" ")}`
+          : `Imported ${result.objects.length} mesh object(s) and ${result.animations.length} animation clip(s) from ${file.name}.`,
       );
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Could not import this GLB file.");
