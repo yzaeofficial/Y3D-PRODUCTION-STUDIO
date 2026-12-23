@@ -7,7 +7,7 @@ describe("procedural terrain", () => {
     expect(terrain.kind).toBe("mesh");
     expect(terrain.meshData?.positions).toHaveLength(9 * 9 * 3);
     expect(terrain.meshData?.indices).toHaveLength(8 * 8 * 6);
-    expect(terrain.meshData?.normals).toHaveLength(terrain.meshData?.positions.length);
+    expect(terrain.meshData?.normals).toHaveLength(terrain.meshData?.positions.length ?? 0);
     expect(terrain.meshData?.uvs).toHaveLength(9 * 9 * 2);
   });
 
