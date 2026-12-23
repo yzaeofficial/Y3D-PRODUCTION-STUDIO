@@ -99,6 +99,7 @@ export default function VideoTimeline() {
   const video = useEditorStore((state) => state.project.video);
   const scenes = useEditorStore((state) => state.project.scenes);
   const activeSceneId = useEditorStore((state) => state.project.activeSceneId);
+  const activeAnimationId = useEditorStore((state) => state.activeAnimationId);
   const addSceneClip = useEditorStore((state) => state.addSceneClip);
   const removeSceneClip = useEditorStore((state) => state.removeSceneClip);
   const addAudioTrack = useEditorStore((state) => state.addAudioTrack);
@@ -252,6 +253,7 @@ export default function VideoTimeline() {
               clips: video.clips,
               subtitles: video.subtitles,
               audioTracks: video.audioTracks,
+              activeAnimationId,
             }}
             durationInFrames={durationFrames}
             fps={video.fps}
