@@ -53,7 +53,7 @@ describe("buildCharacter", () => {
     expect(character.appearance).toEqual(DEFAULT_CHARACTER_APPEARANCE);
   });
 
-  it("generates the selected long and spiky hair variants", () => {
+  it("generates all supported hair variants", () => {
     const long = buildCharacter("Long Hair", {
       ...DEFAULT_CHARACTER_APPEARANCE,
       hairStyle: "long",
@@ -62,13 +62,32 @@ describe("buildCharacter", () => {
       ...DEFAULT_CHARACTER_APPEARANCE,
       hairStyle: "spiky",
     });
+    const curly = buildCharacter("Curly Hair", {
+      ...DEFAULT_CHARACTER_APPEARANCE,
+      hairStyle: "curly",
+    });
+    const ponytail = buildCharacter("Ponytail", {
+      ...DEFAULT_CHARACTER_APPEARANCE,
+      hairStyle: "ponytail",
+    });
+    const bald = buildCharacter("Bald", {
+      ...DEFAULT_CHARACTER_APPEARANCE,
+      hairStyle: "bald",
+    });
 
-    expect(long.objects.map((object) => keyOf(object.name))).toEqual(
-      expect.arrayContaining(["hair-left", "hair-right"]),
-    );
-    expect(spiky.objects.map((object) => keyOf(object.name))).toEqual(
+    const keys = (result: typeof long) => result.objects.map((object) => keyOf(object.name));
+    expect(keys(long)).toEqual(expect.arrayContaining(["hair-left", "hair-right"]));
+    expect(keys(spiky)).toEqual(
       expect.arrayContaining(["hair-spike-1", "hair-spike-2", "hair-spike-3"]),
     );
+    expect(keys(curly)).toEqual(
+      expect.arrayContaining(["hair-curl-1", "hair-curl-2", "hair-curl-3", "hair-curl-4"]),
+    );
+    expect(keys(ponytail)).toEqual(
+      expect.arrayContaining(["hair-ponytail", "hair-tie"]),
+    );
+    expect(keys(bald)).not.toContain("hair-cap");
+    expect(keys(bald).filter((key) => key.startsWith("hair-"))).toEqual([]);
   });
 
   it("preserves character, bone, and shared part identities when rebuilding appearance", () => {
