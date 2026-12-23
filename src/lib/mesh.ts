@@ -271,6 +271,69 @@ export function getMeshEdges(mesh: MeshData): MeshEdge[] {
   return [...edges.values()];
 }
 
+export function splitMeshEdge(mesh: MeshData, edge: MeshEdge): MeshData {
+  const [left, right] = edge;
+  const vertexCount = mesh.positions.length / 3;
+  if (
+    !Number.isInteger(left) ||
+    !Number.isInteger(right) ||
+    left < 0 ||
+    right < 0 ||
+    left >= vertexCount ||
+    right >= vertexCount ||
+    left === right
+  ) {
+    throw new Error("Select a valid mesh edge to split.");
+  }
+
+  const positions = [...mesh.positions];
+  const midpointIndex = vertexCount;
+  positions.push(
+    (mesh.positions[left * 3] + mesh.positions[right * 3]) / 2,
+    (mesh.positions[left * 3 + 1] + mesh.positions[right * 3 + 1]) / 2,
+    (mesh.positions[left * 3 + 2] + mesh.positions[right * 3 + 2]) / 2,
+  );
+
+  const uvs = mesh.uvs ? [...mesh.uvs] : undefined;
+  if (uvs && mesh.uvs) {
+    uvs.push(
+      (mesh.uvs[left * 2] + mesh.uvs[right * 2]) / 2,
+      (mesh.uvs[left * 2 + 1] + mesh.uvs[right * 2 + 1]) / 2,
+    );
+  }
+
+  const indices: number[] = [];
+  let splitFaces = 0;
+  for (let offset = 0; offset < mesh.indices.length; offset += 3) {
+    const a = mesh.indices[offset];
+    const b = mesh.indices[offset + 1];
+    const c = mesh.indices[offset + 2];
+
+    if ((a === left && b === right) || (a === right && b === left)) {
+      indices.push(a, midpointIndex, c, midpointIndex, b, c);
+      splitFaces += 1;
+    } else if ((b === left && c === right) || (b === right && c === left)) {
+      indices.push(b, midpointIndex, a, midpointIndex, c, a);
+      splitFaces += 1;
+    } else if ((c === left && a === right) || (c === right && a === left)) {
+      indices.push(c, midpointIndex, b, midpointIndex, a, b);
+      splitFaces += 1;
+    } else {
+      indices.push(a, b, c);
+    }
+  }
+
+  if (splitFaces === 0) {
+    throw new Error("The selected edge does not exist in this mesh.");
+  }
+
+  return {
+    positions,
+    indices,
+    ...(uvs ? { uvs } : {}),
+  };
+}
+
 export function deleteMeshVertices(mesh: MeshData, vertexIndices: number[]): MeshData {
   const selected = new Set(
     vertexIndices.filter(
