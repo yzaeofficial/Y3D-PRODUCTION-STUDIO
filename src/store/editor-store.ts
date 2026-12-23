@@ -9,7 +9,6 @@ import {
   upsertKeyframe,
 } from "../lib/animation";
 import type {
-  AnimationClip,
   CharacterAppearance,
   EditableObjectPatch,
   SceneCamera,
