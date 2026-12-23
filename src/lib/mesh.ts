@@ -288,7 +288,7 @@ export function getConnectedMeshFaces(
     for (const [left, right] of [[a, b], [b, c], [c, a]] as MeshEdge[]) {
       const low = Math.min(left, right);
       const high = Math.max(left, right);
-      const key = \`\${low}:\${high}\`;
+      const key = String(low) + ":" + String(high);
       const linkedFaces = facesByEdge.get(key) ?? [];
       for (const neighbor of linkedFaces) {
         adjacency[face].add(neighbor);
