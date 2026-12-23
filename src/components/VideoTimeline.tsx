@@ -125,6 +125,7 @@ export default function VideoTimeline() {
   const [adding, setAdding] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
+  const [exportFormat, setExportFormat] = useState<"mp4" | "webm" | null>(null);
 
   const sceneById = useMemo(() => new Map(scenes.map((scene) => [scene.id, scene])), [scenes]);
   const activeSubtitle = video.subtitles.find(
@@ -151,7 +152,8 @@ export default function VideoTimeline() {
     exportControllerRef.current = controller;
     setExporting(true);
     setExportProgress(0);
-    setStatus("Checking browser MP4 encoding support...");
+    setExportFormat(null);
+    setStatus("Checking MP4 and WebM encoding support...");
 
     try {
       const blob = await renderVideoSequence({
@@ -168,10 +170,12 @@ export default function VideoTimeline() {
         durationInFrames: video.durationFrames,
         clipCount: video.clips.length,
         signal: controller.signal,
-        onProgress: ({ progress, encodedFrames }) => {
+        onFormatSelected: (container) => setExportFormat(container),
+        onProgress: ({ progress, encodedFrames, container }) => {
           const percentage = Math.round(progress * 100);
+          setExportFormat(container);
           setExportProgress(percentage);
-          setStatus("Rendering MP4: " + percentage + "% (" + encodedFrames + " frames encoded).");
+          setStatus("Rendering " + container.toUpperCase() + ": " + percentage + "% (" + encodedFrames + " frames encoded).");
         },
       });
 
@@ -180,9 +184,10 @@ export default function VideoTimeline() {
         return;
       }
 
-      downloadVideoBlob(blob, createVideoFilename(projectName));
+      downloadVideoBlob(blob.blob, createVideoFilename(projectName, blob.container));
       setExportProgress(100);
-      setStatus("MP4 export complete (" + (blob.size / 1048576).toFixed(1) + " MB).");
+      setExportFormat(blob.container);
+      setStatus(blob.container.toUpperCase() + " export complete (" + (blob.blob.size / 1048576).toFixed(1) + " MB).");
     } catch (error) {
       if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
         setStatus("MP4 export cancelled.");
@@ -280,10 +285,10 @@ export default function VideoTimeline() {
           <button type="button" onClick={exportSubtitles}>Export SRT</button>
           <button
             type="button"
-            className="export-mp4-button"
+            className="export-video-button"
             onClick={() => void exportSequence()}
             disabled={exporting || video.durationFrames <= 0 || video.clips.length === 0}
-          >{exporting ? "Rendering MP4..." : "Export MP4"}</button>
+          >{exporting ? "Rendering " + (exportFormat?.toUpperCase() ?? "VIDEO") + "..." : "Export Video"}</button>
           {exporting && <button type="button" className="cancel-export-button" onClick={cancelExport}>Cancel</button>}
         </div>
       </div>
@@ -358,7 +363,7 @@ export default function VideoTimeline() {
       <div className="video-subtitle-preview" aria-live="polite">
         {activeSubtitle?.text ?? "Subtitle preview appears here when the playhead enters a cue."}
       </div>
-      <p className="video-export-note">MP4 export runs in this browser using WebCodecs. Remotion receives render telemetry containing the device IP address, site domain, and render outcome for license verification; video content and project metadata are not included. Browser codec support is checked before rendering.</p>
+      <p className="video-export-note">Video export runs in this browser using WebCodecs. H.264 MP4 is preferred; if unavailable, Y3D checks VP9 and VP8 WebM as fallbacks. Remotion receives render telemetry (IP address, site domain, and render outcome) for license verification; video content and project metadata are not included.</p>
       {exporting && (
         <div className="video-export-progress-wrap">
           <progress className="video-export-progress" max={100} value={exportProgress} aria-label="MP4 export progress" />
