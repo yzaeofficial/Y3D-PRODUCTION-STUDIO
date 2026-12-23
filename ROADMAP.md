@@ -451,3 +451,17 @@ This section supplements the task-level acceptance criteria above. “Implemente
 ### Verification and deployment
 - Do not mark the project complete until the CI run for the latest branch head passes and every roadmap acceptance item has evidence.
 - Do not merge to main or deploy production without explicit approval.
+
+
+## Current verified stage status (2026-12-23)
+
+| Stage | Status | Evidence and open acceptance work |
+| --- | --- | --- |
+| 1. Editor foundation | Partial | Core shell, viewport, Zustand history, project schema and local persistence exist in `src/App.tsx`, `src/components/Viewport.tsx`, `src/store/editor-store.ts`, `src/lib/project.ts`, and `src/lib/persistence.ts`. Responsive/accessibility, quota recovery, and browser round-trip checks remain unverified. |
+| 2. Modeling and materials | Partial | Mesh editing and basic material controls exist in `src/lib/mesh.ts`, `src/components/MeshEditorPanel.tsx`, and `src/components/AssetLibrary.tsx`; advanced topology, textures, and full verification remain open. |
+| 3. Character creator | Partial | Procedural humanoid and appearance controls exist in `src/lib/character.ts` and `src/components/CharacterCreator.tsx`; full face/clothing depth and rig-ready mesh verification remain open. |
+| 4. Rigging and animation | Partial | Rigid-part rig and transform keyframes exist in `src/components/RigPanel.tsx`, `src/lib/animation.ts`, and `src/components/AnimationTimeline.tsx`; weighted deformation and full rig authoring remain open. |
+| 5. Scenes and environments | Partial | Scene management, environment settings, and procedural terrain exist in `src/components/SceneManager.tsx`, `src/components/EnvironmentPanel.tsx`, and `src/lib/terrain.ts`; lighting types, sculpting, and sequence playback remain open. |
+| 6. Video production | Partial | Sequence data, audio/SRT editing, and still-image Remotion preview are in `src/components/VideoTimeline.tsx`, `src/components/VideoComposition.tsx`, and `src/lib/subtitles.ts`. Animated scene rendering is absent; `src/lib/video-export.ts` is missing at current head. |
+
+Stage status is evidence-based and does not mean the stages meet their complete acceptance criteria.
