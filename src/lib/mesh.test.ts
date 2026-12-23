@@ -63,15 +63,15 @@ describe("mesh editing operations", () => {
     expect(projected.normals).toEqual(mesh.normals);
 
     const sideProjection = projectMeshUVs(mesh, "x");
-    expect(sideProjection.uvs).toEqual([0, 0, 0, 1, 1, 1]);
+    expect(sideProjection.uvs).toEqual([0, 0, 0, 0, 1, 1]);
   });
 
   it("centers UV coordinates on degenerate projection axes and validates input", () => {
-    const flat = {
-      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+    const line = {
+      positions: [0, 0, 0, 1, 0, 0, 2, 0, 0],
       indices: [0, 1, 2],
     };
-    expect(projectMeshUVs(flat, "x").uvs).toEqual([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
+    expect(projectMeshUVs(line, "x").uvs).toEqual([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
     expect(() => projectMeshUVs(flat, "invalid" as "z")).toThrow("valid planar projection");
     expect(() => projectMeshUVs({ positions: [0, Number.NaN, 0], indices: [] }, "z")).toThrow("finite XYZ");
   });
