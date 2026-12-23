@@ -47,7 +47,128 @@ function readMeshData(geometry: THREE.BufferGeometry): MeshData | null {
 
 export interface GltfImportResult {
   objects: SceneObject[];
+  animations: AnimationClip[];
   warnings: string[];
+}
+
+function importTransformAnimations(
+  root: THREE.Object3D,
+  sourceClips: THREE.AnimationClip[],
+  importedNodes: Array<{ node: THREE.Mesh; objectId: string }>,
+  warnings: Set<string>,
+): AnimationClip[] {
+  if (sourceClips.length === 0) return [];
+  let hasSkinnedMeshes = false;
+  root.traverse((node) => {
+    if ((node as THREE.SkinnedMesh).isSkinnedMesh) hasSkinnedMeshes = true;
+  });
+  if (hasSkinnedMeshes) {
+    warnings.add("Skinned GLB animation is not imported yet; animated transform tracks on rigid mesh nodes may still be imported.");
+  }
+
+  const nodesByName = new Map<string, THREE.Object3D[]>();
+  root.traverse((node) => {
+    for (const key of [node.name, node.uuid]) {
+      if (!key) continue;
+      const matches = nodesByName.get(key) ?? [];
+      matches.push(node);
+      nodesByName.set(key, matches);
+    }
+  });
+
+  const mixer = new THREE.AnimationMixer(root);
+  const imported: AnimationClip[] = [];
+  const fps = 24;
+
+  for (const sourceClip of sourceClips) {
+    const targetNodes = new Set<THREE.Object3D>();
+    for (const track of sourceClip.tracks) {
+      const parsed = THREE.PropertyBinding.parseTrackName(track.name);
+      const matches = nodesByName.get(parsed.nodeName) ?? [];
+      if (matches.length > 1) {
+        warnings.add("A GLB animation target has a duplicate node name; that target was skipped as ambiguous.");
+        continue;
+      }
+      if (matches[0]) targetNodes.add(matches[0]);
+    }
+
+    const targets = importedNodes.filter(({ node }) => {
+      let current: THREE.Object3D | null = node;
+      while (current) {
+        if (targetNodes.has(current)) return true;
+        current = current.parent;
+      }
+      return false;
+    });
+    if (targets.length === 0) {
+      warnings.add(`Animation "${sourceClip.name || "Unnamed"}" was skipped because it did not target supported rigid mesh transforms.`);
+      continue;
+    }
+
+    const durationFrames = Math.max(1, Math.ceil(sourceClip.duration * fps) + 1);
+    if (durationFrames > 100_000) {
+      warnings.add(`Animation "${sourceClip.name || "Unnamed"}" was skipped because it exceeds the supported duration.`);
+      continue;
+    }
+
+    const sampleTimes = new Set<number>([0, sourceClip.duration]);
+    for (const track of sourceClip.tracks) {
+      for (const time of track.times) sampleTimes.add(time);
+    }
+    const samples = [...sampleTimes]
+      .filter((time) => Number.isFinite(time) && time >= 0 && time <= sourceClip.duration)
+      .map((time) => ({ time, frame: Math.min(durationFrames - 1, Math.round(time * fps)) }))
+      .sort((left, right) => left.frame - right.frame || left.time - right.time)
+      .filter((sample, index, list) => index === 0 || sample.frame !== list[index - 1].frame);
+
+    if (sourceClip.tracks.some((track) => track.getInterpolation() !== THREE.InterpolateLinear)) {
+      warnings.add("Some GLB animation interpolation is resampled to linear keyframes in Y3D.");
+    }
+
+    mixer.stopAllAction();
+    const action = mixer.clipAction(sourceClip);
+    action.setLoop(THREE.LoopOnce, 0);
+    action.clampWhenFinished = true;
+    action.play();
+
+    const tracks = targets.map(({ node, objectId }) => {
+      const keyframes = samples.map(({ time, frame }) => {
+        mixer.setTime(time);
+        root.updateMatrixWorld(true);
+        const position = new THREE.Vector3();
+        const quaternion = new THREE.Quaternion();
+        const scale = new THREE.Vector3();
+        node.matrixWorld.decompose(position, quaternion, scale);
+        const rotation = new THREE.Euler().setFromQuaternion(quaternion);
+        return {
+          id: createId(),
+          frame,
+          transform: {
+            position: [position.x, position.y, position.z] as [number, number, number],
+            rotation: [rotation.x, rotation.y, rotation.z] as [number, number, number],
+            scale: [scale.x, scale.y, scale.z] as [number, number, number],
+          },
+          interpolation: "linear" as const,
+        };
+      });
+      return { id: createId(), targetObjectId: objectId, keyframes };
+    }).filter((track) => track.keyframes.length > 0);
+
+    if (tracks.length > 0) {
+      imported.push({
+        id: createId(),
+        name: sourceClip.name?.trim() || `Imported Animation ${imported.length + 1}`,
+        durationFrames,
+        fps,
+        tracks,
+      });
+    }
+    action.stop();
+  }
+
+  mixer.stopAllAction();
+  mixer.uncacheRoot(root);
+  return imported;
 }
 
 export async function importGlbFile(file: File): Promise<GltfImportResult> {
@@ -64,6 +185,7 @@ export async function importGlbFile(file: File): Promise<GltfImportResult> {
       (gltf) => {
         gltf.scene.updateMatrixWorld(true);
         const objects: SceneObject[] = [];
+        const importedNodes: Array<{ node: THREE.Mesh; objectId: string }> = [];
         const warnings = new Set<string>();
 
         gltf.scene.traverse((node) => {
@@ -92,15 +214,15 @@ export async function importGlbFile(file: File): Promise<GltfImportResult> {
           if (material?.map || material?.normalMap || material?.roughnessMap || material?.metalnessMap) {
             warnings.add("Texture maps are not embedded in the editable mesh yet; imported meshes use their base material color.");
           }
-          if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || gltf.animations.length > 0) {
-            warnings.add("Rigging and animation data from this GLB are not imported in this milestone.");
+          if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+            warnings.add("Skinned character meshes are imported as static geometry; weighted skin deformation is not preserved.");
           }
           if (mesh.material && Array.isArray(mesh.material) && mesh.material.length > 1) {
             warnings.add("Meshes with multiple materials are imported using their first material only.");
           }
 
           const worldEuler = new THREE.Euler().setFromQuaternion(worldRotation);
-          objects.push({
+          const object: SceneObject = {
             id: createId(),
             name: mesh.name?.trim() || `Imported Mesh ${objects.length + 1}`,
             kind: "mesh",
@@ -114,7 +236,9 @@ export async function importGlbFile(file: File): Promise<GltfImportResult> {
             metalness: material?.metalness ?? 0.08,
             visible: mesh.visible,
             meshData,
-          });
+          };
+          objects.push(object);
+          importedNodes.push({ node: mesh, objectId: object.id });
         });
 
         if (objects.length === 0) {
@@ -122,7 +246,8 @@ export async function importGlbFile(file: File): Promise<GltfImportResult> {
           return;
         }
 
-        resolve({ objects, warnings: [...warnings] });
+        const animations = importTransformAnimations(gltf.scene, gltf.animations, importedNodes, warnings);
+        resolve({ objects, animations, warnings: [...warnings] });
       },
       (error) => reject(error instanceof Error ? error : new Error("Could not read this GLB file.")),
     );
