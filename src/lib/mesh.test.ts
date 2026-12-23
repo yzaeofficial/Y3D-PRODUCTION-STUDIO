@@ -10,6 +10,7 @@ import {
   mergeMeshVertices,
   moveMeshVertices,
   primitiveToMeshData,
+  smoothMesh,
 } from "./mesh";
 
 const triangle = {
@@ -91,6 +92,25 @@ describe("mesh editing operations", () => {
     };
     const twice = subdivideMesh(twoFaces);
     expect(twice.positions.length / 3).toBe(9);
+  });
+
+  it("smooths interior vertices while preserving boundary vertices and topology", () => {
+    const tetrahedron = {
+      positions: [1, 1, 1, -1, -1, 1, -1, 1, -1, 1, -1, -1],
+      indices: [0, 1, 2, 0, 3, 1, 0, 2, 3, 1, 3, 2],
+    };
+    const smoothed = smoothMesh(tetrahedron, 0.5, 1);
+    expect(smoothed.positions[0]).toBeCloseTo(1 / 3);
+    expect(smoothed.positions[1]).toBeCloseTo(1 / 3);
+    expect(smoothed.positions[2]).toBeCloseTo(1 / 3);
+    expect(smoothed.indices).toEqual(tetrahedron.indices);
+    expect(smoothMesh(triangle).positions).toEqual(triangle.positions);
+  });
+
+  it("rejects unsafe smoothing parameters", () => {
+    expect(() => smoothMesh(triangle, 0)).toThrow("strength");
+    expect(() => smoothMesh(triangle, 1.2)).toThrow("strength");
+    expect(() => smoothMesh(triangle, 0.5, 11)).toThrow("iterations");
   });
 
   it("merges duplicate vertices and drops collapsed faces", () => {
