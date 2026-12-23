@@ -178,7 +178,12 @@ export function extrudeMeshFaces(
     if (!isSelected) continue;
 
     const normal = faceNormal(mesh, a, b, c);
-    if (!Number.isFinite(normal.x) || !Number.isFinite(normal.y) || !Number.isFinite(normal.z)) {
+    if (
+      !Number.isFinite(normal.x) ||
+      !Number.isFinite(normal.y) ||
+      !Number.isFinite(normal.z) ||
+      normal.lengthSq() < 1e-12
+    ) {
       throw new Error("Selected faces must not contain degenerate triangles.");
     }
     for (const vertex of [a, b, c]) {
