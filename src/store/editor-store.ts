@@ -10,6 +10,7 @@ import {
 } from "../lib/animation";
 import type {
   CharacterAppearance,
+  AnimationClip,
   EditableObjectPatch,
   SceneCamera,
   SceneEnvironment,
@@ -50,7 +51,7 @@ interface EditorState {
   isPlaying: boolean;
   history: History;
   addObject: (kind: PrimitiveKind) => void;
-  addImportedObjects: (objects: SceneObject[]) => void;
+  addImportedObjects: (objects: SceneObject[], animations?: AnimationClip[]) => void;
   createCharacter: (name?: string, appearance?: CharacterAppearance) => void;
   selectCharacter: (id: string | null) => void;
   updateCharacter: (id: string, appearance: CharacterAppearance) => void;
@@ -169,15 +170,27 @@ export const useEditorStore = create<EditorState>((set) => ({
       };
     }),
 
-  addImportedObjects: (objects) =>
+  addImportedObjects: (objects, animations = []) =>
     set((state) => {
       if (objects.length === 0) return state;
+      const edited = withDocumentEdit(state, (project) => {
+        const withObjects = updateActiveScene(project, (current) => [...current, ...objects]);
+        return {
+          ...withObjects,
+          scenes: withObjects.scenes.map((scene) =>
+            scene.id === withObjects.activeSceneId
+              ? { ...scene, animations: [...scene.animations, ...animations] }
+              : scene,
+          ),
+        };
+      });
       return {
-        ...withDocumentEdit(state, (project) =>
-          updateActiveScene(project, (current) => [...current, ...objects]),
-        ),
+        ...edited,
         selectedId: objects[0].id,
         selectedIds: objects.map((object) => object.id),
+        ...(animations[0]
+          ? { activeAnimationId: animations[0].id, currentFrame: 0, isPlaying: false }
+          : {}),
       };
     }),
 
