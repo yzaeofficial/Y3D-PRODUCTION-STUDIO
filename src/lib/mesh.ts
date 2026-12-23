@@ -139,7 +139,6 @@ export function extrudeMeshFaces(
   const selectedVertices = new Set<number>();
   const vertexNormals = new Map<number, THREE.Vector3>();
   const firstVertexNormals = new Map<number, THREE.Vector3>();
-  const faceNormals = new Map<number, THREE.Vector3>();
   const edgeIncidents = new Map<
     string,
     { left: number; right: number; totalFaces: number; selectedFaces: number }
@@ -159,7 +158,13 @@ export function extrudeMeshFaces(
       const existing = edgeIncidents.get(key);
       if (existing) {
         existing.totalFaces += 1;
-        if (isSelected) existing.selectedFaces += 1;
+        if (isSelected) {
+          if (existing.selectedFaces === 0) {
+            existing.left = left;
+            existing.right = right;
+          }
+          existing.selectedFaces += 1;
+        }
       } else {
         edgeIncidents.set(key, {
           left,
@@ -176,7 +181,6 @@ export function extrudeMeshFaces(
     if (!Number.isFinite(normal.x) || !Number.isFinite(normal.y) || !Number.isFinite(normal.z)) {
       throw new Error("Selected faces must not contain degenerate triangles.");
     }
-    faceNormals.set(face, normal);
     for (const vertex of [a, b, c]) {
       selectedVertices.add(vertex);
       const accumulated = vertexNormals.get(vertex) ?? new THREE.Vector3();
