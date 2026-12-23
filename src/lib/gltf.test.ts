@@ -160,6 +160,21 @@ describe("GLB interchange", () => {
     expect(reimported.objects[0].color).toBe("#e78959");
   });
 
+  it("imports supported rigid transform animation into editable keyframes", async () => {
+    vi.stubGlobal("FileReader", TestFileReader);
+    const imported = await importGlbFile(createTriangleGlb(true));
+
+    expect(imported.objects).toHaveLength(1);
+    expect(imported.animations).toHaveLength(1);
+    expect(imported.animations[0].name).toBe("Imported Move");
+    expect(imported.animations[0].fps).toBe(24);
+    expect(imported.animations[0].durationFrames).toBe(25);
+    expect(imported.animations[0].tracks).toHaveLength(1);
+    expect(imported.animations[0].tracks[0].targetObjectId).toBe(imported.objects[0].id);
+    expect(imported.animations[0].tracks[0].keyframes.map((key) => key.frame)).toEqual([0, 24]);
+    expect(imported.animations[0].tracks[0].keyframes[1].transform.position[0]).toBeCloseTo(2);
+  });
+
   it("exports animated transform tracks into GLB animation data", async () => {
     vi.stubGlobal("FileReader", TestFileReader);
     const imported = await importGlbFile(createTriangleGlb());
