@@ -86,6 +86,7 @@ interface EditorState {
   toggleSelectedVertex: (index: number) => void;
   toggleSelectedEdge: (index: number) => void;
   setSelectedFace: (index: number, additive?: boolean) => void;
+  setSelectedFaces: (indices: number[]) => void;
   clearMeshSelection: () => void;
   convertObjectToMesh: (id: string, meshData: MeshData) => void;
   updateMeshData: (id: string, meshData: MeshData) => void;
@@ -680,6 +681,24 @@ export const useEditorStore = create<EditorState>((set) => ({
       if (selected.has(index)) selected.delete(index);
       else selected.add(index);
       return { selectedFaceIndices: [...selected] };
+    }),
+
+  setSelectedFaces: (indices) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const object = scene?.objects.find((candidate) => candidate.id === state.selectedId);
+      if (!state.editMode || object?.kind !== "mesh" || !object.meshData) return state;
+      const faceCount = object.meshData.indices.length / 3;
+      const selectedFaceIndices = [...new Set(indices)].filter(
+        (index) => Number.isInteger(index) && index >= 0 && index < faceCount,
+      ).sort((left, right) => left - right);
+      return {
+        selectedVertexIndices: [],
+        selectedEdgeIndices: [],
+        selectedFaceIndices,
+      };
     }),
 
   clearMeshSelection: () =>
