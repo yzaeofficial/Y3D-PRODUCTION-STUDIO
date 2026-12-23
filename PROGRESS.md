@@ -7,8 +7,8 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `3fc4e09bd0cd879ce6b54db3c17f57758f47ac0d`.
-- Latest verified implementation CI: #280 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51408032102. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 118 tests passed; production build passed.
+- Latest implementation head passing CI: `7f92fdbaf67e2f20389666f71913c2a7b7e051db`.
+- Latest verified implementation CI: #285 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51408511264. `npm install` reported 0 vulnerabilities; typecheck passed; all 14 test files / 121 tests passed; production build passed.
 - Documentation-only updates after the tested implementation head passed GitHub Actions #234 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402883111; later progress notes record the Vercel preview audit.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
@@ -46,6 +46,8 @@ Updated: 2026-12-24
 - [x] Procedural modular humanoid character generation.
 - [x] Skin, hair and clothing colors; short, long and spiky hair; body proportion controls.
 - [x] Character metadata and appearance stored inside scene documents.
+- [x] Procedural faces include brows, eyes, nose, mouth and ears, all assigned to the existing Head bone.
+- [x] Character builder tests cover face-part bone membership, hair variants and stable IDs during appearance rebuilds.
 - [x] Undoable create/customize/rename/delete actions and reusable character presets.
 
 ### Stage 4
@@ -79,6 +81,7 @@ Updated: 2026-12-24
 - [x] Re-run CI on UV offset commit `e7d74d0de311d458a1ef8bd5ac35b17c81ef924c`: GitHub Actions #269 passed install, typecheck, 112 tests, and production build.
 - [x] Re-run CI on planar UV projection commit `69891de183e186d48f098f49bb2cd155b19aaa68`: GitHub Actions #276 passed install, typecheck, 114 tests, and production build.
 - [x] Re-run CI on attribute-aware merge commit `3fc4e09bd0cd879ce6b54db3c17f57758f47ac0d`: GitHub Actions #280 passed install, typecheck, 118 tests, and production build.
+- [x] Re-run CI on procedural face-detail commit `7f92fdbaf67e2f20389666f71913c2a7b7e051db`: GitHub Actions #285 passed install, typecheck, 121 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
@@ -94,7 +97,7 @@ Updated: 2026-12-24
 1. Verify the exporter in a real browser: render a short 3D sequence with an animated object, an audio track, and SRT captions; confirm the downloaded file plays and timing is correct.
 2. Test cancellation, unsupported-codec messaging, memory behavior, and output download in desktop Chrome and Android Chrome.
 3. Verify project schema v6 migration, scene deletion/clip references, GLB animation export, audio/SRT persistence and project size limits.
-4. Continue remaining Stage 1–5 modeling, rigging and environment acceptance tasks that do not require project format v7; Stage 2 priorities are loop/ring selection, bevel, seam-aware UV unwrapping/packing and texture assignment.
+4. Continue remaining Stage 1–5 modeling, rigging and environment acceptance tasks that do not require project format v7; Stage 2 priorities are loop/ring selection, bevel, seam-aware UV unwrapping/packing and texture assignment; Stage 3 priorities are expanded expressions, clothing/accessories and non-humanoid templates.
 5. Revisit the bundle-size warning and large WebCodecs encoder chunks; retain lazy loading so the editor shell does not load the exporter until the video workspace/export path is used.
 6. Consider a preview deployment only after the full relevant checks pass and deployment capacity is available. Production remains approval-gated.
 
@@ -137,6 +140,15 @@ Updated: 2026-12-24
 - Added tests for a two-triangle square: the region has eight total vertices, two top triangles, and four perimeter side walls; the shared diagonal has no side wall. Another test confirms boundary-wall orientation when only the second face is selected, and a third test covers degenerate input.
 - GitHub Actions #264 passed on `9d0154839d6ad756a02b08a23123858c9a60533b`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 110 tests, and production build. The Vite large-chunk warning remains; main JS is about 793.85 kB (221.78 kB gzip), AAC encoder about 1,132.68 kB (293.35 kB gzip).
 - No project format change. Visual inspection of extruded meshes and dense-mesh performance remain unverified.
+
+## Latest follow-up (2026-12-24): procedural character face details
+
+- Expanded `buildPartSpecs` in `src/lib/character.ts` with left/right eyebrows, nose, mouth and ears as ordinary generated scene parts. These objects use existing scene object kinds and color fields; no new project schema fields were added.
+- Added all facial parts to the existing Head bone's `objectIds` so rigid-part posing moves the full head assembly. Fixed the key suffix matching for left/right eyebrow and ear part names.
+- Cached the result of `buildPartSpecs` within `buildCharacter` so object generation and bone binding use the same computed part list without rebuilding it twice.
+- Added `src/lib/character.test.ts`: checks generated facial parts and Head bone membership, long/spiky hair variants, unique object IDs, and persistence of character/bone/shared part IDs when appearance is regenerated.
+- GitHub Actions #285 passed on `7f92fdbaf67e2f20389666f71913c2a7b7e051db`: install (117 packages; 0 vulnerabilities), typecheck, 14 test files / 121 tests, and production build. Vite's large-chunk warning remains.
+- No project format change. Actual appearance, proportions, head pose and rigging still require visual verification in the browser.
 
 ## Latest follow-up (2026-12-24): attribute-aware vertex merging
 
