@@ -11,6 +11,7 @@ import {
   primitiveToMeshData,
   smoothMesh,
   splitMeshEdge,
+  insetMeshFace,
 } from "../lib/mesh";
 import type { PrimitiveKind, SceneObject } from "../types/project";
 
@@ -32,6 +33,7 @@ export default function MeshEditorPanel() {
   const primitiveKind: PrimitiveKind | undefined = object && object.kind !== "mesh" ? object.kind : undefined;
   const [delta, setDelta] = useState<[number, number, number]>([0, 0.25, 0]);
   const [extrusion, setExtrusion] = useState(0.5);
+  const [insetFactor, setInsetFactor] = useState(0.25);
   const [mergeTolerance, setMergeTolerance] = useState(0.0001);
   const [smoothStrength, setSmoothStrength] = useState(0.35);
   const [smoothIterations, setSmoothIterations] = useState(1);
@@ -170,6 +172,27 @@ export default function MeshEditorPanel() {
                   disabled={selectedFaceIndices.length === 0}
                   onClick={() => runMeshOperation((mesh) => deleteMeshFaces(mesh, selectedFaceIndices))}
                 >Delete selected faces</button>
+              </div>
+              <div className="mesh-tool-group">
+                <div className="mesh-tool-title">INSET TRIANGLE</div>
+                <label className="mesh-distance-field">
+                  <span>Inset factor</span>
+                  <input
+                    aria-label="Triangle inset factor"
+                    type="number"
+                    min="0.01"
+                    max="0.49"
+                    step="0.01"
+                    value={insetFactor}
+                    onChange={(event) => setInsetFactor(Number(event.target.value))}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={selectedFaceIndices.length !== 1 || !Number.isFinite(insetFactor) || insetFactor <= 0 || insetFactor >= 0.5}
+                  onClick={() => runMeshOperation((mesh) => insetMeshFace(mesh, selectedFaceIndices[0], insetFactor))}
+                >Inset selected triangle</button>
+                <p className="mesh-editor-copy">Creates a border and inner triangle. Select one face at a time.</p>
               </div>
               <div className="mesh-tool-group">
                 <div className="mesh-tool-title">SMOOTH MESH</div>
