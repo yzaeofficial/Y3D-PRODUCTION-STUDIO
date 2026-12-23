@@ -13,6 +13,7 @@ import {
   smoothMesh,
   splitMeshEdge,
   insetMeshFace,
+  getConnectedMeshFaces,
 } from "./mesh";
 
 const triangle = {
@@ -80,6 +81,53 @@ describe("mesh editing operations", () => {
       indices: [0, 1, 2, 1, 3, 2],
     };
     expect(getMeshEdges(mesh)).toEqual([[0, 1], [1, 2], [0, 2], [1, 3], [2, 3]]);
+  });
+
+  it("selects all faces connected through shared edges", () => {
+    const mesh = {
+      positions: [
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+        1, 1, 0,
+        2, 0, 0,
+        2, 1, 0,
+      ],
+      indices: [
+        0, 1, 2,
+        1, 3, 2,
+        1, 4, 3,
+        4, 5, 3,
+      ],
+    };
+
+    expect(getConnectedMeshFaces(mesh, [0])).toEqual([0, 1, 2, 3]);
+    expect(getConnectedMeshFaces(mesh, [2])).toEqual([0, 1, 2, 3]);
+  });
+
+  it("keeps disconnected face islands separate and accepts multiple starting faces", () => {
+    const mesh = {
+      positions: [
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+        3, 0, 0,
+        4, 0, 0,
+        3, 1, 0,
+        4, 1, 0,
+      ],
+      indices: [
+        0, 1, 2,
+        3, 4, 5,
+        4, 6, 5,
+      ],
+    };
+
+    expect(getConnectedMeshFaces(mesh, [0])).toEqual([0]);
+    expect(getConnectedMeshFaces(mesh, [2])).toEqual([1, 2]);
+    expect(getConnectedMeshFaces(mesh, [0, 1])).toEqual([0, 1, 2]);
+    expect(getConnectedMeshFaces(mesh, [-1, 99])).toEqual([]);
+    expect(getConnectedMeshFaces(mesh, [])).toEqual([]);
   });
 
   it("insets one triangle into a border and inner face with interpolated UVs", () => {
