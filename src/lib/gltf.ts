@@ -83,8 +83,14 @@ function importTransformAnimations(
   for (const sourceClip of sourceClips) {
     const targetNodes = new Set<THREE.Object3D>();
     for (const track of sourceClip.tracks) {
-      const parsed = THREE.PropertyBinding.parseTrackName(track.name);
-      const matches = nodesByName.get(parsed.nodeName) ?? [];
+      if (!/\.(position|quaternion|rotation|scale)$/.test(track.name)) continue;
+      let nodeName = "";
+      try {
+        nodeName = THREE.PropertyBinding.parseTrackName(track.name).nodeName;
+      } catch {
+        continue;
+      }
+      const matches = nodesByName.get(nodeName) ?? [];
       if (matches.length > 1) {
         warnings.add("A GLB animation target has a duplicate node name; that target was skipped as ambiguous.");
         continue;
@@ -113,6 +119,7 @@ function importTransformAnimations(
 
     const sampleTimes = new Set<number>([0, sourceClip.duration]);
     for (const track of sourceClip.tracks) {
+      if (!/\.(position|quaternion|rotation|scale)$/.test(track.name)) continue;
       for (const time of track.times) sampleTimes.add(time);
     }
     const samples = [...sampleTimes]
