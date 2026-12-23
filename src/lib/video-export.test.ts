@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createVideoFilename,
   getVideoExportValidationError,
+  selectVideoEncodingTarget,
 } from "./video-export";
 
 const validSettings = {
@@ -46,5 +47,28 @@ describe("createVideoFilename", () => {
 
   it("uses a fallback when the project name has no safe characters", () => {
     expect(createVideoFilename("///")).toBe("y3d-video.mp4");
+  });
+
+  it("uses the matching extension for a WebM fallback", () => {
+    expect(createVideoFilename("Scene Test", "webm")).toBe("Scene-Test.webm");
+  });
+});
+
+describe("selectVideoEncodingTarget", () => {
+  it("prefers MP4 when H.264/AAC is supported", () => {
+    expect(selectVideoEncodingTarget([true, true, true])).toEqual({
+      container: "mp4",
+      videoCodec: "h264",
+      audioCodec: "aac",
+    });
+  });
+
+  it("falls back from MP4 to VP9 WebM, then VP8 WebM", () => {
+    expect(selectVideoEncodingTarget([false, true, true])?.videoCodec).toBe("vp9");
+    expect(selectVideoEncodingTarget([false, false, true])?.videoCodec).toBe("vp8");
+  });
+
+  it("returns no target when no browser codec combination is supported", () => {
+    expect(selectVideoEncodingTarget([false, false, false])).toBeNull();
   });
 });
