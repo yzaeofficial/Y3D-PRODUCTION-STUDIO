@@ -7,8 +7,8 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `e7d74d0de311d458a1ef8bd5ac35b17c81ef924c`.
-- Latest verified implementation CI: #269 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51406887696. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 112 tests passed; production build passed.
+- Latest implementation head passing CI: `69891de183e186d48f098f49bb2cd155b19aaa68`.
+- Latest verified implementation CI: #276 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51407516119. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 114 tests passed; production build passed.
 - Documentation-only updates after the tested implementation head passed GitHub Actions #234 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402883111; later progress notes record the Vercel preview audit.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
@@ -39,6 +39,7 @@ Updated: 2026-12-24
 - [x] Select edge-connected face regions from one or more selected triangle faces; disconnected mesh islands remain separate.
 - [x] Extrude adjacent selected triangles as one cohesive region, sharing displaced vertices and adding side walls only along region boundaries; reject degenerate selected faces.
 - [x] Offset UVs on selected mesh vertices while preserving geometric positions, topology and normals; allow out-of-range UV values for tiling.
+- [x] Generate normalized whole-mesh planar UV coordinates along the X, Y or Z projection plane, centering degenerate plane dimensions at 0.5.
 
 ### Stage 3
 - [x] Procedural modular humanoid character generation.
@@ -75,6 +76,7 @@ Updated: 2026-12-24
 - [x] Re-run CI on connected-face selection commit `6d442f655ac3ac800b392606d54dfe50e92492a0`: GitHub Actions #258 passed install, typecheck, 107 tests, and production build.
 - [x] Re-run CI on region-aware extrusion commit `9d0154839d6ad756a02b08a23123858c9a60533b`: GitHub Actions #264 passed install, typecheck, 110 tests, and production build.
 - [x] Re-run CI on UV offset commit `e7d74d0de311d458a1ef8bd5ac35b17c81ef924c`: GitHub Actions #269 passed install, typecheck, 112 tests, and production build.
+- [x] Re-run CI on planar UV projection commit `69891de183e186d48f098f49bb2cd155b19aaa68`: GitHub Actions #276 passed install, typecheck, 114 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
@@ -90,7 +92,7 @@ Updated: 2026-12-24
 1. Verify the exporter in a real browser: render a short 3D sequence with an animated object, an audio track, and SRT captions; confirm the downloaded file plays and timing is correct.
 2. Test cancellation, unsupported-codec messaging, memory behavior, and output download in desktop Chrome and Android Chrome.
 3. Verify project schema v6 migration, scene deletion/clip references, GLB animation export, audio/SRT persistence and project size limits.
-4. Continue remaining Stage 1–5 modeling, rigging and environment acceptance tasks that do not require project format v7; Stage 2 priorities are loop/ring selection, bevel and texture/UV editing.
+4. Continue remaining Stage 1–5 modeling, rigging and environment acceptance tasks that do not require project format v7; Stage 2 priorities are loop/ring selection, bevel, seam-aware UV unwrapping/packing and texture assignment.
 5. Revisit the bundle-size warning and large WebCodecs encoder chunks; retain lazy loading so the editor shell does not load the exporter until the video workspace/export path is used.
 6. Consider a preview deployment only after the full relevant checks pass and deployment capacity is available. Production remains approval-gated.
 
@@ -133,6 +135,15 @@ Updated: 2026-12-24
 - Added tests for a two-triangle square: the region has eight total vertices, two top triangles, and four perimeter side walls; the shared diagonal has no side wall. Another test confirms boundary-wall orientation when only the second face is selected, and a third test covers degenerate input.
 - GitHub Actions #264 passed on `9d0154839d6ad756a02b08a23123858c9a60533b`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 110 tests, and production build. The Vite large-chunk warning remains; main JS is about 793.85 kB (221.78 kB gzip), AAC encoder about 1,132.68 kB (293.35 kB gzip).
 - No project format change. Visual inspection of extruded meshes and dense-mesh performance remain unverified.
+
+## Latest follow-up (2026-12-24): planar UV projection
+
+- Added `projectMeshUVs(mesh, projectionAxis)` in `src/lib/mesh.ts`. It projects the entire mesh onto YZ (X), XZ (Y), or XY (Z), normalizes each plane dimension independently to 0–1, and centers a zero-range dimension at 0.5. Existing position/index/normal data is preserved and a complete UV array is written.
+- `src/components/MeshEditorPanel.tsx` adds a projection-axis selector and “Project whole mesh” action. The UI explains that this is a single planar projection, not seam-aware unwrapping or packing.
+- Unit tests cover XY and YZ axis mappings, normalization, degenerate projection dimensions, invalid axis, and non-finite positions.
+- Initial CI #275 caught a stale test identifier after renaming the degenerate projection fixture; corrected the fixture reference. GitHub Actions #276 passed on `69891de183e186d48f098f49bb2cd155b19aaa68`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 114 tests, and production build.
+- Vite continues to warn about large chunks; main JS is about 796.47 kB (222.39 kB gzip), AAC encoder about 1,132.68 kB (293.35 kB gzip). No project format change.
+- This is whole-mesh planar mapping only. UV seams, islands, unwrapping/packing, image texture assignment, painting and viewport visual verification remain open.
 
 ## Latest follow-up (2026-12-24): selected-vertex UV offset editing
 
