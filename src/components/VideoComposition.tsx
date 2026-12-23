@@ -108,7 +108,7 @@ export default function VideoComposition({
             far: 250,
           }}
           gl={{ antialias: true, alpha: false }}
-          onCreated={({ camera }) => camera.lookAt(...scene.camera.target)
+          onCreated={({ camera }) => camera.lookAt(...scene.camera.target)}
           style={{ width: "100%", height: "100%" }}
         >
           <color attach="background" args={[scene.environment.backgroundColor]} />
