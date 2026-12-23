@@ -180,7 +180,7 @@ export default function VideoTimeline() {
       });
 
       if (controller.signal.aborted) {
-        setStatus("MP4 export cancelled.");
+        setStatus("Video export cancelled.");
         return;
       }
 
@@ -192,7 +192,7 @@ export default function VideoTimeline() {
       if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
         setStatus("MP4 export cancelled.");
       } else {
-        setStatus("MP4 export failed: " + (error instanceof Error ? error.message : "Unknown rendering error."));
+        setStatus("Video export failed: "+ (error instanceof Error ? error.message : "Unknown rendering error."));
       }
     } finally {
       if (exportControllerRef.current === controller) exportControllerRef.current = null;
@@ -366,7 +366,7 @@ export default function VideoTimeline() {
       <p className="video-export-note">Video export runs in this browser using WebCodecs. H.264 MP4 is preferred; if unavailable, Y3D checks VP9 and VP8 WebM as fallbacks. Remotion receives render telemetry (IP address, site domain, and render outcome) for license verification; video content and project metadata are not included.</p>
       {exporting && (
         <div className="video-export-progress-wrap">
-          <progress className="video-export-progress" max={100} value={exportProgress} aria-label="MP4 export progress" />
+          <progress className="video-export-progress" max={100} value={exportProgress} aria-label="Video export progress" />
           <span>{exportProgress}%</span>
         </div>
       )}
