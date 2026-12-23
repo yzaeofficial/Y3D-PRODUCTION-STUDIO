@@ -431,8 +431,8 @@ This section supplements the task-level acceptance criteria above. “Implemente
 - Still open: IndexedDB/quota and recovery tests, browser E2E, full keyboard/accessibility audit, panel resizing/layout persistence, desktop/mobile visual verification, broader hierarchy operations.
 
 ### Stage 2: Modeling and materials
-- Implemented: primitive-to-mesh conversion, vertex/edge/face selection, vertex moves/deletion, triangle extrusion/deletion/subdivision, merge coincident vertices, basic PBR color/roughness/metalness, local object/material asset persistence.
-- Still open: robust edge operations, loop/ring selection, face inset/bevel, multi-material and texture maps, UV editing, collections/parenting, performance tests for large meshes, GLB fixture browser verification.
+- Implemented: primitive-to-mesh conversion, vertex/edge/face selection, vertex moves/deletion, triangle extrusion/deletion/subdivision, tolerance-based vertex merging with a 27-cell neighbor search, boundary-aware Laplacian smoothing, basic PBR material fields, and local object/material asset persistence. Regression tests cover spatial bucket-boundary merging and open-surface boundary preservation.
+- Still open: loop/ring selection, face inset/bevel, multi-material and texture maps, UV editing, collections/parenting, large-mesh performance and GLB fixture browser verification.
 
 ### Stage 3: Character creator
 - Implemented: procedural modular humanoid, skin/hair/clothing colors, body proportion controls, three hair styles, reusable character presets, per-character scene records, undoable generation/customization/deletion.
@@ -460,7 +460,7 @@ This section supplements the task-level acceptance criteria above. “Implemente
 | Stage | Status | Evidence and open acceptance work |
 | --- | --- | --- |
 | 1. Editor foundation | Partial | Core shell, viewport, Zustand history, project schema and local persistence exist in `src/App.tsx`, `src/components/Viewport.tsx`, `src/store/editor-store.ts`, `src/lib/project.ts`, and `src/lib/persistence.ts`. Responsive/accessibility, quota recovery, and browser round-trip checks remain unverified. |
-| 2. Modeling and materials | Partial | `src/lib/mesh.ts` now includes tested smoothing and configurable merge tolerance; `src/lib/assets.ts` and `src/components/AssetLibrary.tsx` provide tested searchable assets. Advanced topology, textures, and full verification remain open. |
+| 2. Modeling and materials | Partial | `src/lib/mesh.ts` includes boundary-aware Laplacian smoothing and tolerance-based merging across neighboring spatial buckets, with regression coverage in `src/lib/mesh.test.ts`; `src/lib/assets.ts` and `src/components/AssetLibrary.tsx` provide tested searchable assets. Loop/ring selection, inset/bevel, textures, and full verification remain open. |
 | 3. Character creator | Partial | Procedural humanoid and appearance controls exist in `src/lib/character.ts` and `src/components/CharacterCreator.tsx`; full face/clothing depth and rig-ready mesh verification remain open. |
 | 4. Rigging and animation | Partial | `src/components/RigPanel.tsx` supports rigid-part bone posing; `src/components/AnimationTimeline.tsx` supports frame stepping, looping, and interpolation edits; `src/lib/gltf.ts` imports rigid transform animations. Weighted deformation and full rig authoring remain open. |
 | 5. Scenes and environments | Partial | `src/lib/environment-presets.ts` and `src/components/EnvironmentPanel.tsx` add tested environment presets; scene manager and terrain generator remain in place. Persistent light types and terrain sculpting remain open. |
