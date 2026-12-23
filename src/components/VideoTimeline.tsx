@@ -6,6 +6,12 @@ import VideoComposition from "./VideoComposition";
 import { useEditorStore } from "../store/editor-store";
 import { parseSrt, serializeSrt } from "../lib/subtitles";
 import type { SubtitleCue } from "../types/project";
+import {
+  createVideoFilename,
+  downloadVideoBlob,
+  getVideoExportValidationError,
+  renderVideoSequence,
+} from "../lib/video-export";
 
 function createId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `audio-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -100,6 +106,7 @@ export default function VideoTimeline() {
   const scenes = useEditorStore((state) => state.project.scenes);
   const activeSceneId = useEditorStore((state) => state.project.activeSceneId);
   const activeAnimationId = useEditorStore((state) => state.activeAnimationId);
+  const projectName = useEditorStore((state) => state.project.name);
   const addSceneClip = useEditorStore((state) => state.addSceneClip);
   const removeSceneClip = useEditorStore((state) => state.removeSceneClip);
   const addAudioTrack = useEditorStore((state) => state.addAudioTrack);
@@ -111,15 +118,84 @@ export default function VideoTimeline() {
   const playerRef = useRef<PlayerRef>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const subtitleInput = useRef<HTMLInputElement>(null);
+  const exportControllerRef = useRef<AbortController | null>(null);
   const [status, setStatus] = useState("");
   const [previewFrame, setPreviewFrame] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
 
   const sceneById = useMemo(() => new Map(scenes.map((scene) => [scene.id, scene])), [scenes]);
   const activeSubtitle = video.subtitles.find(
     (cue) => previewFrame >= cue.startFrame && previewFrame < cue.endFrame,
   );
+
+  useEffect(() => () => exportControllerRef.current?.abort(), []);
+
+  const exportSequence = async () => {
+    const validationError = getVideoExportValidationError({
+      width: video.width,
+      height: video.height,
+      fps: video.fps,
+      durationInFrames: video.durationFrames,
+      clipCount: video.clips.length,
+    });
+    if (validationError) {
+      setStatus(validationError);
+      return;
+    }
+    if (exportControllerRef.current) return;
+
+    const controller = new AbortController();
+    exportControllerRef.current = controller;
+    setExporting(true);
+    setExportProgress(0);
+    setStatus("Checking browser MP4 encoding support...");
+
+    try {
+      const blob = await renderVideoSequence({
+        compositionProps: {
+          scenes,
+          clips: video.clips,
+          subtitles: video.subtitles,
+          audioTracks: video.audioTracks,
+          activeAnimationId,
+        },
+        width: video.width,
+        height: video.height,
+        fps: video.fps,
+        durationInFrames: video.durationFrames,
+        clipCount: video.clips.length,
+        signal: controller.signal,
+        onProgress: ({ progress, encodedFrames }) => {
+          const percentage = Math.round(progress * 100);
+          setExportProgress(percentage);
+          setStatus("Rendering MP4: " + percentage + "% (" + encodedFrames + " frames encoded).");
+        },
+      });
+
+      if (controller.signal.aborted) {
+        setStatus("MP4 export cancelled.");
+        return;
+      }
+
+      downloadVideoBlob(blob, createVideoFilename(projectName));
+      setExportProgress(100);
+      setStatus("MP4 export complete (" + (blob.size / 1048576).toFixed(1) + " MB).");
+    } catch (error) {
+      if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
+        setStatus("MP4 export cancelled.");
+      } else {
+        setStatus("MP4 export failed: " + (error instanceof Error ? error.message : "Unknown rendering error."));
+      }
+    } finally {
+      if (exportControllerRef.current === controller) exportControllerRef.current = null;
+      setExporting(false);
+    }
+  };
+
+  const cancelExport = () => exportControllerRef.current?.abort();
 
   const importAudio = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -202,6 +278,13 @@ export default function VideoTimeline() {
           <button type="button" onClick={() => audioInput.current?.click()} disabled={adding}>{adding ? "Importing…" : "Import audio"}</button>
           <button type="button" onClick={() => subtitleInput.current?.click()}>Import SRT</button>
           <button type="button" onClick={exportSubtitles}>Export SRT</button>
+          <button
+            type="button"
+            className="export-mp4-button"
+            onClick={() => void exportSequence()}
+            disabled={exporting || video.durationFrames <= 0 || video.clips.length === 0}
+          >{exporting ? "Rendering MP4..." : "Export MP4"}</button>
+          {exporting && <button type="button" className="cancel-export-button" onClick={cancelExport}>Cancel</button>}
         </div>
       </div>
       <input ref={audioInput} type="file" accept="audio/*" hidden onChange={(event) => void importAudio(event)} />
@@ -275,7 +358,13 @@ export default function VideoTimeline() {
       <div className="video-subtitle-preview" aria-live="polite">
         {activeSubtitle?.text ?? "Subtitle preview appears here when the playhead enters a cue."}
       </div>
-      <p className="video-export-note">MP4 export is not available yet. The LGPL-only FFmpeg build must be selected and audited before encoding is added.</p>
+      <p className="video-export-note">MP4 export runs in this browser using WebCodecs. Remotion receives render telemetry containing the device IP address, site domain, and render outcome for license verification; video content and project metadata are not included. Browser codec support is checked before rendering.</p>
+      {exporting && (
+        <div className="video-export-progress-wrap">
+          <progress className="video-export-progress" max={100} value={exportProgress} aria-label="MP4 export progress" />
+          <span>{exportProgress}%</span>
+        </div>
+      )}
 
       <div className="video-track-list">
         <div className="video-track-heading">SCENE CLIPS</div>
