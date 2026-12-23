@@ -107,10 +107,51 @@ describe("mesh editing operations", () => {
     expect(smoothMesh(triangle).positions).toEqual(triangle.positions);
   });
 
+  it("keeps all open-boundary vertices fixed while smoothing interior vertices", () => {
+    const openFan = {
+      positions: [
+        0, 0, 1,
+        -1, -1, 0,
+        1, -1, 0,
+        1, 1, 0,
+        -1, 1, 0,
+      ],
+      indices: [
+        0, 1, 2,
+        0, 2, 3,
+        0, 3, 4,
+        0, 4, 1,
+      ],
+    };
+
+    const smoothed = smoothMesh(openFan, 1, 1);
+    expect(smoothed.positions.slice(0, 3)).toEqual([0, 0, 0]);
+    expect(smoothed.positions.slice(3)).toEqual(openFan.positions.slice(3));
+    expect(smoothed.indices).toEqual(openFan.indices);
+  });
+
   it("rejects unsafe smoothing parameters", () => {
     expect(() => smoothMesh(triangle, 0)).toThrow("strength");
     expect(() => smoothMesh(triangle, 1.2)).toThrow("strength");
     expect(() => smoothMesh(triangle, 0.5, 11)).toThrow("iterations");
+  });
+
+  it("merges vertices that fall on opposite sides of a tolerance-cell boundary", () => {
+    const mesh = {
+      positions: [
+        0.000049, 0, 0,
+        0.000051, 0, 0,
+        0, 1, 0,
+        1, 1, 0,
+        2, 0, 0,
+      ],
+      indices: [0, 2, 3, 1, 3, 4],
+    };
+
+    const merged = mergeMeshVertices(mesh, 0.0001);
+    expect(merged.positions).toHaveLength(12);
+    expect(merged.indices).toHaveLength(6);
+    expect(merged.indices[0]).toBe(merged.indices[3]);
   });
 
   it("merges duplicate vertices and drops collapsed faces", () => {
