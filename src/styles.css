@@ -401,6 +401,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .video-timeline-actions button:disabled { opacity: .4; cursor: not-allowed; }
 .video-timeline-meta { display: flex; flex-wrap: wrap; gap: 12px; padding: 8px 1px 4px; color: #778491; font: 8px "DM Mono", monospace; }
 .video-preview-row { display: flex; align-items: center; gap: 12px; padding: 4px 0 7px; }
+.video-preview-controls { display: flex; gap: 5px; }
+.video-preview-controls button { min-height: 25px; padding: 0 8px; border: 1px solid #35404b; border-radius: 3px; background: #222933; color: #d1d8df; font-size: 9px; cursor: pointer; }
+.video-preview-controls button:disabled { opacity: .4; cursor: not-allowed; }
+.remotion-preview-wrap { display: flex; justify-content: center; width: 100%; overflow: hidden; padding: 4px 0 8px; }
+.remotion-preview-wrap > div { max-width: 100%; }
+.remotion-preview-note { margin: 5px 0 0; color: #8793a0; font-size: 9px; line-height: 1.5; }
+.video-export-note { margin: 5px 0 8px; color: #a6a18f; font-size: 9px; line-height: 1.45; }
+
 .video-preview-row label { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; color: #8793a0; font: 8px "DM Mono", monospace; }
 .video-preview-row input { flex: 1; min-width: 0; accent-color: #c18a52; }
 .video-preview-row code { color: #b6c0cb; font: 8px "DM Mono", monospace; }
