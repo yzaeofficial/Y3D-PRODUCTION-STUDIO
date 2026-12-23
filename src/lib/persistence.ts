@@ -1,5 +1,5 @@
 import type { CharacterLibraryAsset, LibraryAsset, ProjectDocument } from "../types/project";
-import { DEFAULT_VIDEO_TIMELINE, parseProject } from "./project";
+import { DEFAULT_SCENE_CAMERA, DEFAULT_SCENE_ENVIRONMENT, DEFAULT_VIDEO_TIMELINE, parseProject } from "./project";
 
 const DATABASE_NAME = "y3d-production-studio";
 const DATABASE_VERSION = 1;
@@ -252,6 +252,8 @@ function validateLibraryAsset(value: unknown): LibraryAsset {
           appearance: asset.appearance,
           bones: [],
         }],
+        environment: structuredClone(DEFAULT_SCENE_ENVIRONMENT),
+        camera: structuredClone(DEFAULT_SCENE_CAMERA),
       }],
       settings: { gridVisible: true },
       video: structuredClone(DEFAULT_VIDEO_TIMELINE),
