@@ -12,6 +12,7 @@ import {
   smoothMesh,
   splitMeshEdge,
   insetMeshFace,
+  getConnectedMeshFaces,
 } from "../lib/mesh";
 import type { PrimitiveKind, SceneObject } from "../types/project";
 
@@ -27,6 +28,7 @@ export default function MeshEditorPanel() {
   const convertObjectToMesh = useEditorStore((state) => state.convertObjectToMesh);
   const updateMeshData = useEditorStore((state) => state.updateMeshData);
   const setEditMode = useEditorStore((state) => state.setEditMode);
+  const setSelectedFaces = useEditorStore((state) => state.setSelectedFaces);
   const clearMeshSelection = useEditorStore((state) => state.clearMeshSelection);
   const object = scene?.objects.find((candidate) => candidate.id === selectedId);
   const meshEdges = object?.kind === "mesh" && object.meshData ? getMeshEdges(object.meshData) : [];
@@ -121,6 +123,18 @@ export default function MeshEditorPanel() {
                     runMeshOperation((mesh) => moveMeshVertices(mesh, vertices, delta));
                   }}
                 >Move vertices</button>
+              </div>
+              <div className="mesh-tool-group">
+                <div className="mesh-tool-title">FACE SELECTION</div>
+                <button
+                  type="button"
+                  disabled={selectedFaceIndices.length === 0}
+                  onClick={() => {
+                    if (!object.meshData) return;
+                    setSelectedFaces(getConnectedMeshFaces(object.meshData, selectedFaceIndices));
+                  }}
+                >Select linked faces</button>
+                <p className="mesh-editor-copy">Selects every triangle joined to the current face selection through shared edges.</p>
               </div>
               <div className="mesh-tool-group">
                 <div className="mesh-tool-title">EDGE TOPOLOGY</div>
