@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 const Viewport = lazy(() => import("./components/Viewport"));
+const VideoTimeline = lazy(() => import("./components/VideoTimeline"));
 import Outliner from "./components/Outliner";
 import Inspector from "./components/Inspector";
 import MeshEditorPanel from "./components/MeshEditorPanel";
@@ -11,7 +12,6 @@ import SceneManager from "./components/SceneManager";
 import EnvironmentPanel from "./components/EnvironmentPanel";
 import TerrainPanel from "./components/TerrainPanel";
 import AnimationTimeline from "./components/AnimationTimeline";
-import VideoTimeline from "./components/VideoTimeline";
 import { listRecentProjects, loadProject, loadProjectById, saveProject } from "./lib/persistence";
 import { createDefaultProject, parseProject, serializeProject } from "./lib/project";
 import { exportSceneToGlb, importGlbFile } from "./lib/gltf";
@@ -77,6 +77,7 @@ export default function App() {
   const setHydrated = useEditorStore((state) => state.setHydrated);
   const [importError, setImportError] = useState("");
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [videoTimelineOpen, setVideoTimelineOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [projectBrowserOpen, setProjectBrowserOpen] = useState(false);
   const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
@@ -426,6 +427,12 @@ export default function App() {
               >Delete</button>
               <button type="button" className="small-action" onClick={() => glbInputRef.current?.click()}>Import GLB</button>
               <button type="button" className="small-action" onClick={() => void exportGlb()}>Export GLB</button>
+              <button
+                type="button"
+                className={`small-action ${videoTimelineOpen ? "active" : ""}`}
+                aria-expanded={videoTimelineOpen}
+                onClick={() => setVideoTimelineOpen((open) => !open)}
+              >{videoTimelineOpen ? "Hide video" : "Video timeline"}</button>
               <input
                 ref={glbInputRef}
                 type="file"
@@ -457,12 +464,16 @@ export default function App() {
           </div>
 
           <AnimationTimeline />
-          <VideoTimeline />
+          {videoTimelineOpen && (
+            <Suspense fallback={<div className="timeline-empty">Loading video production tools…</div>}>
+              <VideoTimeline />
+            </Suspense>
+          )}
 
           <footer className="statusbar">
             <span><i className="status-square" /> {hydrated ? "PROJECT READY" : "RESTORING PROJECT…"}</span>
             <span>LOCAL PROJECT</span>
-            <span>Y3D DOCUMENT V2</span>
+            <span>Y3D DOCUMENT V6</span>
             <span className="status-spacer" />
             <span>WEBGL VIEWPORT</span>
           </footer>
