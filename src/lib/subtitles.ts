@@ -40,7 +40,7 @@ export function parseSrt(source: string, fps = 30): SubtitleCue[] {
     const timing = lines[timingIndex].split("-->");
     if (timing.length !== 2) continue;
     const startMs = timeToMilliseconds(timing[0]);
-    const endMs = timeToMilliseconds(timing[1].split(/\s+/)[0]);
+    const endMs = timeToMilliseconds(timing[1].trim().split(/\s+/)[0]);
     const text = lines.slice(timingIndex + 1).join("\n").trim();
     if (startMs === null || endMs === null || endMs <= startMs || !text) continue;
 
