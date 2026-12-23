@@ -7,8 +7,8 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `964a69c12962bd03ff8aedeee3823a6baf4dc93d`.
-- Latest verified implementation CI: #251 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51405254204. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 105 tests passed; production build passed.
+- Latest implementation head passing CI: `6d442f655ac3ac800b392606d54dfe50e92492a0`.
+- Latest verified implementation CI: #258 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51405981074. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 107 tests passed; production build passed.
 - Documentation-only updates after the tested implementation head passed GitHub Actions #234 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402883111; later progress notes record the Vercel preview audit.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
@@ -36,6 +36,7 @@ Updated: 2026-12-24
 - [x] Tolerance-based vertex merge searches neighboring spatial buckets, including positions across cell boundaries; regression test added.
 - [x] Split one selected edge at its midpoint, splitting all incident triangles while sharing the midpoint vertex and interpolating UVs; topology winding and invalid-edge tests added.
 - [x] Inset one selected triangle into a three-triangle border and inner face; preserve winding and interpolate UVs with a bounded inset factor.
+- [x] Select edge-connected face regions from one or more selected triangle faces; disconnected mesh islands remain separate.
 
 ### Stage 3
 - [x] Procedural modular humanoid character generation.
@@ -69,6 +70,7 @@ Updated: 2026-12-24
 - [x] Re-run CI on mesh topology hardening commit `72864361ed26b643c807d903f9d6c5d6aedd603d`: GitHub Actions #240 passed install, typecheck, 101 tests, and production build.
 - [x] Re-run CI on edge split commit `34e869eb4039acf66ea89d12913be7c4a3b4cfd9`: GitHub Actions #246 passed install, typecheck, 103 tests, and production build.
 - [x] Re-run CI on triangle inset commit `964a69c12962bd03ff8aedeee3823a6baf4dc93d`: GitHub Actions #251 passed install, typecheck, 105 tests, and production build.
+- [x] Re-run CI on connected-face selection commit `6d442f655ac3ac800b392606d54dfe50e92492a0`: GitHub Actions #258 passed install, typecheck, 107 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
@@ -84,7 +86,7 @@ Updated: 2026-12-24
 1. Verify the exporter in a real browser: render a short 3D sequence with an animated object, an audio track, and SRT captions; confirm the downloaded file plays and timing is correct.
 2. Test cancellation, unsupported-codec messaging, memory behavior, and output download in desktop Chrome and Android Chrome.
 3. Verify project schema v6 migration, scene deletion/clip references, GLB animation export, audio/SRT persistence and project size limits.
-4. Continue remaining Stage 1–5 modeling, rigging and environment acceptance tasks that do not require project format v7.
+4. Continue remaining Stage 1–5 modeling, rigging and environment acceptance tasks that do not require project format v7; Stage 2 priorities are loop/ring selection, bevel and texture/UV editing.
 5. Revisit the bundle-size warning and large WebCodecs encoder chunks; retain lazy loading so the editor shell does not load the exporter until the video workspace/export path is used.
 6. Consider a preview deployment only after the full relevant checks pass and deployment capacity is available. Production remains approval-gated.
 
@@ -118,6 +120,15 @@ Updated: 2026-12-24
 - Use `studio-dev` for incomplete changes. Do not merge or production-deploy without explicit approval.
 - No paid services, external AI providers or secrets are introduced without approval.
 
+
+## Latest follow-up (2026-12-24): connected face selection
+
+- Added `getConnectedMeshFaces(mesh, startFaceIndices)` in `src/lib/mesh.ts`. It builds adjacency from shared undirected triangle edges and returns the full connected face region(s) for valid starting faces. Disconnected islands remain independent; multiple valid seeds can be combined; duplicate/invalid seeds are filtered.
+- Added `setSelectedFaces` to the editor store. It validates selected indices against the active editable mesh and clears vertex/edge selections when switching to face selection.
+- `src/components/MeshEditorPanel.tsx` now exposes “Select linked faces”, enabled after at least one face is selected.
+- Added unit tests for a four-triangle connected region, isolated/disconnected islands, multiple seeds, and empty/invalid seed lists.
+- Initial CI #257 caught invalid escaped template-literal syntax in the edge key construction before tests ran. Replaced it with explicit string concatenation. GitHub Actions #258 passed on `6d442f655ac3ac800b392606d54dfe50e92492a0`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 107 tests, and production build. Vite retains its large-chunk warning; main JS is about 792.83 kB (221.51 kB gzip), AAC encoder about 1,132.68 kB (293.35 kB gzip).
+- No project format change. Browser selection visuals and performance on large meshes remain unverified.
 
 ## Latest follow-up (2026-12-24): single-triangle inset
 
