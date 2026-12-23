@@ -143,6 +143,50 @@ describe("editor document history", () => {
     expect(useEditorStore.getState().project.scenes[0].objects).toHaveLength(count - scene.characters[0].objectIds.length);
   });
 
+  it("poses all parts bound to a bone as one undoable edit", () => {
+    useEditorStore.getState().createCharacter("Pose Test");
+    const scene = useEditorStore.getState().project.scenes[0];
+    const character = scene.characters[0];
+    const bone = character.bones.find((entry) => entry.name === "Left Arm")!;
+    const before = scene.objects.filter((object) => bone.objectIds.includes(object.id));
+    const historyBefore = useEditorStore.getState().history.past.length;
+
+    useEditorStore.getState().poseBone(character.id, bone.id, [0, 0, Math.PI / 4]);
+
+    const afterScene = useEditorStore.getState().project.scenes[0];
+    const after = afterScene.objects.filter((object) => bone.objectIds.includes(object.id));
+    expect(after).toHaveLength(before.length);
+    expect(after.some((object, index) =>
+      object.transform.position.some((value, axis) => value !== before[index].transform.position[axis]),
+    )).toBe(true);
+    expect(useEditorStore.getState().history.past).toHaveLength(historyBefore + 1);
+
+    useEditorStore.getState().undo();
+    const restored = useEditorStore.getState().project.scenes[0].objects.filter(
+      (object) => bone.objectIds.includes(object.id),
+    );
+    expect(restored.map((object) => object.transform)).toEqual(before.map((object) => object.transform));
+  });
+
+  it("adds keyframes for every selected rigid bone part in one undoable edit", () => {
+    useEditorStore.getState().createCharacter("Keyframe Test");
+    const scene = useEditorStore.getState().project.scenes[0];
+    const character = scene.characters[0];
+    const bone = character.bones.find((entry) => entry.name === "Left Arm")!;
+    useEditorStore.getState().selectObject(bone.objectIds[0]);
+    bone.objectIds.slice(1).forEach((id) => useEditorStore.getState().selectObject(id, true));
+    useEditorStore.getState().createAnimation("Arm Pose");
+    const historyBefore = useEditorStore.getState().history.past.length;
+
+    useEditorStore.getState().addKeyframe();
+
+    const clip = useEditorStore.getState().project.scenes[0].animations[0];
+    expect(clip.tracks.map((track) => track.targetObjectId).sort()).toEqual([...bone.objectIds].sort());
+    expect(useEditorStore.getState().history.past).toHaveLength(historyBefore + 1);
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.scenes[0].animations[0].tracks).toHaveLength(0);
+  });
+
   it("creates an animation clip and records undoable object keyframes", () => {
     const object = useEditorStore.getState().project.scenes[0].objects[0];
     useEditorStore.getState().selectObject(object.id);
