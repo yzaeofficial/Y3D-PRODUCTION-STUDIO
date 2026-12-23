@@ -120,6 +120,39 @@ export function moveMeshVertices(
   return { positions, indices: [...mesh.indices], ...(mesh.uvs ? { uvs: [...mesh.uvs] } : {}) };
 }
 
+export function moveMeshUVs(
+  mesh: MeshData,
+  vertexIndices: number[],
+  delta: [number, number],
+): MeshData {
+  if (!Number.isFinite(delta[0]) || !Number.isFinite(delta[1])) {
+    throw new Error("UV offsets must be finite numbers.");
+  }
+  if (!mesh.uvs || mesh.uvs.length !== (mesh.positions.length / 3) * 2) {
+    throw new Error("This mesh does not have a complete UV map.");
+  }
+
+  const selected = [...new Set(vertexIndices)].filter(
+    (index) => Number.isInteger(index) && index >= 0 && index < mesh.positions.length / 3,
+  );
+  if (selected.length === 0) {
+    throw new Error("Select at least one valid mesh vertex to move its UV.");
+  }
+
+  const uvs = [...mesh.uvs];
+  for (const vertex of selected) {
+    uvs[vertex * 2] += delta[0];
+    uvs[vertex * 2 + 1] += delta[1];
+  }
+
+  return {
+    positions: [...mesh.positions],
+    indices: [...mesh.indices],
+    ...(mesh.normals ? { normals: [...mesh.normals] } : {}),
+    uvs,
+  };
+}
+
 export function extrudeMeshFaces(
   mesh: MeshData,
   faceIndices: number[],
