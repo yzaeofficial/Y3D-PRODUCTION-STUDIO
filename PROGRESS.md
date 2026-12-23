@@ -7,8 +7,8 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `7f92fdbaf67e2f20389666f71913c2a7b7e051db`.
-- Latest verified implementation CI: #285 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51408511264. `npm install` reported 0 vulnerabilities; typecheck passed; all 14 test files / 121 tests passed; production build passed.
+- Latest implementation head passing CI: `d9126532df5dd7c534d71c9f1f57efa39dc2b437`.
+- Latest verified implementation CI: #293 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51409061978. `npm install` reported 0 vulnerabilities; typecheck passed; all 14 test files / 122 tests passed; production build passed.
 - Documentation-only updates after the tested implementation head passed GitHub Actions #234 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402883111; later progress notes record the Vercel preview audit.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
@@ -48,6 +48,7 @@ Updated: 2026-12-24
 - [x] Character metadata and appearance stored inside scene documents.
 - [x] Procedural faces include brows, eyes, nose, mouth and ears, all assigned to the existing Head bone.
 - [x] Character builder tests cover face-part bone membership, hair variants and stable IDs during appearance rebuilds.
+- [x] Expand hair styles to six options (short, long, spiky, curly, ponytail, bald) and validate all values in v6 project round-trip tests.
 - [x] Undoable create/customize/rename/delete actions and reusable character presets.
 
 ### Stage 4
@@ -82,6 +83,7 @@ Updated: 2026-12-24
 - [x] Re-run CI on planar UV projection commit `69891de183e186d48f098f49bb2cd155b19aaa68`: GitHub Actions #276 passed install, typecheck, 114 tests, and production build.
 - [x] Re-run CI on attribute-aware merge commit `3fc4e09bd0cd879ce6b54db3c17f57758f47ac0d`: GitHub Actions #280 passed install, typecheck, 118 tests, and production build.
 - [x] Re-run CI on procedural face-detail commit `7f92fdbaf67e2f20389666f71913c2a7b7e051db`: GitHub Actions #285 passed install, typecheck, 121 tests, and production build.
+- [x] Re-run CI on expanded hair-style commit `d9126532df5dd7c534d71c9f1f57efa39dc2b437`: GitHub Actions #293 passed install, typecheck, 122 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
@@ -140,6 +142,16 @@ Updated: 2026-12-24
 - Added tests for a two-triangle square: the region has eight total vertices, two top triangles, and four perimeter side walls; the shared diagonal has no side wall. Another test confirms boundary-wall orientation when only the second face is selected, and a third test covers degenerate input.
 - GitHub Actions #264 passed on `9d0154839d6ad756a02b08a23123858c9a60533b`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 110 tests, and production build. The Vite large-chunk warning remains; main JS is about 793.85 kB (221.78 kB gzip), AAC encoder about 1,132.68 kB (293.35 kB gzip).
 - No project format change. Visual inspection of extruded meshes and dense-mesh performance remain unverified.
+
+## Latest follow-up (2026-12-24): expanded character hair styles
+
+- Extended the existing `HairStyle` union and creator options with `curly`, `ponytail` and `bald`; existing `short`, `long` and `spiky` values remain unchanged.
+- Added seven generated curl spheres for curly hair, a ponytail cylinder/tie, and a bald option that omits the hair cap. All generated parts remain regular scene objects and hair parts continue binding to the existing Head bone.
+- Updated the v6 character appearance validator to accept the new enum values without adding a field or changing document version.
+- Added builder tests for each variant, and a project round-trip test for all six hair values through `serializeProject` and `parseProject`.
+- GitHub Actions #293 passed on `d9126532df5dd7c534d71c9f1f57efa39dc2b437`: install (117 packages; 0 vulnerabilities), typecheck, 14 test files / 122 tests, and production build.
+- Vite retains the existing >500 kB bundle warnings. Main JS is about 798.55 kB (222.95 kB gzip); AAC encoder is about 1,132.68 kB (293.35 kB gzip).
+- No schema version change. Character hair silhouettes and proportions still require viewport review; curly and ponytail forms are low-poly procedural approximations, not detailed hair meshes.
 
 ## Latest follow-up (2026-12-24): procedural character face details
 
