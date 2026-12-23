@@ -156,7 +156,7 @@ export default function VideoTimeline() {
     setStatus("Checking MP4 and WebM encoding support...");
 
     try {
-      const blob = await renderVideoSequence({
+      const exportResult = await renderVideoSequence({
         compositionProps: {
           scenes,
           clips: video.clips,
@@ -170,7 +170,12 @@ export default function VideoTimeline() {
         durationInFrames: video.durationFrames,
         clipCount: video.clips.length,
         signal: controller.signal,
-        onFormatSelected: (container) => setExportFormat(container),
+        onFormatSelected: (container) => {
+          setExportFormat(container);
+          if (container === "webm") {
+            setStatus("MP4 encoding is unavailable here; switching to the WebM fallback.");
+          }
+        },
         onProgress: ({ progress, encodedFrames, container }) => {
           const percentage = Math.round(progress * 100);
           setExportFormat(container);
@@ -184,15 +189,15 @@ export default function VideoTimeline() {
         return;
       }
 
-      downloadVideoBlob(blob.blob, createVideoFilename(projectName, blob.container));
+      downloadVideoBlob(exportResult.blob, createVideoFilename(projectName, exportResult.container));
       setExportProgress(100);
-      setExportFormat(blob.container);
-      setStatus(blob.container.toUpperCase() + " export complete (" + (blob.blob.size / 1048576).toFixed(1) + " MB).");
+      setExportFormat(exportResult.container);
+      setStatus(exportResult.container.toUpperCase() + " export complete (" + (exportResult.blob.size / 1048576).toFixed(1) + " MB).");
     } catch (error) {
       if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
-        setStatus("MP4 export cancelled.");
+        setStatus("Video export cancelled.");
       } else {
-        setStatus("Video export failed: "+ (error instanceof Error ? error.message : "Unknown rendering error."));
+        setStatus("Video export failed: " + (error instanceof Error ? error.message : "Unknown rendering error."));
       }
     } finally {
       if (exportControllerRef.current === controller) exportControllerRef.current = null;
