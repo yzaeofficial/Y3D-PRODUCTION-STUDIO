@@ -14,6 +14,7 @@ import {
   insetMeshFace,
   getConnectedMeshFaces,
   moveMeshUVs,
+  projectMeshUVs,
 } from "../lib/mesh";
 import type { PrimitiveKind, SceneObject } from "../types/project";
 
@@ -38,6 +39,7 @@ export default function MeshEditorPanel() {
   const [extrusion, setExtrusion] = useState(0.5);
   const [insetFactor, setInsetFactor] = useState(0.25);
   const [uvOffset, setUvOffset] = useState<[number, number]>([0, 0]);
+  const [uvProjectionAxis, setUvProjectionAxis] = useState<"x" | "y" | "z">("z");
   const [mergeTolerance, setMergeTolerance] = useState(0.0001);
   const [smoothStrength, setSmoothStrength] = useState(0.35);
   const [smoothIterations, setSmoothIterations] = useState(1);
@@ -209,6 +211,24 @@ export default function MeshEditorPanel() {
                     </label>
                   ))}
                 </div>
+                <label className="mesh-distance-field">
+                  <span>Projection axis</span>
+                  <select
+                    aria-label="UV projection axis"
+                    value={uvProjectionAxis}
+                    onChange={(event) => setUvProjectionAxis(event.target.value as "x" | "y" | "z")}
+                  >
+                    <option value="x">X (YZ plane)</option>
+                    <option value="y">Y (XZ plane)</option>
+                    <option value="z">Z (XY plane)</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => runMeshOperation((mesh) =>
+                    projectMeshUVs(mesh, uvProjectionAxis),
+                  )}
+                >Project whole mesh</button>
                 <button
                   type="button"
                   disabled={
@@ -220,7 +240,7 @@ export default function MeshEditorPanel() {
                     moveMeshUVs(mesh, selectedVertexIndices, uvOffset),
                   )}
                 >Move selected UVs</button>
-                <p className="mesh-editor-copy">Offsets UV coordinates for selected vertices. Values outside 0–1 are allowed for texture tiling.</p>
+                <p className="mesh-editor-copy">Planar projection affects the whole mesh; it does not unwrap curved surfaces or create seams. Offsets UV coordinates for selected vertices. Values outside 0–1 are allowed for texture tiling.</p>
               </div>
               <div className="mesh-tool-group">
                 <div className="mesh-tool-title">INSET TRIANGLE</div>
