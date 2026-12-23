@@ -10,6 +10,7 @@ import {
   moveMeshVertices,
   primitiveToMeshData,
   smoothMesh,
+  splitMeshEdge,
 } from "../lib/mesh";
 import type { PrimitiveKind, SceneObject } from "../types/project";
 
@@ -118,6 +119,18 @@ export default function MeshEditorPanel() {
                     runMeshOperation((mesh) => moveMeshVertices(mesh, vertices, delta));
                   }}
                 >Move vertices</button>
+              </div>
+              <div className="mesh-tool-group">
+                <div className="mesh-tool-title">EDGE TOPOLOGY</div>
+                <button
+                  type="button"
+                  disabled={selectedEdgeIndices.length !== 1}
+                  onClick={() => {
+                    const edge = meshEdges[selectedEdgeIndices[0]];
+                    if (edge) runMeshOperation((mesh) => splitMeshEdge(mesh, edge));
+                  }}
+                >Split selected edge at midpoint</button>
+                <p className="mesh-editor-copy">Splits every triangle connected to the edge and shares one midpoint vertex.</p>
               </div>
               <div className="mesh-tool-group">
                 <div className="mesh-tool-title">DELETE SELECTED VERTICES</div>
