@@ -7,8 +7,8 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `d5d72a34281e827283d9ae8b5a780e9b0d6f860c`.
-- Latest verified implementation CI: #231 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402203885.
+- Latest implementation head passing CI: `72864361ed26b643c807d903f9d6c5d6aedd603d`.
+- Latest verified implementation CI: #240 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51404136501. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 101 tests passed; production build passed.
 - Documentation-only updates after the tested implementation head passed GitHub Actions #234 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402883111; later progress notes record the Vercel preview audit.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
@@ -32,6 +32,8 @@ Updated: 2026-12-24
 - [x] Vertex translation, vertex deletion, triangle face extrusion/deletion, subdivision and coincident-vertex merge.
 - [x] Basic material fields: base color, roughness and metalness.
 - [x] Local persistent reusable object and material asset library.
+- [x] Boundary-aware Laplacian smoothing preserves open boundaries and vertices incident to non-manifold edges; smoothing regression test added.
+- [x] Tolerance-based vertex merge searches neighboring spatial buckets, including positions across cell boundaries; regression test added.
 
 ### Stage 3
 - [x] Procedural modular humanoid character generation.
@@ -62,6 +64,7 @@ Updated: 2026-12-24
 ## In progress
 
 - [x] Re-run CI on the MP4/WebM exporter head: GitHub Actions #231 passed install, typecheck, 99 tests, and production build.
+- [x] Re-run CI on mesh topology hardening commit `72864361ed26b643c807d903f9d6c5d6aedd603d`: GitHub Actions #240 passed install, typecheck, 101 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
@@ -85,7 +88,7 @@ Updated: 2026-12-24
 
 - Vercel previously rejected new deployments after the deployment API daily limit was reached. The READY preview is older than current code; no deployment of current code has been verified.
 - The container cannot resolve GitHub, so local clone/npm install/build are unavailable. Use GitHub Actions as the build/test source until a working local environment is available.
-- The successful CI build emits a Vite chunk-size warning: the main JavaScript chunk is about 1.70 MB minified (about 480 kB gzip). This is not a build failure, but needs code-splitting/performance work before release.
+- The successful CI build emits a Vite chunk-size warning: the main JavaScript chunk is about 788.63 kB minified (220.60 kB gzip); the AAC encoder chunk is about 1,132.68 kB minified (293.35 kB gzip). These are build warnings, not failures; lazy loading and encoder chunk size still need performance review.
 - No browser screenshot or manual device test has been performed.
 - IndexedDB fallback and persistence paths have unit coverage for localStorage, but IndexedDB transaction/quota recovery is not yet fully tested.
 - Static GLB import does not preserve texture images, multi-material meshes, rigs, skinning or imported animation clips. GLB transform animation export code exists but requires a successful full round-trip test.
@@ -111,6 +114,16 @@ Updated: 2026-12-24
 - Use `studio-dev` for incomplete changes. Do not merge or production-deploy without explicit approval.
 - No paid services, external AI providers or secrets are introduced without approval.
 
+
+## Latest follow-up (2026-12-24): mesh topology robustness
+
+- Branch: `studio-dev`; mesh implementation commit `987747d3226c9a4e577abf96cb50132fb34301f4`; regression test commit `ec055116e51b9a225e4803eaa3be89d9ffd500bd`; test-fixture boundary correction commit `72864361ed26b643c807d903f9d6c5d6aedd603d`.
+- Fixed `smoothMesh`: it now builds undirected edge-use counts and keeps vertices fixed when incident to a boundary edge or a non-manifold edge. This corrects the previous degree-based approximation, which could move boundary vertices with three or more neighbors. Interior vertices continue using the bounded Laplacian update.
+- Fixed `mergeMeshVertices`: spatial hashing now uses floor-based cells and checks all 27 neighboring cells, selecting the closest candidate within the configured Euclidean tolerance. This avoids missing close vertices when they lie on opposite sides of a cell boundary.
+- Added two regression tests: an open triangle fan confirms the interior center moves while the perimeter stays fixed; a pair of near-coincident vertices across a `0.0001` cell boundary confirms the merge maps both to one vertex.
+- GitHub Actions #239 passed the initial two-file change (13 files / 101 tests), but code review showed its merge fixture landed inside one floor-based cell. The fixture was corrected in a separate commit; GitHub Actions #240 then passed on the final code head `72864361ed26b643c807d903f9d6c5d6aedd603d`: `npm install` (117 packages added; 0 vulnerabilities), `npm run typecheck`, `npm test` (13 files / 101 tests), and `npm run build`. The main JS bundle is about 788.63 kB (220.60 kB gzip), and the AAC encoder chunk is about 1,132.68 kB (293.35 kB gzip); Vite still warns about chunks above 500 kB.
+- No project format change was required. Browser mesh interaction and large-mesh performance remain unverified. The Vercel deployment API quota remains exhausted, so no new preview was created for this commit.
+- Next: continue Stage 2 topology work with a carefully scoped edge/face operation that respects the current triangle-mesh representation; keep export browser testing and final physical-device verification owner-gated.
 
 ## Last session (2026-12-24)
 
