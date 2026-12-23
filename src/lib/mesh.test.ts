@@ -139,8 +139,8 @@ describe("mesh editing operations", () => {
   it("merges vertices that fall on opposite sides of a tolerance-cell boundary", () => {
     const mesh = {
       positions: [
-        0.000049, 0, 0,
-        0.000051, 0, 0,
+        0.000099, 0, 0,
+        0.000101, 0, 0,
         0, 1, 0,
         1, 1, 0,
         2, 0, 0,
