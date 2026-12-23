@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { AnimationInterpolation } from "../types/project";
 import { useEditorStore } from "../store/editor-store";
 
 export default function AnimationTimeline() {
@@ -16,12 +17,15 @@ export default function AnimationTimeline() {
   const addKeyframe = useEditorStore((state) => state.addKeyframe);
   const removeKeyframeAtCurrentFrame = useEditorStore((state) => state.removeKeyframeAtCurrentFrame);
   const deleteAnimation = useEditorStore((state) => state.deleteAnimation);
+  const updateKeyframeInterpolation = useEditorStore((state) => state.updateKeyframeInterpolation);
+  const [loop, setLoop] = useState(false);
 
   const clip = scene?.animations.find((animation) => animation.id === activeAnimationId)
     ?? scene?.animations[0];
   const selectedObject = scene?.objects.find((object) => object.id === selectedId);
   const selectedTrack = clip?.tracks.find((track) => track.targetObjectId === selectedId);
-  const hasCurrentKey = selectedTrack?.keyframes.some((key) => key.frame === currentFrame) ?? false;
+  const currentKeyframe = selectedTrack?.keyframes.find((key) => key.frame === currentFrame);
+  const hasCurrentKey = currentKeyframe !== undefined;
 
   useEffect(() => {
     if (clip && clip.id !== activeAnimationId) setActiveAnimation(clip.id);
@@ -46,7 +50,11 @@ export default function AnimationTimeline() {
         const state = useEditorStore.getState();
         const next = state.currentFrame + frameSteps;
         if (next >= clip.durationFrames) {
-          state.setCurrentFrame(0);
+          if (loop) state.setCurrentFrame(0);
+          else {
+            state.setCurrentFrame(clip.durationFrames - 1);
+            state.setPlaying(false);
+          }
         } else {
           state.setCurrentFrame(next);
         }
@@ -56,7 +64,7 @@ export default function AnimationTimeline() {
 
     request = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(request);
-  }, [isPlaying, clip?.id, clip?.fps, clip?.durationFrames]);
+  }, [isPlaying, loop, clip?.id, clip?.fps, clip?.durationFrames]);
 
   const trackRows = useMemo(() => {
     if (!clip || !scene) return [];
@@ -99,10 +107,16 @@ export default function AnimationTimeline() {
             <button
               type="button"
               className="timeline-play-button"
-              onClick={() => setPlaying(!isPlaying)}
+              onClick={() => {
+                if (!isPlaying && currentFrame >= clip.durationFrames - 1) setCurrentFrame(0);
+                setPlaying(!isPlaying);
+              }}
               aria-label={isPlaying ? "Pause animation" : "Play animation"}
             >{isPlaying ? "Ⅱ" : "▶"}</button>
-            <button type="button" onClick={() => { setPlaying(false); setCurrentFrame(0); }}>⏮</button>
+            <button type="button" onClick={() => { setPlaying(false); setCurrentFrame(0); }} aria-label="Stop and return to first frame">⏮</button>
+            <button type="button" disabled={currentFrame <= 0} onClick={() => { setPlaying(false); setCurrentFrame(Math.max(0, currentFrame - 1)); }} aria-label="Previous frame">◀ Frame</button>
+            <button type="button" disabled={currentFrame >= clip.durationFrames - 1} onClick={() => { setPlaying(false); setCurrentFrame(Math.min(clip.durationFrames - 1, currentFrame + 1)); }} aria-label="Next frame">Frame ▶</button>
+            <button type="button" className={loop ? "active" : ""} aria-pressed={loop} onClick={() => setLoop(!loop)}>Loop {loop ? "On" : "Off"}</button>
             <span className="timeline-frame-count">
               <strong>{String(currentFrame).padStart(3, "0")}</strong>
               <span> / {String(clip.durationFrames - 1).padStart(3, "0")}</span>
@@ -122,6 +136,27 @@ export default function AnimationTimeline() {
               disabled={!selectedObject || !hasCurrentKey}
               onClick={removeKeyframeAtCurrentFrame}
             >Remove key</button>
+            <label className="timeline-interpolation">
+              <span>INTERPOLATION</span>
+              <select
+                aria-label="Selected keyframe interpolation"
+                value={currentKeyframe?.interpolation ?? "linear"}
+                disabled={!currentKeyframe || !clip || !selectedId}
+                onChange={(event) => {
+                  if (selectedId && currentKeyframe) {
+                    updateKeyframeInterpolation(
+                      clip.id,
+                      selectedId,
+                      currentFrame,
+                      event.target.value as AnimationInterpolation,
+                    );
+                  }
+                }}
+              >
+                <option value="linear">Linear</option>
+                <option value="ease">Ease</option>
+              </select>
+            </label>
           </div>
           <div className="timeline-frame-scrubber">
             <input
