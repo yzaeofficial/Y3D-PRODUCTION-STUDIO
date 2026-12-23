@@ -4,14 +4,12 @@ import { poseRigidBoneParts } from "./rig";
 
 describe("rigid bone posing", () => {
   it("rotates every bound part around the group's current center", () => {
-    const objects = createDefaultProject().scenes[0].objects.map((object, index) => ({
-      ...object,
-      id: `part-${index}`,
-      transform: {
-        ...object.transform,
-        position: index === 0 ? [1, 0, 0] as [number, number, number] : [0, 0, 0] as [number, number, number],
-      },
-    }));
+    const base = createDefaultProject().scenes[0].objects[0];
+    const objects = [
+      { ...base, id: "part-0", transform: { ...base.transform, position: [1, 0, 0] as [number, number, number] } },
+      { ...base, id: "part-1", transform: { ...base.transform, position: [0, 0, 0] as [number, number, number] } },
+      { ...base, id: "unbound", transform: { ...base.transform, position: [3, 2, 1] as [number, number, number] } },
+    ];
     const result = poseRigidBoneParts(
       objects,
       { objectIds: ["part-0", "part-1"] },
@@ -27,7 +25,11 @@ describe("rigid bone posing", () => {
   });
 
   it("does not mutate source objects or change unbound parts", () => {
-    const objects = createDefaultProject().scenes[0].objects;
+    const base = createDefaultProject().scenes[0].objects[0];
+    const objects = [
+      { ...base, id: "bound" },
+      { ...base, id: "unbound", transform: { ...base.transform, position: [4, 0, 0] as [number, number, number] } },
+    ];
     const original = structuredClone(objects);
     const result = poseRigidBoneParts(objects, { objectIds: [objects[0].id] }, [0.2, 0, 0]);
 
