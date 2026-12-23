@@ -54,6 +54,53 @@ describe("mesh editing operations", () => {
     expect(() => extrudeMeshFaces(triangle, [0], 0)).toThrow("non-zero");
   });
 
+  it("extrudes adjacent selected triangles as one region without an internal wall", () => {
+    const square = {
+      positions: [
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+        1, 1, 0,
+      ],
+      indices: [0, 1, 2, 1, 3, 2],
+      uvs: [0, 0, 1, 0, 0, 1, 1, 1],
+    };
+
+    const extruded = extrudeMeshFaces(square, [0, 1], 1);
+    expect(extruded.positions).toHaveLength(24);
+    expect(extruded.indices).toHaveLength(36);
+    expect(extruded.uvs).toHaveLength(16);
+    expect(extruded.indices.slice(0, 6)).toEqual(square.indices);
+    expect(extruded.indices.slice(6, 12)).toEqual([4, 5, 6, 5, 7, 6]);
+    expect(extruded.positions.filter((_, index) => index % 3 === 2).slice(4)).toEqual([
+      1, 1, 1, 1,
+    ]);
+  });
+
+  it("orients an extrusion boundary wall from the selected face when its neighbor is unselected", () => {
+    const square = {
+      positions: [
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+        1, 1, 0,
+      ],
+      indices: [0, 1, 2, 1, 3, 2],
+    };
+
+    const extruded = extrudeMeshFaces(square, [1], 1);
+    expect(extruded.positions).toHaveLength(21);
+    expect(extruded.indices.slice(9, 15)).toEqual([2, 1, 4, 2, 4, 6]);
+  });
+
+  it("rejects degenerate selected faces during extrusion", () => {
+    const degenerate = {
+      positions: [0, 0, 0, 1, 0, 0, 2, 0, 0],
+      indices: [0, 1, 2],
+    };
+    expect(() => extrudeMeshFaces(degenerate, [0], 1)).toThrow("degenerate triangles");
+  });
+
   it("deletes selected faces and compacts unreferenced vertices", () => {
     const mesh = {
       positions: [...triangle.positions, 1, 1, 0],
