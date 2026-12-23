@@ -420,11 +420,22 @@ export const useEditorStore = create<EditorState>((set) => ({
         (candidate) => candidate.id === state.project.activeSceneId,
       );
       const clip = scene?.animations.find((candidate) => candidate.id === state.activeAnimationId);
-      const object = scene?.objects.find((candidate) => candidate.id === state.selectedId);
-      if (!scene || !clip || !object) return state;
-      const track = clip.tracks.find((candidate) => candidate.targetObjectId === object.id);
-      if (!track?.keyframes.some((keyframe) => keyframe.frame === state.currentFrame)) return state;
-      const updatedClip = removeClipKeyframe(clip, object.id, state.currentFrame);
+      if (!scene || !clip) return state;
+      const targetIds = state.selectedIds.length > 0
+        ? state.selectedIds
+        : state.selectedId ? [state.selectedId] : [];
+      const idsWithKey = targetIds.filter((id) =>
+        clip.tracks.some((track) =>
+          track.targetObjectId === id &&
+          track.keyframes.some((keyframe) => keyframe.frame === state.currentFrame),
+        ),
+      );
+      if (idsWithKey.length === 0) return state;
+
+      const updatedClip = idsWithKey.reduce(
+        (current, id) => removeClipKeyframe(current, id, state.currentFrame),
+        clip,
+      );
       return {
         ...withDocumentEdit(state, (project) => ({
           ...project,
