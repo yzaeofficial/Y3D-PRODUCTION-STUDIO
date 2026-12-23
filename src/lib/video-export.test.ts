@@ -24,10 +24,10 @@ describe("video export validation", () => {
     ).toContain("Add at least one scene clip");
   });
 
-  it("rejects odd dimensions for H.264 MP4", () => {
+  it("leaves codec-specific dimension handling to browser capability checks", () => {
     expect(
       getVideoExportValidationError({ ...validSettings, width: 1279 }),
-    ).toContain("even video dimensions");
+    ).toBeNull();
   });
 
   it("rejects invalid frame rates and empty sequences", () => {
