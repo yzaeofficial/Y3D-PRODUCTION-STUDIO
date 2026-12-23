@@ -259,7 +259,7 @@ export default function VideoTimeline() {
             compositionHeight={video.height}
             initialFrame={Math.min(previewFrame, durationFrames - 1)}
             controls
-            onFrameUpdate={(event) => setPreviewFrame(event.detail.frame)}
+            onFrameUpdate={(event: { detail: { frame: number } }) => setPreviewFrame(event.detail.frame)}
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
             onEnded={() => setIsPlaying(false)}
