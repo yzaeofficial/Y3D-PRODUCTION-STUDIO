@@ -271,6 +271,51 @@ export function getMeshEdges(mesh: MeshData): MeshEdge[] {
   return [...edges.values()];
 }
 
+export function getConnectedMeshFaces(
+  mesh: MeshData,
+  startFaceIndices: number[],
+): number[] {
+  const faceCount = mesh.indices.length / 3;
+  const adjacency = Array.from({ length: faceCount }, () => new Set<number>());
+  const facesByEdge = new Map<string, number[]>();
+
+  for (let face = 0; face < faceCount; face += 1) {
+    const offset = face * 3;
+    const a = mesh.indices[offset];
+    const b = mesh.indices[offset + 1];
+    const c = mesh.indices[offset + 2];
+
+    for (const [left, right] of [[a, b], [b, c], [c, a]] as MeshEdge[]) {
+      const low = Math.min(left, right);
+      const high = Math.max(left, right);
+      const key = \`\${low}:\${high}\`;
+      const linkedFaces = facesByEdge.get(key) ?? [];
+      for (const neighbor of linkedFaces) {
+        adjacency[face].add(neighbor);
+        adjacency[neighbor].add(face);
+      }
+      linkedFaces.push(face);
+      facesByEdge.set(key, linkedFaces);
+    }
+  }
+
+  const queue = [...new Set(startFaceIndices)].filter(
+    (face) => Number.isInteger(face) && face >= 0 && face < faceCount,
+  );
+  const visited = new Set(queue);
+
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const face = queue[cursor];
+    for (const neighbor of adjacency[face]) {
+      if (visited.has(neighbor)) continue;
+      visited.add(neighbor);
+      queue.push(neighbor);
+    }
+  }
+
+  return [...visited].sort((left, right) => left - right);
+}
+
 export function splitMeshEdge(mesh: MeshData, edge: MeshEdge): MeshData {
   const [left, right] = edge;
   const vertexCount = mesh.positions.length / 3;
