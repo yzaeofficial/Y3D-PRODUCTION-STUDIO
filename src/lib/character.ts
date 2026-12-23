@@ -182,14 +182,17 @@ function buildPartSpecs(appearance: CharacterAppearance): PartSpec[] {
       scale: [0.065 * head, 0.1 * head, 0.075 * head],
       color: appearance.skinColor,
     },
-    {
+  ];
+
+  if (appearance.hairStyle !== "bald") {
+    specs.push({
       key: "hair-cap",
       kind: "sphere",
       position: [0, height * 2.43, -0.005],
       scale: [0.36 * head, 0.16 * head, 0.34 * head],
       color: appearance.hairColor,
-    },
-  ];
+    });
+  }
 
   if (appearance.hairStyle === "long") {
     for (const side of [-1, 1]) {
@@ -212,6 +215,43 @@ function buildPartSpecs(appearance: CharacterAppearance): PartSpec[] {
         color: appearance.hairColor,
       });
     }
+  } else if (appearance.hairStyle === "curly") {
+    const curlPositions: [number, number, number][] = [
+      [-0.23, 2.45, 0.02],
+      [-0.08, 2.48, 0.08],
+      [0.08, 2.48, 0.08],
+      [0.23, 2.45, 0.02],
+      [-0.19, 2.43, -0.13],
+      [0, 2.49, -0.15],
+      [0.19, 2.43, -0.13],
+    ];
+    curlPositions.forEach(([x, y, z], index) => {
+      specs.push({
+        key: `hair-curl-${index + 1}`,
+        kind: "sphere",
+        position: [x * head, height * y, z * head],
+        scale: [0.13 * head, 0.13 * head, 0.13 * head],
+        color: appearance.hairColor,
+      });
+    });
+  } else if (appearance.hairStyle === "ponytail") {
+    specs.push(
+      {
+        key: "hair-ponytail",
+        kind: "cylinder",
+        position: [0, height * 2.12, -0.30 * head],
+        rotation: [0.12, 0, 0],
+        scale: [0.12 * head, 0.36 * head, 0.12 * head],
+        color: appearance.hairColor,
+      },
+      {
+        key: "hair-tie",
+        kind: "sphere",
+        position: [0, height * 2.27, -0.31 * head],
+        scale: [0.14 * head, 0.07 * head, 0.14 * head],
+        color: appearance.hairColor,
+      },
+    );
   }
 
   return specs;
