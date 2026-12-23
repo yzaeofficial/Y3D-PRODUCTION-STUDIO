@@ -374,6 +374,104 @@ describe("mesh editing operations", () => {
     expect(merged.indices[0]).toBe(merged.indices[3]);
   });
 
+  it("keeps coincident vertices separate when their UV coordinates form a seam", () => {
+    const mesh = {
+      positions: [
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+        0, 0, 0,
+        2, 0, 0,
+        2, 1, 0,
+      ],
+      indices: [0, 1, 2, 3, 4, 5],
+      uvs: [0, 0, 1, 0, 0, 1, 1, 1, 2, 0, 2, 1],
+    };
+
+    const merged = mergeMeshVertices(mesh);
+    expect(merged.positions).toHaveLength(18);
+    expect(merged.indices).toEqual(mesh.indices);
+    expect(merged.uvs).toEqual(mesh.uvs);
+  });
+
+  it("merges coincident vertices when their UVs and normals match", () => {
+    const mesh = {
+      positions: [
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+        0, 0, 0,
+        2, 0, 0,
+        2, 1, 0,
+      ],
+      indices: [0, 1, 2, 3, 4, 5],
+      uvs: [0, 0, 1, 0, 0, 1, 0, 0, 2, 0, 2, 1],
+      normals: [
+        0, 0, 1,
+        0, 0, 1,
+        0, 0, 1,
+        0, 0, 1,
+        0, 0, 1,
+        0, 0, 1,
+      ],
+    };
+
+    const merged = mergeMeshVertices(mesh);
+    expect(merged.positions).toHaveLength(15);
+    expect(merged.indices).toEqual([0, 1, 2, 0, 3, 4]);
+    expect(merged.uvs).toHaveLength(10);
+    expect(merged.normals).toHaveLength(15);
+  });
+
+  it("preserves coincident vertices with different hard-edge normals", () => {
+    const mesh = {
+      positions: [
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+        0, 0, 0,
+        2, 0, 0,
+        2, 1, 0,
+      ],
+      indices: [0, 1, 2, 3, 4, 5],
+      uvs: [0, 0, 1, 0, 0, 1, 0, 0, 2, 0, 2, 1],
+      normals: [
+        0, 0, 1,
+        0, 0, 1,
+        0, 0, 1,
+        0, 0, -1,
+        0, 0, 1,
+        0, 0, 1,
+      ],
+    };
+
+    const merged = mergeMeshVertices(mesh);
+    expect(merged.positions).toHaveLength(18);
+    expect(merged.normals?.slice(9, 12)).toEqual([0, 0, -1]);
+  });
+
+  it("retains normals when face deletion compacts the remaining vertices", () => {
+    const mesh = {
+      positions: [
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+        1, 1, 0,
+      ],
+      indices: [0, 1, 2, 1, 3, 2],
+      normals: [
+        0, 0, 1,
+        0, 0, 1,
+        0, 0, 1,
+        0, 0, 1,
+      ],
+    };
+
+    const remaining = deleteMeshFaces(mesh, [0]);
+    expect(remaining.positions).toHaveLength(9);
+    expect(remaining.normals).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+  });
+
   it("merges duplicate vertices and drops collapsed faces", () => {
     const mesh = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0],
