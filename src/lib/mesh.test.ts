@@ -14,6 +14,7 @@ import {
   splitMeshEdge,
   insetMeshFace,
   getConnectedMeshFaces,
+  moveMeshUVs,
 } from "./mesh";
 
 const triangle = {
@@ -45,6 +46,25 @@ describe("mesh editing operations", () => {
     const moved = moveMeshVertices(triangle, [1], [0, 0, 2]);
     expect(moved.positions).toEqual([0, 0, 0, 1, 0, 2, 0, 1, 0]);
     expect(moved.normals).toBeUndefined();
+  });
+
+  it("moves UVs only for selected vertices and preserves geometry and normals", () => {
+    const mesh = {
+      ...triangle,
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+    };
+    const moved = moveMeshUVs(mesh, [1], [0.25, -0.5]);
+
+    expect(moved.uvs).toEqual([0, 0, 1.25, -0.5, 0, 1]);
+    expect(moved.positions).toEqual(mesh.positions);
+    expect(moved.indices).toEqual(mesh.indices);
+    expect(moved.normals).toEqual(mesh.normals);
+  });
+
+  it("rejects missing UV maps, invalid offsets, and empty vertex selections", () => {
+    expect(() => moveMeshUVs({ positions: triangle.positions, indices: triangle.indices }, [0], [1, 0])).toThrow("complete UV map");
+    expect(() => moveMeshUVs(triangle, [0], [Number.NaN, 0])).toThrow("finite numbers");
+    expect(() => moveMeshUVs(triangle, [], [1, 0])).toThrow("valid mesh vertex");
   });
 
   it("extrudes a selected triangle into a prism section", () => {
