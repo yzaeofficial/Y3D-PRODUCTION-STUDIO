@@ -1,9 +1,8 @@
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { Player } from "@remotion/player";
 import type { PlayerRef } from "@remotion/player";
 import VideoComposition from "./VideoComposition";
-import { exportStillCompositionToMp4 } from "../lib/video-export";
 import { useEditorStore } from "../store/editor-store";
 import { parseSrt, serializeSrt } from "../lib/subtitles";
 import type { SubtitleCue } from "../types/project";
@@ -44,15 +43,6 @@ async function readAudioDuration(file: File): Promise<number> {
   } finally {
     URL.revokeObjectURL(url);
   }
-}
-
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function downloadText(text: string, filename: string, mimeType: string): void {
@@ -122,10 +112,8 @@ export default function VideoTimeline() {
   const subtitleInput = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState("");
   const [previewFrame, setPreviewFrame] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [stillImage, setStillImage] = useState("");
-  const [rendering, setRendering] = useState(false);
-  const [renderProgress, setRenderProgress] = useState(0);
 
   const sceneById = useMemo(() => new Map(scenes.map((scene) => [scene.id, scene])), [scenes]);
   const activeSubtitle = video.subtitles.find(
@@ -144,7 +132,7 @@ export default function VideoTimeline() {
       const startFrame = video.durationFrames;
       addAudioTrack({
         id: createId(),
-        name: file.name.replace(/\.[^.]+$/, "") || "Audio",
+        name: file.name.replace(/\\.[^.]+$/, "") || "Audio",
         sourceName: file.name,
         mimeType: file.type,
         dataUrl,
@@ -175,52 +163,6 @@ export default function VideoTimeline() {
     }
   };
 
-  const captureViewport = () => {
-    const canvas = document.querySelector<HTMLCanvasElement>(".viewport-canvas canvas");
-    if (!canvas) {
-      setStatus("The 3D viewport is not available for capture.");
-      return;
-    }
-    try {
-      setStillImage(canvas.toDataURL("image/png"));
-      setStatus("Captured the current viewport. The Remotion preview uses this still frame.");
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Could not capture the viewport.");
-    }
-  };
-
-  const exportMp4 = async () => {
-    if (!stillImage) {
-      setStatus("Capture the viewport before exporting an MP4.");
-      return;
-    }
-    if (video.durationFrames <= 0) {
-      setStatus("Add a scene clip, audio track or subtitle cue to set the video duration.");
-      return;
-    }
-    setRendering(true);
-    setRenderProgress(0);
-    setStatus("Loading FFmpeg WebAssembly. The first export also downloads the encoder core.");
-    try {
-      const blob = await exportStillCompositionToMp4({
-        imageDataUrl: stillImage,
-        audioTracks: video.audioTracks,
-        subtitles: video.subtitles,
-        fps: video.fps,
-        width: Math.min(1920, video.width),
-        height: Math.min(1080, video.height),
-        durationFrames: video.durationFrames,
-        onProgress: setRenderProgress,
-      });
-      downloadBlob(blob, "y3d-production.mp4");
-      setStatus("MP4 export completed. This version holds the captured viewport still while audio and subtitles play.");
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : "MP4 export failed.");
-    } finally {
-      setRendering(false);
-    }
-  };
-
   const exportSubtitles = () => {
     if (video.subtitles.length === 0) {
       setStatus("There are no subtitle cues to export.");
@@ -234,9 +176,18 @@ export default function VideoTimeline() {
   const durationSeconds = video.durationFrames / video.fps;
 
   useEffect(() => {
-    if (!stillImage) return;
-    playerRef.current?.seekTo(Math.min(previewFrame, Math.max(0, video.durationFrames - 1)));
-  }, [stillImage, previewFrame, video.durationFrames]);
+    const lastFrame = Math.max(0, video.durationFrames - 1);
+    if (previewFrame > lastFrame) {
+      setPreviewFrame(lastFrame);
+      playerRef.current?.seekTo(lastFrame);
+    }
+  }, [previewFrame, video.durationFrames]);
+
+  const seekToFrame = (frame: number) => {
+    const nextFrame = Math.max(0, Math.min(durationFrames - 1, Math.round(frame)));
+    setPreviewFrame(nextFrame);
+    playerRef.current?.seekTo(nextFrame);
+  };
 
   return (
     <section className="video-timeline-panel">
@@ -250,10 +201,6 @@ export default function VideoTimeline() {
           <button type="button" onClick={() => audioInput.current?.click()} disabled={adding}>{adding ? "Importing…" : "Import audio"}</button>
           <button type="button" onClick={() => subtitleInput.current?.click()}>Import SRT</button>
           <button type="button" onClick={exportSubtitles}>Export SRT</button>
-          <button type="button" onClick={captureViewport}>Capture viewport</button>
-          <button type="button" disabled={!stillImage || rendering || video.durationFrames <= 0} onClick={() => void exportMp4()}>
-            {rendering ? `Encoding ${Math.round(renderProgress * 100)}%` : "Export MP4"}
-          </button>
         </div>
       </div>
       <input ref={audioInput} type="file" accept="audio/*" hidden onChange={(event) => void importAudio(event)} />
@@ -269,38 +216,64 @@ export default function VideoTimeline() {
       </div>
 
       <div className="video-preview-row">
+        <div className="video-preview-controls">
+          <button
+            type="button"
+            disabled={video.durationFrames <= 0}
+            onClick={() => {
+              if (isPlaying) playerRef.current?.pause();
+              else playerRef.current?.play();
+            }}
+            aria-label={isPlaying ? "Pause video sequence" : "Play video sequence"}
+          >{isPlaying ? "Ⅱ Pause" : "▶ Play"}</button>
+          <button type="button" disabled={video.durationFrames <= 0} onClick={() => seekToFrame(0)}>⏮ Start</button>
+        </div>
         <label>
-          <span>PREVIEW FRAME</span>
-          <input type="range" min="0" max={durationFrames - 1} value={Math.min(previewFrame, durationFrames - 1)}
-            onChange={(event) => setPreviewFrame(Number(event.target.value))} />
+          <span>SEQUENCE FRAME</span>
+          <input
+            type="range"
+            min="0"
+            max={durationFrames - 1}
+            value={Math.min(previewFrame, durationFrames - 1)}
+            disabled={video.durationFrames <= 0}
+            onChange={(event) => seekToFrame(Number(event.target.value))}
+          />
         </label>
         <code>{previewFrame} / {Math.max(0, video.durationFrames - 1)}</code>
       </div>
-      {stillImage ? (
+
+      {video.durationFrames > 0 ? (
         <div className="remotion-preview-wrap">
           <Player
             ref={playerRef}
             component={VideoComposition}
             inputProps={{
-              stillImage,
+              scenes,
+              clips: video.clips,
               subtitles: video.subtitles,
               audioTracks: video.audioTracks,
             }}
-            durationInFrames={Math.max(1, video.durationFrames)}
+            durationInFrames={durationFrames}
             fps={video.fps}
             compositionWidth={video.width}
             compositionHeight={video.height}
+            initialFrame={Math.min(previewFrame, durationFrames - 1)}
             controls
+            onFrameUpdate={(event) => setPreviewFrame(event.detail.frame)}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => setIsPlaying(false)}
             style={{ width: "100%", maxWidth: 560 }}
           />
-          <p className="remotion-preview-note">Remotion composition preview. The image is a captured still; scene animation is not rendered yet.</p>
+          <p className="remotion-preview-note">Sequence preview renders the selected 3D scene and its transform keyframes. Audio and subtitle cues follow the same frame clock.</p>
         </div>
       ) : (
-        <div className="remotion-preview-empty">Capture the viewport to preview a composition with timed subtitles and audio.</div>
+        <div className="remotion-preview-empty">Add a scene clip, audio track, or subtitle cue to establish the sequence duration.</div>
       )}
       <div className="video-subtitle-preview" aria-live="polite">
         {activeSubtitle?.text ?? "Subtitle preview appears here when the playhead enters a cue."}
       </div>
+      <p className="video-export-note">MP4 export is not available yet. The LGPL-only FFmpeg build must be selected and audited before encoding is added.</p>
 
       <div className="video-track-list">
         <div className="video-track-heading">SCENE CLIPS</div>
@@ -342,7 +315,6 @@ export default function VideoTimeline() {
         ))}
         {video.subtitles.length === 0 && <p className="video-empty">Import an SRT file to add synchronized subtitle cues.</p>}
       </div>
-      {rendering && <div className="video-export-progress"><span style={{ width: `${Math.round(renderProgress * 100)}%` }} /></div>}
       {status && <p className="video-status" role="status">{status}</p>}
     </section>
   );
