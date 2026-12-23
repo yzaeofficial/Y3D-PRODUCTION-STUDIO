@@ -139,7 +139,7 @@ function isCharacterDocument(value: unknown): value is CharacterDocument {
   const colorFields = [appearance.skinColor, appearance.hairColor, appearance.clothingColor];
   return (
     colorFields.every((color) => typeof color === "string" && /^#[\da-fA-F]{6}$/.test(color)) &&
-    (appearance.hairStyle === "short" || appearance.hairStyle === "long" || appearance.hairStyle === "spiky") &&
+    (appearance.hairStyle === "short" || appearance.hairStyle === "long" || appearance.hairStyle === "spiky" || appearance.hairStyle === "curly" || appearance.hairStyle === "ponytail" || appearance.hairStyle === "bald") &&
     ["height", "bodyWidth", "headSize", "armLength", "legLength"].every(
       (key) => typeof appearance[key] === "number" && Number.isFinite(appearance[key]) &&
         appearance[key] >= 0.4 && appearance[key] <= 1.8,
