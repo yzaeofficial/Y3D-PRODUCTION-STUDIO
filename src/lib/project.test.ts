@@ -91,6 +91,36 @@ describe("Y3D project documents", () => {
     expect(parsed.scenes[0].characters[0].appearance.hairStyle).toBe("long");
   });
 
+  it("round-trips all v6 character hair style values", () => {
+    const styles = ["short", "long", "spiky", "curly", "ponytail", "bald"] as const;
+
+    for (const hairStyle of styles) {
+      const project = createDefaultProject();
+      const objectId = project.scenes[0].objects[0].id;
+      project.scenes[0].characters.push({
+        id: "character-" + hairStyle,
+        name: "Hair " + hairStyle,
+        objectIds: [objectId],
+        bones: [],
+        appearance: {
+          skinColor: "#c88f68",
+          hairColor: "#35271f",
+          hairStyle,
+          clothingColor: "#416b83",
+          height: 1,
+          bodyWidth: 1,
+          headSize: 1,
+          armLength: 1,
+          legLength: 1,
+        },
+      });
+
+      const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
+      expect(parsed.version).toBe(6);
+      expect(parsed.scenes[0].characters[0].appearance.hairStyle).toBe(hairStyle);
+    }
+  });
+
   it("migrates version 3 character records by adding an empty rigid rig", () => {
     const project = createDefaultProject();
     const object = project.scenes[0].objects[0];
