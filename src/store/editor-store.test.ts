@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createDefaultProject } from "../lib/project";
+import { createAnimationClip, upsertKeyframe } from "../lib/animation";
 import { primitiveToMeshData } from "../lib/mesh";
 import { DEFAULT_CHARACTER_APPEARANCE } from "../lib/character";
 import { useEditorStore } from "./editor-store";
@@ -7,6 +8,27 @@ import { useEditorStore } from "./editor-store";
 describe("editor document history", () => {
   beforeEach(() => {
     useEditorStore.getState().replaceProject(createDefaultProject());
+  });
+
+  it("imports GLB objects and animation clips in one undoable edit", () => {
+    const base = createDefaultProject().scenes[0].objects[0];
+    const importedObject = { ...base, id: "imported-animation-object", name: "Animated Mesh" };
+    let clip = createAnimationClip("Imported Motion", 25, 24);
+    clip = upsertKeyframe(clip, importedObject.id, 0, importedObject.transform);
+    clip = upsertKeyframe(clip, importedObject.id, 24, {
+      ...importedObject.transform,
+      position: [2, 0, 0],
+    });
+
+    useEditorStore.getState().addImportedObjects([importedObject], [clip]);
+    const scene = useEditorStore.getState().project.scenes[0];
+    expect(scene.objects.some((object) => object.id === importedObject.id)).toBe(true);
+    expect(scene.animations[0].id).toBe(clip.id);
+    expect(useEditorStore.getState().activeAnimationId).toBe(clip.id);
+
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.scenes[0].objects.some((object) => object.id === importedObject.id)).toBe(false);
+    expect(useEditorStore.getState().project.scenes[0].animations).toHaveLength(0);
   });
 
   it("adds, undoes, and redoes a primitive", () => {
