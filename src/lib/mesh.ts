@@ -192,20 +192,36 @@ export function mergeMeshVertices(mesh: MeshData, tolerance = 0.0001): MeshData 
   const nextUvs: number[] = [];
   const nextIndices: number[] = [];
 
+  const toleranceSquared = tolerance * tolerance;
+
   for (let index = 0; index < mesh.positions.length / 3; index += 1) {
     const point: [number, number, number] = [
       mesh.positions[index * 3],
       mesh.positions[index * 3 + 1],
       mesh.positions[index * 3 + 2],
     ];
-    const key = point.map((part) => Math.round(part / tolerance)).join(":");
-    const candidates = buckets.get(key) ?? [];
-    const match = candidates.find((candidate) => {
-      const dx = nextPositions[candidate * 3] - point[0];
-      const dy = nextPositions[candidate * 3 + 1] - point[1];
-      const dz = nextPositions[candidate * 3 + 2] - point[2];
-      return Math.hypot(dx, dy, dz) <= tolerance;
-    });
+    const cell = point.map((part) => Math.floor(part / tolerance));
+    let match: number | undefined;
+    let bestDistanceSquared = toleranceSquared;
+
+    // A point within the merge radius can fall in any of the 27 adjacent cells.
+    for (let x = -1; x <= 1; x += 1) {
+      for (let y = -1; y <= 1; y += 1) {
+        for (let z = -1; z <= 1; z += 1) {
+          const key = `${cell[0] + x}:${cell[1] + y}:${cell[2] + z}`;
+          for (const candidate of buckets.get(key) ?? []) {
+            const dx = nextPositions[candidate * 3] - point[0];
+            const dy = nextPositions[candidate * 3 + 1] - point[1];
+            const dz = nextPositions[candidate * 3 + 2] - point[2];
+            const distanceSquared = dx * dx + dy * dy + dz * dz;
+            if (distanceSquared <= bestDistanceSquared) {
+              match = candidate;
+              bestDistanceSquared = distanceSquared;
+            }
+          }
+        }
+      }
+    }
 
     if (match !== undefined) {
       remap[index] = match;
@@ -216,6 +232,8 @@ export function mergeMeshVertices(mesh: MeshData, tolerance = 0.0001): MeshData 
       if (mesh.uvs) {
         nextUvs.push(mesh.uvs[index * 2], mesh.uvs[index * 2 + 1]);
       }
+      const key = cell.join(":");
+      const candidates = buckets.get(key) ?? [];
       candidates.push(newIndex);
       buckets.set(key, candidates);
     }
@@ -342,6 +360,16 @@ export function smoothMesh(
 
   const vertexCount = mesh.positions.length / 3;
   const neighbors = Array.from({ length: vertexCount }, () => new Set<number>());
+  const edgeUseCounts = new Map<string, { a: number; b: number; count: number }>();
+  const addEdge = (left: number, right: number) => {
+    const a = Math.min(left, right);
+    const b = Math.max(left, right);
+    const key = `${a}:${b}`;
+    const existing = edgeUseCounts.get(key);
+    if (existing) existing.count += 1;
+    else edgeUseCounts.set(key, { a, b, count: 1 });
+  };
+
   for (let face = 0; face < mesh.indices.length; face += 3) {
     const a = mesh.indices[face];
     const b = mesh.indices[face + 1];
@@ -352,6 +380,18 @@ export function smoothMesh(
     neighbors[b].add(c);
     neighbors[c].add(a);
     neighbors[c].add(b);
+    addEdge(a, b);
+    addEdge(b, c);
+    addEdge(c, a);
+  }
+
+  // Protect open boundaries and non-manifold edges from Laplacian shrinkage.
+  const fixedVertices = new Set<number>();
+  for (const edge of edgeUseCounts.values()) {
+    if (edge.count !== 2) {
+      fixedVertices.add(edge.a);
+      fixedVertices.add(edge.b);
+    }
   }
 
   let positions = [...mesh.positions];
@@ -359,8 +399,8 @@ export function smoothMesh(
     const next = [...positions];
     for (let vertex = 0; vertex < vertexCount; vertex += 1) {
       const connected = [...neighbors[vertex]];
-      // Preserve boundary and isolated vertices; smooth only interior vertices.
-      if (connected.length < 3) continue;
+      // Preserve boundary, non-manifold, and isolated vertices; smooth only interior vertices.
+      if (fixedVertices.has(vertex) || connected.length < 3) continue;
       const average: [number, number, number] = [0, 0, 0];
       for (const neighbor of connected) {
         average[0] += positions[neighbor * 3];
