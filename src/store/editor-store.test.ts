@@ -187,6 +187,27 @@ describe("editor document history", () => {
     expect(useEditorStore.getState().project.scenes[0].animations[0].tracks).toHaveLength(0);
   });
 
+  it("removes keyframes for every selected bone part in one undoable edit", () => {
+    useEditorStore.getState().createCharacter("Remove Keys Test");
+    const scene = useEditorStore.getState().project.scenes[0];
+    const bone = scene.characters[0].bones.find((entry) => entry.name === "Right Arm")!;
+    useEditorStore.getState().selectObject(bone.objectIds[0]);
+    bone.objectIds.slice(1).forEach((id) => useEditorStore.getState().selectObject(id, true));
+    useEditorStore.getState().createAnimation("Arm Motion");
+    useEditorStore.getState().addKeyframe();
+    useEditorStore.getState().setCurrentFrame(24);
+    useEditorStore.getState().addKeyframe();
+    useEditorStore.getState().setCurrentFrame(0);
+
+    useEditorStore.getState().removeKeyframeAtCurrentFrame();
+    const clip = useEditorStore.getState().project.scenes[0].animations[0];
+    expect(clip.tracks.every((track) => track.keyframes.map((key) => key.frame).join(",") === "24")).toBe(true);
+
+    useEditorStore.getState().undo();
+    const restored = useEditorStore.getState().project.scenes[0].animations[0];
+    expect(restored.tracks.every((track) => track.keyframes.map((key) => key.frame).join(",") === "0,24")).toBe(true);
+  });
+
   it("creates an animation clip and records undoable object keyframes", () => {
     const object = useEditorStore.getState().project.scenes[0].objects[0];
     useEditorStore.getState().selectObject(object.id);
