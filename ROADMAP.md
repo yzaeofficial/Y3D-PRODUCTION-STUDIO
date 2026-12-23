@@ -437,16 +437,16 @@ This section supplements the task-level acceptance criteria above. “Implemente
 - Still open: broader head/face/clothing library, non-humanoid templates, full character import/export tests, appearance/accessibility polish.
 
 ### Stage 4: Rigging and animation
-- Implemented: six-bone rigid part hierarchy for generated characters, object transform keyframes, linear/eased interpolation, timeline playback controls, viewport pose preview, GLB transform animation export code.
-- Still open: true skeletal deformation/skin weights, bone pose controls and hierarchy constraints, animation editing tools/tangents, root motion, full in-browser GLB animation export/import round-trip tests.
+- Implemented: six-bone rigid-part hierarchy, selectable bone groups with undoable rigid-part pose controls, multi-part keyframe creation/removal, keyframe interpolation editing, frame stepping/loop playback, transform animation export, and GLB rigid-transform animation import with resampling into editable keyframes.
+- Still open: weighted skeletal deformation/skin weights, parent constraints and rest-pose/pivot authoring, tangents/root motion, GLB skeletal animation round-trip, timeline zoom, and browser visual verification.
 
 ### Stage 5: Scene and environment production
-- Implemented: multiple scenes, scene duplication with remapped object/character/rig/animation IDs, scene rename/delete/switch, per-scene background, ambient/sun intensity, fog, camera FOV and save-camera controls, deterministic terrain heightfield generator.
-- Still open: point/spot light entities, terrain sculpt/paint/erosion tools, environment asset library, camera keyframe tracks, scene transition/camera-cut tools, broader performance verification.
+- Implemented: multiple scenes, scene duplication with remapped object/character/rig/animation IDs, scene rename/delete/switch, per-scene background/ambient/sun/fog, studio/sunset/overcast/night environment presets, camera FOV and save-camera controls, deterministic terrain heightfield generator. Sequence preview applies each scene camera target and uses the active animation selection when it belongs to that scene.
+- Still open: persistent point/spot light entities, terrain sculpt/paint/erosion tools, environment asset library, per-scene clip animation assignment, camera keyframe tracks, scene transition/camera-cut tools, broader performance verification.
 
 ### Stage 6: Video production
 - Implemented: versioned scene-sequence clips, audio-file embedding into .y3d documents (25 MB per audio file), audio volume controls/native playback preview, SRT import/export, editable frame-based subtitle cues, and a Remotion Player composition that renders scene clips with transform keyframes through @remotion/three ThreeCanvas. Player scrubbing/playback drives the same frame clock as scene selection, audio, and subtitles. Pure sequence frame resolution has unit tests.
-- Still open: browser/device verification of the Remotion 3D composition, selection of animation clip per scene clip (currently the first animation in each scene is used), audio timing verification with real files, caption styling, actual MP4 encoding, export progress/cancellation, and browser resource testing.
+- Still open: browser/device verification of the Remotion 3D composition, selection of a distinct animation per scene clip (currently the editor's active animation is used when it belongs to that scene, otherwise the first animation), audio timing verification with real files, caption styling, MP4 encoding, export progress/cancellation, and browser resource testing.
 
 ### Verification and deployment
 - Do not mark the project complete until the CI run for the latest branch head passes and every roadmap acceptance item has evidence.
@@ -458,11 +458,11 @@ This section supplements the task-level acceptance criteria above. “Implemente
 | Stage | Status | Evidence and open acceptance work |
 | --- | --- | --- |
 | 1. Editor foundation | Partial | Core shell, viewport, Zustand history, project schema and local persistence exist in `src/App.tsx`, `src/components/Viewport.tsx`, `src/store/editor-store.ts`, `src/lib/project.ts`, and `src/lib/persistence.ts`. Responsive/accessibility, quota recovery, and browser round-trip checks remain unverified. |
-| 2. Modeling and materials | Partial | Mesh editing and basic material controls exist in `src/lib/mesh.ts`, `src/components/MeshEditorPanel.tsx`, and `src/components/AssetLibrary.tsx`; advanced topology, textures, and full verification remain open. |
+| 2. Modeling and materials | Partial | `src/lib/mesh.ts` now includes tested smoothing and configurable merge tolerance; `src/lib/assets.ts` and `src/components/AssetLibrary.tsx` provide tested searchable assets. Advanced topology, textures, and full verification remain open. |
 | 3. Character creator | Partial | Procedural humanoid and appearance controls exist in `src/lib/character.ts` and `src/components/CharacterCreator.tsx`; full face/clothing depth and rig-ready mesh verification remain open. |
-| 4. Rigging and animation | Partial | Rigid-part rig and transform keyframes exist in `src/components/RigPanel.tsx`, `src/lib/animation.ts`, and `src/components/AnimationTimeline.tsx`; weighted deformation and full rig authoring remain open. |
-| 5. Scenes and environments | Partial | Scene management, environment settings, and procedural terrain exist in `src/components/SceneManager.tsx`, `src/components/EnvironmentPanel.tsx`, and `src/lib/terrain.ts`; lighting types, sculpting, and sequence playback remain open. |
-| 6. Video production | Partial | Sequence data, audio/SRT editing, and still-image Remotion preview are in `src/components/VideoTimeline.tsx`, `src/components/VideoComposition.tsx`, and `src/lib/subtitles.ts`. Animated scene rendering is absent; `src/lib/video-export.ts` is missing at current head. |
+| 4. Rigging and animation | Partial | `src/components/RigPanel.tsx` supports rigid-part bone posing; `src/components/AnimationTimeline.tsx` supports frame stepping, looping, and interpolation edits; `src/lib/gltf.ts` imports rigid transform animations. Weighted deformation and full rig authoring remain open. |
+| 5. Scenes and environments | Partial | `src/lib/environment-presets.ts` and `src/components/EnvironmentPanel.tsx` add tested environment presets; scene manager and terrain generator remain in place. Persistent light types and terrain sculpting remain open. |
+| 6. Video production | Partial | `src/components/VideoComposition.tsx` renders animated 3D scene clips with transform keyframes, camera targets, audio and subtitles; `src/lib/video-sequence.ts` resolves clip and animation frames. Browser runtime and MP4 export remain unverified/unimplemented. |
 
 Stage status is evidence-based and does not mean the stages meet their complete acceptance criteria.
 
@@ -471,4 +471,16 @@ Stage status is evidence-based and does not mean the stages meet their complete 
 
 - Approved by the owner: Remotion under its individual Free License, subject to its proprietary license terms. `remotion` and `@remotion/player` are pinned to `4.0.550`; `@remotion/three` is pinned to `4.0.550` and is MIT-licensed. Remotion is not OSI open source. Its Free License eligibility and restrictions must be respected; do not offer user-supplied Remotion-code rendering as a service or sell/relicense a Remotion derivative.
 - FFmpeg decision: the commonly used `@ffmpeg/core@0.12.10` npm package declares `GPL-2.0-or-later`, so it does not meet the approved LGPL-only condition and must not be added.
-- An LGPL-only WebAssembly FFmpeg distribution (wasmpeg) reports no H.264/HEVC/VP8/VP9/AV1 video encoders in its LGPL build. It therefore does not provide the encoder needed for the current MP4 target. No FFmpeg/WASM package has been added. A different export architecture (for example, browser WebCodecs plus an MP4 muxer) requires owner approval because it changes the selected rendering approach.
+- An LGPL-only WebAssembly FFmpeg distribution (wasmpeg) is LGPL-2.1-or-later, but its published LGPL preset has no inter-frame video encoder; its high-level `encode()` path is for still/multi-image output and its FFmpeg-compatible `exec()` path is decode/filter-only, not a file muxer. It is not sufficient for sequence MP4 export. No FFmpeg/WASM package has been added.
+- Candidate for MP4: Remotion's `@remotion/web-renderer@4.0.550` renders in-browser with WebCodecs and Mediabunny, without a server. It supports MP4 output where the browser can encode the selected codecs. The renderer is under the Remotion License already approved by the owner; its transitive Mediabunny packages use MPL-2.0 (weak copyleft, file-level obligations if modified). This is a rendering-architecture change from FFmpeg and needs owner approval before installation.
+
+
+## Implementation snapshot (2026-12-23, latest CI run #211)
+
+- Editor foundation: video workspace is lazy-loaded; status bar now correctly identifies project format v6.
+- Modeling: Laplacian smoothing with bounded strength/iterations, configurable merge tolerance, and searchable local asset library added with unit tests.
+- Rigging: rigid-part bone pose controls; bone-bound object groups can be selected and keyframed together; keyframe add/remove/interpolation changes are undoable. Weighted skin deformation remains absent.
+- GLB interchange: transform animation tracks are sampled into editable 24 FPS keyframes for supported rigid mesh nodes; skinned meshes remain static and are reported.
+- Environments: four tested presets (studio, sunset, overcast, night).
+- Video: Remotion Player preview renders actual scene clips, selected scene camera target, active animation where available, audio and subtitle cues on one frame clock.
+- Verification: GitHub Actions #211 passed `npm install`, `npm run typecheck`, `npm test` (12 files / 89 tests), and `npm run build`. Build still warns about chunks above 500 kB; the video workspace is now split into a 385.32 kB lazy chunk.
