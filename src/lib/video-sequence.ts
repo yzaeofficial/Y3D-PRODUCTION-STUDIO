@@ -17,6 +17,7 @@ export function resolveVideoSceneAtFrame(
   clips: VideoSceneClip[],
   frame: number,
   sequenceFps: number,
+  activeAnimationId?: string | null,
 ): ResolvedVideoScene | null {
   if (!Number.isFinite(frame) || !Number.isFinite(sequenceFps) || sequenceFps <= 0) {
     return null;
@@ -36,7 +37,8 @@ export function resolveVideoSceneAtFrame(
   if (!scene) return null;
 
   const localFrame = safeFrame - clip.startFrame;
-  const animation = scene.animations[0];
+  const animation = scene.animations.find((candidate) => candidate.id === activeAnimationId)
+    ?? scene.animations[0];
   const animationFrame = animation
     ? Math.min(
         animation.durationFrames - 1,
