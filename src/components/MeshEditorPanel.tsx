@@ -9,6 +9,7 @@ import {
   mergeMeshVertices,
   moveMeshVertices,
   primitiveToMeshData,
+  smoothMesh,
 } from "../lib/mesh";
 import type { PrimitiveKind, SceneObject } from "../types/project";
 
@@ -30,6 +31,9 @@ export default function MeshEditorPanel() {
   const primitiveKind: PrimitiveKind | undefined = object && object.kind !== "mesh" ? object.kind : undefined;
   const [delta, setDelta] = useState<[number, number, number]>([0, 0.25, 0]);
   const [extrusion, setExtrusion] = useState(0.5);
+  const [mergeTolerance, setMergeTolerance] = useState(0.0001);
+  const [smoothStrength, setSmoothStrength] = useState(0.35);
+  const [smoothIterations, setSmoothIterations] = useState(1);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -155,10 +159,55 @@ export default function MeshEditorPanel() {
                 >Delete selected faces</button>
               </div>
               <div className="mesh-tool-group">
+                <div className="mesh-tool-title">SMOOTH MESH</div>
+                <label className="mesh-distance-field">
+                  <span>Strength</span>
+                  <input
+                    aria-label="Mesh smoothing strength"
+                    type="number"
+                    min="0.05"
+                    max="1"
+                    step="0.05"
+                    value={smoothStrength}
+                    onChange={(event) => setSmoothStrength(Number(event.target.value))}
+                  />
+                </label>
+                <label className="mesh-distance-field">
+                  <span>Iterations</span>
+                  <input
+                    aria-label="Mesh smoothing iterations"
+                    type="number"
+                    min="1"
+                    max="10"
+                    step="1"
+                    value={smoothIterations}
+                    onChange={(event) => setSmoothIterations(Math.floor(Number(event.target.value)))}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={!Number.isFinite(smoothStrength) || smoothStrength <= 0 || smoothStrength > 1 || !Number.isInteger(smoothIterations) || smoothIterations < 1 || smoothIterations > 10}
+                  onClick={() => runMeshOperation((mesh) => smoothMesh(mesh, smoothStrength, smoothIterations))}
+                >Smooth all interior vertices</button>
+              </div>
+              <div className="mesh-tool-group">
                 <div className="mesh-tool-title">CLEANUP</div>
-                <button type="button" onClick={() => runMeshOperation((mesh) => mergeMeshVertices(mesh))}>
-                  Merge coincident vertices
-                </button>
+                <label className="mesh-distance-field">
+                  <span>Merge tolerance</span>
+                  <input
+                    aria-label="Vertex merge tolerance"
+                    type="number"
+                    min="0.000001"
+                    step="0.0001"
+                    value={mergeTolerance}
+                    onChange={(event) => setMergeTolerance(Number(event.target.value))}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={!Number.isFinite(mergeTolerance) || mergeTolerance <= 0}
+                  onClick={() => runMeshOperation((mesh) => mergeMeshVertices(mesh, mergeTolerance))}
+                >Merge coincident vertices</button>
               </div>
             </>
           )}
