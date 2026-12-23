@@ -7,8 +7,8 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `6d442f655ac3ac800b392606d54dfe50e92492a0`.
-- Latest verified implementation CI: #258 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51405981074. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 107 tests passed; production build passed.
+- Latest implementation head passing CI: `9d0154839d6ad756a02b08a23123858c9a60533b`.
+- Latest verified implementation CI: #264 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51406514876. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 110 tests passed; production build passed.
 - Documentation-only updates after the tested implementation head passed GitHub Actions #234 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402883111; later progress notes record the Vercel preview audit.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
@@ -37,6 +37,7 @@ Updated: 2026-12-24
 - [x] Split one selected edge at its midpoint, splitting all incident triangles while sharing the midpoint vertex and interpolating UVs; topology winding and invalid-edge tests added.
 - [x] Inset one selected triangle into a three-triangle border and inner face; preserve winding and interpolate UVs with a bounded inset factor.
 - [x] Select edge-connected face regions from one or more selected triangle faces; disconnected mesh islands remain separate.
+- [x] Extrude adjacent selected triangles as one cohesive region, sharing displaced vertices and adding side walls only along region boundaries; reject degenerate selected faces.
 
 ### Stage 3
 - [x] Procedural modular humanoid character generation.
@@ -71,6 +72,7 @@ Updated: 2026-12-24
 - [x] Re-run CI on edge split commit `34e869eb4039acf66ea89d12913be7c4a3b4cfd9`: GitHub Actions #246 passed install, typecheck, 103 tests, and production build.
 - [x] Re-run CI on triangle inset commit `964a69c12962bd03ff8aedeee3823a6baf4dc93d`: GitHub Actions #251 passed install, typecheck, 105 tests, and production build.
 - [x] Re-run CI on connected-face selection commit `6d442f655ac3ac800b392606d54dfe50e92492a0`: GitHub Actions #258 passed install, typecheck, 107 tests, and production build.
+- [x] Re-run CI on region-aware extrusion commit `9d0154839d6ad756a02b08a23123858c9a60533b`: GitHub Actions #264 passed install, typecheck, 110 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
@@ -120,6 +122,15 @@ Updated: 2026-12-24
 - Use `studio-dev` for incomplete changes. Do not merge or production-deploy without explicit approval.
 - No paid services, external AI providers or secrets are introduced without approval.
 
+
+## Latest follow-up (2026-12-24): cohesive multi-face extrusion
+
+- Reworked `extrudeMeshFaces` in `src/lib/mesh.ts` to build a single selected-face region. Selected source vertices receive one shared displaced vertex, using the normalized sum of adjacent selected face normals; UVs are duplicated for the new top vertices when available.
+- Extruded top faces reuse those shared vertices. Side walls are emitted only where a selected edge is on the source mesh boundary or is shared with at least one unselected face. Internal edges between selected faces no longer receive duplicate walls.
+- Boundary wall winding is taken from the selected face, including when the unselected neighbor appeared first in the source index buffer. Degenerate selected triangles are rejected before geometry mutation.
+- Added tests for a two-triangle square: the region has eight total vertices, two top triangles, and four perimeter side walls; the shared diagonal has no side wall. Another test confirms boundary-wall orientation when only the second face is selected, and a third test covers degenerate input.
+- GitHub Actions #264 passed on `9d0154839d6ad756a02b08a23123858c9a60533b`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 110 tests, and production build. The Vite large-chunk warning remains; main JS is about 793.85 kB (221.78 kB gzip), AAC encoder about 1,132.68 kB (293.35 kB gzip).
+- No project format change. Visual inspection of extruded meshes and dense-mesh performance remain unverified.
 
 ## Latest follow-up (2026-12-24): connected face selection
 
