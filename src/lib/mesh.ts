@@ -66,11 +66,13 @@ function compactMesh(
   positions: number[],
   indices: number[],
   uvs?: number[],
+  normals?: number[],
 ): MeshData {
   const used = [...new Set(indices)];
   const remap = new Map<number, number>();
   const compactPositions: number[] = [];
   const compactUvs: number[] = [];
+  const compactNormals: number[] = [];
 
   used.forEach((oldIndex, newIndex) => {
     remap.set(oldIndex, newIndex);
@@ -82,12 +84,20 @@ function compactMesh(
     if (uvs) {
       compactUvs.push(uvs[oldIndex * 2], uvs[oldIndex * 2 + 1]);
     }
+    if (normals) {
+      compactNormals.push(
+        normals[oldIndex * 3],
+        normals[oldIndex * 3 + 1],
+        normals[oldIndex * 3 + 2],
+      );
+    }
   });
 
   return {
     positions: compactPositions,
     indices: indices.map((index) => remap.get(index) ?? 0),
     ...(uvs ? { uvs: compactUvs } : {}),
+    ...(normals ? { normals: compactNormals } : {}),
   };
 }
 
@@ -362,7 +372,7 @@ export function deleteMeshFaces(mesh: MeshData, faceIndices: number[]): MeshData
   if (kept.length === 0) {
     throw new Error("Deleting these faces would leave an empty mesh.");
   }
-  return compactMesh(mesh.positions, kept, mesh.uvs);
+  return compactMesh(mesh.positions, kept, mesh.uvs, mesh.normals);
 }
 
 export function mergeMeshVertices(mesh: MeshData, tolerance = 0.0001): MeshData {
@@ -370,10 +380,19 @@ export function mergeMeshVertices(mesh: MeshData, tolerance = 0.0001): MeshData 
     throw new Error("Merge tolerance must be greater than zero.");
   }
 
-  const remap = new Array<number>(mesh.positions.length / 3);
+  const vertexCount = mesh.positions.length / 3;
+  if (mesh.uvs && mesh.uvs.length !== vertexCount * 2) {
+    throw new Error("Mesh UV data must contain two coordinates per vertex.");
+  }
+  if (mesh.normals && mesh.normals.length !== vertexCount * 3) {
+    throw new Error("Mesh normal data must contain three coordinates per vertex.");
+  }
+
+  const remap = new Array<number>(vertexCount);
   const buckets = new Map<string, number[]>();
   const nextPositions: number[] = [];
   const nextUvs: number[] = [];
+  const nextNormals: number[] = [];
   const nextIndices: number[] = [];
 
   const toleranceSquared = tolerance * tolerance;
@@ -398,10 +417,23 @@ export function mergeMeshVertices(mesh: MeshData, tolerance = 0.0001): MeshData 
             const dy = nextPositions[candidate * 3 + 1] - point[1];
             const dz = nextPositions[candidate * 3 + 2] - point[2];
             const distanceSquared = dx * dx + dy * dy + dz * dz;
-            if (distanceSquared <= bestDistanceSquared) {
-              match = candidate;
-              bestDistanceSquared = distanceSquared;
+            if (distanceSquared > bestDistanceSquared) continue;
+
+            // Coincident points may represent UV seams or hard-normal boundaries.
+            if (mesh.uvs) {
+              const du = nextUvs[candidate * 2] - mesh.uvs[index * 2];
+              const dv = nextUvs[candidate * 2 + 1] - mesh.uvs[index * 2 + 1];
+              if (Math.hypot(du, dv) > 1e-6) continue;
             }
+            if (mesh.normals) {
+              const nx = nextNormals[candidate * 3] - mesh.normals[index * 3];
+              const ny = nextNormals[candidate * 3 + 1] - mesh.normals[index * 3 + 1];
+              const nz = nextNormals[candidate * 3 + 2] - mesh.normals[index * 3 + 2];
+              if (Math.hypot(nx, ny, nz) > 1e-6) continue;
+            }
+
+            match = candidate;
+            bestDistanceSquared = distanceSquared;
           }
         }
       }
@@ -415,6 +447,13 @@ export function mergeMeshVertices(mesh: MeshData, tolerance = 0.0001): MeshData 
       nextPositions.push(...point);
       if (mesh.uvs) {
         nextUvs.push(mesh.uvs[index * 2], mesh.uvs[index * 2 + 1]);
+      }
+      if (mesh.normals) {
+        nextNormals.push(
+          mesh.normals[index * 3],
+          mesh.normals[index * 3 + 1],
+          mesh.normals[index * 3 + 2],
+        );
       }
       const key = cell.join(":");
       const candidates = buckets.get(key) ?? [];
@@ -435,7 +474,12 @@ export function mergeMeshVertices(mesh: MeshData, tolerance = 0.0001): MeshData 
     throw new Error("Merging these vertices would collapse the entire mesh.");
   }
 
-  return compactMesh(nextPositions, nextIndices, mesh.uvs ? nextUvs : undefined);
+  return compactMesh(
+    nextPositions,
+    nextIndices,
+    mesh.uvs ? nextUvs : undefined,
+    mesh.normals ? nextNormals : undefined,
+  );
 }
 
 export type MeshEdge = [number, number];
