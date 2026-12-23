@@ -139,7 +139,7 @@ Updated: 2026-12-23
 
 ## Last session
 
-- Branch: `studio-dev`; tested code head `f57f7bd53f6ea0d47019ac1496406df86f0012e9`; CI run #211 succeeded at that exact SHA. `main` remains untouched.
+- Branch: `studio-dev`; tested code head `f57f7bd53f6ea0d47019ac1496406df86f0012e9`; CI run #211 succeeded at that exact SHA. Session documentation commits: ROADMAP `b8fa6f41e84be99f4318c5a09cfd577466f3523b`, PROGRESS `dab135eb274da971f613af005f94c3706cc92b4d`. Latest branch head before this note: `dab135eb274da971f613af005f94c3706cc92b4d`. `main` remains untouched.
 - Changed files: `src/lib/rig.ts` and tests; `src/components/RigPanel.tsx`; `src/store/editor-store.ts` and tests (rig pose, multi-part keyframes, interpolation editing); `src/components/AnimationTimeline.tsx`; `src/lib/mesh.ts` and tests; `src/components/MeshEditorPanel.tsx`; `src/lib/assets.ts` and tests; `src/components/AssetLibrary.tsx`; `src/lib/environment-presets.ts` and tests; `src/components/EnvironmentPanel.tsx`; `src/lib/gltf.ts` and tests; `src/App.tsx`; `src/components/VideoComposition.tsx`; `src/components/VideoTimeline.tsx`; `src/styles.css`.
 - Exact GitHub Actions commands at run #211: `npm install` passed; `npm run typecheck` passed; `npm test` passed (12 files, 89 tests); `npm run build` passed. Bundle output: `index` 788.23 kB minified / 220.43 kB gzip; lazy `VideoTimeline` 385.32 kB / 120.49 kB gzip; R3F chunk 546.73 kB / 145.28 kB gzip. Vite still reports chunks above 500 kB.
 - Local checkout/pull and local commands remain unavailable because the execution container cannot resolve `github.com`; GitHub Actions checked out the exact remote branch commit.
