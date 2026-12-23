@@ -12,6 +12,7 @@ import {
   primitiveToMeshData,
   smoothMesh,
   splitMeshEdge,
+  insetMeshFace,
 } from "./mesh";
 
 const triangle = {
@@ -79,6 +80,36 @@ describe("mesh editing operations", () => {
       indices: [0, 1, 2, 1, 3, 2],
     };
     expect(getMeshEdges(mesh)).toEqual([[0, 1], [1, 2], [0, 2], [1, 3], [2, 3]]);
+  });
+
+  it("insets one triangle into a border and inner face with interpolated UVs", () => {
+    const inset = insetMeshFace(triangle, 0, 0.25);
+    expect(inset.positions).toHaveLength(18);
+    expect(inset.indices).toHaveLength(21);
+    expect(inset.uvs).toHaveLength(12);
+    expect(inset.positions.slice(9, 12)[0]).toBeCloseTo(1 / 12);
+    expect(inset.positions.slice(9, 12)[1]).toBeCloseTo(1 / 12);
+    expect(inset.uvs?.slice(6, 8)[0]).toBeCloseTo(1 / 12);
+    expect(inset.uvs?.slice(6, 8)[1]).toBeCloseTo(1 / 12);
+
+    for (let offset = 0; offset < inset.indices.length; offset += 3) {
+      const [a, b, c] = inset.indices.slice(offset, offset + 3);
+      const ab = [
+        inset.positions[b * 3] - inset.positions[a * 3],
+        inset.positions[b * 3 + 1] - inset.positions[a * 3 + 1],
+      ];
+      const ac = [
+        inset.positions[c * 3] - inset.positions[a * 3],
+        inset.positions[c * 3 + 1] - inset.positions[a * 3 + 1],
+      ];
+      expect(ab[0] * ac[1] - ab[1] * ac[0]).toBeGreaterThan(0);
+    }
+  });
+
+  it("rejects unsafe inset amounts and invalid face indices", () => {
+    expect(() => insetMeshFace(triangle, 0, 0)).toThrow("Inset factor");
+    expect(() => insetMeshFace(triangle, 0, 0.5)).toThrow("Inset factor");
+    expect(() => insetMeshFace(triangle, 1, 0.25)).toThrow("valid triangle face");
   });
 
   it("splits an edge shared by adjacent triangles with one interpolated midpoint", () => {
