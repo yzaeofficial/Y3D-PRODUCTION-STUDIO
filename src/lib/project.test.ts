@@ -7,7 +7,7 @@ describe("Y3D project documents", () => {
     const parsed = parseProject(JSON.parse(serializeProject(project)) as unknown);
 
     expect(parsed.format).toBe("Y3D");
-    expect(parsed.version).toBe(5);
+    expect(parsed.version).toBe(6);
     expect(parsed.scenes[0].objects[0].kind).toBe("box");
   });
 
