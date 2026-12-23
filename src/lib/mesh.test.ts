@@ -11,6 +11,7 @@ import {
   moveMeshVertices,
   primitiveToMeshData,
   smoothMesh,
+  splitMeshEdge,
 } from "./mesh";
 
 const triangle = {
@@ -78,6 +79,47 @@ describe("mesh editing operations", () => {
       indices: [0, 1, 2, 1, 3, 2],
     };
     expect(getMeshEdges(mesh)).toEqual([[0, 1], [1, 2], [0, 2], [1, 3], [2, 3]]);
+  });
+
+  it("splits an edge shared by adjacent triangles with one interpolated midpoint", () => {
+    const mesh = {
+      positions: [
+        0, 0, 0,
+        1, 0, 0,
+        0, 1, 0,
+        1, 1, 0,
+      ],
+      indices: [0, 1, 2, 1, 3, 2],
+      uvs: [0, 0, 1, 0, 0, 1, 1, 1],
+    };
+
+    const split = splitMeshEdge(mesh, [1, 2]);
+    expect(split.positions).toHaveLength(15);
+    expect(split.positions.slice(12, 15)).toEqual([0.5, 0.5, 0]);
+    expect(split.indices).toHaveLength(12);
+    expect(split.indices.filter((index) => index === 4)).toHaveLength(4);
+    expect(split.uvs).toHaveLength(10);
+    expect(split.uvs?.slice(8, 10)).toEqual([0.5, 0.5]);
+
+    for (let offset = 0; offset < split.indices.length; offset += 3) {
+      const [a, b, c] = split.indices.slice(offset, offset + 3);
+      const ab = [
+        split.positions[b * 3] - split.positions[a * 3],
+        split.positions[b * 3 + 1] - split.positions[a * 3 + 1],
+      ];
+      const ac = [
+        split.positions[c * 3] - split.positions[a * 3],
+        split.positions[c * 3 + 1] - split.positions[a * 3 + 1],
+      ];
+      expect(ab[0] * ac[1] - ab[1] * ac[0]).toBeGreaterThan(0);
+    }
+  });
+
+  it("rejects invalid and non-existent edges", () => {
+    expect(() => splitMeshEdge(triangle, [0, 0])).toThrow("valid mesh edge");
+    expect(() => splitMeshEdge(triangle, [0, 9])).toThrow("valid mesh edge");
+    expect(() => splitMeshEdge(triangle, [0, 2])).not.toThrow();
+    expect(() => splitMeshEdge(triangle, [1, 3])).toThrow("does not exist");
   });
 
   it("subdivides each triangle into four and shares edge midpoint vertices", () => {
