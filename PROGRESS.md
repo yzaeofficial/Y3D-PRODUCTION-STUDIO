@@ -7,8 +7,8 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `34e869eb4039acf66ea89d12913be7c4a3b4cfd9`.
-- Latest verified implementation CI: #246 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51404883559. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 103 tests passed; production build passed.
+- Latest implementation head passing CI: `964a69c12962bd03ff8aedeee3823a6baf4dc93d`.
+- Latest verified implementation CI: #251 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51405254204. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 105 tests passed; production build passed.
 - Documentation-only updates after the tested implementation head passed GitHub Actions #234 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402883111; later progress notes record the Vercel preview audit.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
@@ -35,6 +35,7 @@ Updated: 2026-12-24
 - [x] Boundary-aware Laplacian smoothing preserves open boundaries and vertices incident to non-manifold edges; smoothing regression test added.
 - [x] Tolerance-based vertex merge searches neighboring spatial buckets, including positions across cell boundaries; regression test added.
 - [x] Split one selected edge at its midpoint, splitting all incident triangles while sharing the midpoint vertex and interpolating UVs; topology winding and invalid-edge tests added.
+- [x] Inset one selected triangle into a three-triangle border and inner face; preserve winding and interpolate UVs with a bounded inset factor.
 
 ### Stage 3
 - [x] Procedural modular humanoid character generation.
@@ -67,6 +68,7 @@ Updated: 2026-12-24
 - [x] Re-run CI on the MP4/WebM exporter head: GitHub Actions #231 passed install, typecheck, 99 tests, and production build.
 - [x] Re-run CI on mesh topology hardening commit `72864361ed26b643c807d903f9d6c5d6aedd603d`: GitHub Actions #240 passed install, typecheck, 101 tests, and production build.
 - [x] Re-run CI on edge split commit `34e869eb4039acf66ea89d12913be7c4a3b4cfd9`: GitHub Actions #246 passed install, typecheck, 103 tests, and production build.
+- [x] Re-run CI on triangle inset commit `964a69c12962bd03ff8aedeee3823a6baf4dc93d`: GitHub Actions #251 passed install, typecheck, 105 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
@@ -117,6 +119,14 @@ Updated: 2026-12-24
 - No paid services, external AI providers or secrets are introduced without approval.
 
 
+## Latest follow-up (2026-12-24): single-triangle inset
+
+- Added `insetMeshFace(mesh, faceIndex, insetFactor)` in `src/lib/mesh.ts`. It validates the selected triangle and a bounded factor between 0 and 0.5, creates three inner vertices toward the face centroid, triangulates the surrounding border, preserves the original face winding, and interpolates UVs when present.
+- `src/components/MeshEditorPanel.tsx` exposes the action only when exactly one triangle is selected; the inset factor is editable and invalid values disable the action.
+- Added unit coverage for expected vertex/triangle/UV counts, interpolated inner vertex positions and UVs, winding on every output triangle, and invalid inset amount/face index.
+- GitHub Actions #251 passed on `964a69c12962bd03ff8aedeee3823a6baf4dc93d`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 105 tests, and production build. Vite retains its existing chunk-size warning.
+- No project format change. This implementation intentionally insets one triangle at a time; connected multi-face inset regions and bevel remain open.
+
 ## Latest follow-up (2026-12-24): selected-edge splitting
 
 - Added `splitMeshEdge(mesh, edge)` in `src/lib/mesh.ts`. The tool validates endpoints and edge existence, adds one midpoint vertex, interpolates the midpoint UV when present, and splits every incident triangle while preserving original winding. It leaves unaffected triangles unchanged.
@@ -133,7 +143,7 @@ Updated: 2026-12-24
 - Added two regression tests: an open triangle fan confirms the interior center moves while the perimeter stays fixed; a pair of near-coincident vertices across a `0.0001` cell boundary confirms the merge maps both to one vertex.
 - GitHub Actions #239 passed the initial two-file change (13 files / 101 tests), but code review showed its merge fixture landed inside one floor-based cell. The fixture was corrected in a separate commit; GitHub Actions #240 then passed on the final code head `72864361ed26b643c807d903f9d6c5d6aedd603d`: `npm install` (117 packages added; 0 vulnerabilities), `npm run typecheck`, `npm test` (13 files / 101 tests), and `npm run build`. The main JS bundle is about 788.63 kB (220.60 kB gzip), and the AAC encoder chunk is about 1,132.68 kB (293.35 kB gzip); Vite still warns about chunks above 500 kB.
 - No project format change was required. Browser mesh interaction and large-mesh performance remain unverified. The Vercel deployment API quota remains exhausted, so no new preview was created for this commit.
-- Next: continue Stage 2 topology work with loop/ring selection or a triangle-aware inset operation; keep export browser testing and final physical-device verification owner-gated.
+- Next: continue Stage 2 topology work with loop/ring selection or edge beveling that fits the triangle representation; keep export browser testing and final physical-device verification owner-gated.
 
 ## Last session (2026-12-24)
 
