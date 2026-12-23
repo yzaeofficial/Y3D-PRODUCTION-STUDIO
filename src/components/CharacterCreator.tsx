@@ -6,6 +6,9 @@ const hairOptions: { value: HairStyle; label: string }[] = [
   { value: "short", label: "Short" },
   { value: "long", label: "Long" },
   { value: "spiky", label: "Spiky" },
+  { value: "curly", label: "Curly" },
+  { value: "ponytail", label: "Ponytail" },
+  { value: "bald", label: "Bald" },
 ];
 
 const proportionControls: {
