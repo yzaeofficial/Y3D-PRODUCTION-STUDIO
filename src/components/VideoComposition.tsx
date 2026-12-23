@@ -23,6 +23,7 @@ export interface VideoCompositionProps {
   clips: VideoSceneClip[];
   subtitles: SubtitleCue[];
   audioTracks: VideoAudioTrack[];
+  activeAnimationId: string | null;
 }
 
 function SequenceObject({ object, frame, animationTracks }: {
@@ -82,10 +83,11 @@ export default function VideoComposition({
   clips,
   subtitles,
   audioTracks,
+  activeAnimationId,
 }: VideoCompositionProps) {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
-  const resolved = resolveVideoSceneAtFrame(scenes, clips, frame, fps);
+  const resolved = resolveVideoSceneAtFrame(scenes, clips, frame, fps, activeAnimationId);
   const scene = resolved?.scene;
   const animationTracks = resolved?.animation?.tracks;
   const activeCue = subtitles.find(
@@ -106,6 +108,7 @@ export default function VideoComposition({
             far: 250,
           }}
           gl={{ antialias: true, alpha: false }}
+          onCreated={({ camera }) => camera.lookAt(...scene.camera.target)
           style={{ width: "100%", height: "100%" }}
         >
           <color attach="background" args={[scene.environment.backgroundColor]} />
