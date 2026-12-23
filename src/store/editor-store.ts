@@ -19,6 +19,8 @@ import type {
   SceneObject,
   Transform,
   TransformMode,
+  SubtitleCue,
+  VideoAudioTrack,
 } from "../types/project";
 
 const HISTORY_LIMIT = 60;
