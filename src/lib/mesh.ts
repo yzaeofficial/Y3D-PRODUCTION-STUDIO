@@ -153,6 +153,63 @@ export function moveMeshUVs(
   };
 }
 
+export type UVProjectionAxis = "x" | "y" | "z";
+
+export function projectMeshUVs(
+  mesh: MeshData,
+  projectionAxis: UVProjectionAxis,
+): MeshData {
+  if (!["x", "y", "z"].includes(projectionAxis)) {
+    throw new Error("Choose a valid planar projection axis.");
+  }
+  if (
+    mesh.positions.length < 3 ||
+    mesh.positions.length % 3 !== 0 ||
+    mesh.positions.some((value) => !Number.isFinite(value))
+  ) {
+    throw new Error("Mesh positions must contain finite XYZ coordinates.");
+  }
+
+  const axes: Record<UVProjectionAxis, [number, number]> = {
+    x: [1, 2],
+    y: [0, 2],
+    z: [0, 1],
+  };
+  const [uAxis, vAxis] = axes[projectionAxis];
+  const vertexCount = mesh.positions.length / 3;
+  const min = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+  const max = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+
+  for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+    const u = mesh.positions[vertex * 3 + uAxis];
+    const v = mesh.positions[vertex * 3 + vAxis];
+    min[0] = Math.min(min[0], u);
+    min[1] = Math.min(min[1], v);
+    max[0] = Math.max(max[0], u);
+    max[1] = Math.max(max[1], v);
+  }
+
+  const rangeU = max[0] - min[0];
+  const rangeV = max[1] - min[1];
+  const uvs: number[] = [];
+
+  for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+    const u = mesh.positions[vertex * 3 + uAxis];
+    const v = mesh.positions[vertex * 3 + vAxis];
+    uvs.push(
+      rangeU > 1e-12 ? (u - min[0]) / rangeU : 0.5,
+      rangeV > 1e-12 ? (v - min[1]) / rangeV : 0.5,
+    );
+  }
+
+  return {
+    positions: [...mesh.positions],
+    indices: [...mesh.indices],
+    ...(mesh.normals ? { normals: [...mesh.normals] } : {}),
+    uvs,
+  };
+}
+
 export function extrudeMeshFaces(
   mesh: MeshData,
   faceIndices: number[],
