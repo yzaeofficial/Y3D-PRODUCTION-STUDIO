@@ -21,6 +21,7 @@ import type {
   TransformMode,
   SubtitleCue,
   VideoAudioTrack,
+  AnimationInterpolation,
 } from "../types/project";
 
 const HISTORY_LIMIT = 60;
@@ -61,6 +62,7 @@ interface EditorState {
   setCurrentFrame: (frame: number) => void;
   setPlaying: (playing: boolean) => void;
   addKeyframe: () => void;
+  updateKeyframeInterpolation: (clipId: string, objectId: string, frame: number, interpolation: AnimationInterpolation) => void;
   removeKeyframeAtCurrentFrame: () => void;
   deleteAnimation: (id: string) => void;
   createScene: (name?: string) => void;
@@ -412,6 +414,44 @@ export const useEditorStore = create<EditorState>((set) => ({
           ),
         })),
       };
+    }),
+
+  updateKeyframeInterpolation: (clipId, objectId, frame, interpolation) =>
+    set((state) => {
+      const scene = state.project.scenes.find(
+        (candidate) => candidate.id === state.project.activeSceneId,
+      );
+      const clip = scene?.animations.find((candidate) => candidate.id === clipId);
+      const track = clip?.tracks.find((candidate) => candidate.targetObjectId === objectId);
+      const keyframe = track?.keyframes.find((candidate) => candidate.frame === frame);
+      if (!scene || !clip || !track || !keyframe || keyframe.interpolation === interpolation) return state;
+
+      const updatedClip = {
+        ...clip,
+        tracks: clip.tracks.map((candidate) =>
+          candidate.id === track.id
+            ? {
+                ...candidate,
+                keyframes: candidate.keyframes.map((entry) =>
+                  entry.id === keyframe.id ? { ...entry, interpolation } : entry,
+                ),
+              }
+            : candidate,
+        ),
+      };
+      return withDocumentEdit(state, (project) => ({
+        ...project,
+        scenes: project.scenes.map((candidate) =>
+          candidate.id === scene.id
+            ? {
+                ...candidate,
+                animations: candidate.animations.map((animation) =>
+                  animation.id === clip.id ? updatedClip : animation,
+                ),
+              }
+            : candidate,
+        ),
+      }));
     }),
 
   removeKeyframeAtCurrentFrame: () =>
