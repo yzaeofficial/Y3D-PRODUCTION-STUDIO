@@ -10,15 +10,45 @@ export interface VideoExportSettings {
   clipCount: number;
 }
 
+export type VideoContainer = "mp4" | "webm";
+
 export interface VideoExportProgress {
   progress: number;
   encodedFrames: number;
+  container: VideoContainer;
+}
+
+export interface VideoExportResult {
+  blob: Blob;
+  container: VideoContainer;
+  videoCodec: "h264" | "vp9" | "vp8";
+  audioCodec: "aac" | "opus" | null;
+}
+
+interface VideoEncodingTarget {
+  container: VideoContainer;
+  videoCodec: "h264" | "vp9" | "vp8";
+  audioCodec: "aac" | "opus";
+}
+
+export const VIDEO_ENCODING_TARGETS: readonly VideoEncodingTarget[] = [
+  { container: "mp4", videoCodec: "h264", audioCodec: "aac" },
+  { container: "webm", videoCodec: "vp9", audioCodec: "opus" },
+  { container: "webm", videoCodec: "vp8", audioCodec: "opus" },
+];
+
+export function selectVideoEncodingTarget(
+  supported: readonly boolean[],
+): VideoEncodingTarget | null {
+  const supportedIndex = supported.findIndex(Boolean);
+  return supportedIndex < 0 ? null : VIDEO_ENCODING_TARGETS[supportedIndex] ?? null;
 }
 
 export interface RenderVideoSequenceOptions extends VideoExportSettings {
   compositionProps: VideoCompositionProps;
   signal: AbortSignal;
   onProgress?: (progress: VideoExportProgress) => void;
+  onFormatSelected?: (container: VideoContainer) => void;
 }
 
 export function getVideoExportValidationError(
@@ -48,14 +78,17 @@ export function getVideoExportValidationError(
   return null;
 }
 
-export function createVideoFilename(projectName: string): string {
+export function createVideoFilename(
+  projectName: string,
+  container: VideoContainer = "mp4",
+): string {
   const safeName = projectName
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "")
     .trim()
     .replace(/\s+/g, "-")
     .slice(0, 64);
 
-  return (safeName || "y3d-video") + ".mp4";
+  return (safeName || "y3d-video") + "." + container;
 }
 
 function throwIfAborted(signal: AbortSignal): void {
@@ -68,7 +101,7 @@ function throwIfAborted(signal: AbortSignal): void {
 
 export async function renderVideoSequence(
   options: RenderVideoSequenceOptions,
-): Promise<Blob> {
+): Promise<VideoExportResult> {
   const {
     compositionProps,
     width,
@@ -78,6 +111,7 @@ export async function renderVideoSequence(
     clipCount,
     signal,
     onProgress,
+    onFormatSelected,
   } = options;
 
   const validationError = getVideoExportValidationError({
@@ -92,25 +126,42 @@ export async function renderVideoSequence(
 
   const { canRenderMediaOnWeb, renderMediaOnWeb } = await import("@remotion/web-renderer");
   const hasAudio = compositionProps.audioTracks.length > 0;
-  const support = await canRenderMediaOnWeb({
-    width,
-    height,
-    container: "mp4",
-    videoCodec: "h264",
-    muted: !hasAudio,
-    ...(hasAudio ? { audioCodec: "aac" } : {}),
-  });
+  const supportResults: boolean[] = [];
+  const supportErrors: string[] = [];
 
-  if (!support.canRender) {
-    const reasons = support.issues
-      .filter((issue) => issue.severity === "error")
-      .map((issue) => issue.message);
+  for (const target of VIDEO_ENCODING_TARGETS) {
+    throwIfAborted(signal);
+    const support = await canRenderMediaOnWeb({
+      width,
+      height,
+      container: target.container,
+      videoCodec: target.videoCodec,
+      muted: !hasAudio,
+      ...(hasAudio ? { audioCodec: target.audioCodec } : {}),
+    });
+    supportResults.push(support.canRender);
+    if (!support.canRender) {
+      const reasons = support.issues
+        .filter((issue) => issue.severity === "error")
+        .map((issue) => issue.message);
+      supportErrors.push(
+        target.container.toUpperCase() + " (" + target.videoCodec.toUpperCase() + "): " +
+          (reasons.join(" ") || "Encoding is not supported."),
+      );
+    } else {
+      break;
+    }
+  }
+
+  const target = selectVideoEncodingTarget(supportResults);
+  if (!target) {
     throw new Error(
-      "MP4 export is not supported by this browser or device. " +
-        (reasons.join(" ") || "Use a browser with WebCodecs and compatible MP4 codecs."),
+      "This browser cannot export MP4 or WebM with the available codecs. " +
+        (supportErrors.join(" ") || "Use a browser with WebCodecs and supported video/audio encoders."),
     );
   }
 
+  onFormatSelected?.(target.container);
   throwIfAborted(signal);
   const { default: VideoComposition } = await import("../components/VideoComposition");
   const ExportComposition: ComponentType<Record<string, unknown>> = (props) =>
@@ -126,16 +177,16 @@ export async function renderVideoSequence(
       id: "y3d-video-sequence",
     },
     inputProps,
-    container: "mp4",
-    videoCodec: "h264",
-    audioCodec: hasAudio ? "aac" : undefined,
+    container: target.container,
+    videoCodec: target.videoCodec,
+    audioCodec: hasAudio ? target.audioCodec : undefined,
     muted: !hasAudio,
     videoBitrate: "medium",
     pageResponsiveness: "high",
     signal,
     licenseKey: "free-license",
     onProgress: ({ progress, encodedFrames }) => {
-      onProgress?.({ progress, encodedFrames });
+      onProgress?.({ progress, encodedFrames, container: target.container });
     },
   });
 
@@ -145,9 +196,13 @@ export async function renderVideoSequence(
     throw new Error("The encoder returned an empty video file.");
   }
 
-  return blob.type === "video/mp4"
-    ? blob
-    : new Blob([blob], { type: "video/mp4" });
+  const mimeType = target.container === "mp4" ? "video/mp4" : "video/webm";
+  return {
+    blob: blob.type === mimeType ? blob : new Blob([blob], { type: mimeType }),
+    container: target.container,
+    videoCodec: target.videoCodec,
+    audioCodec: hasAudio ? target.audioCodec : null,
+  };
 }
 
 export function downloadVideoBlob(blob: Blob, filename: string): void {
