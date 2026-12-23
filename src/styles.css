@@ -434,7 +434,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .video-export-progress::-webkit-progress-bar { border-radius: 4px; background: #2a3039; }
 .video-export-progress::-webkit-progress-value { border-radius: 4px; background: #c18a52; }
 .video-export-progress::-moz-progress-bar { border-radius: 4px; background: #c18a52; }
-.video-timeline-actions .export-mp4-button { border-color: #8b643d; background: #352a20; color: #e6c49f; font-weight: 600; }
+.video-timeline-actions .export-video-button { border-color: #8b643d; background: #352a20; color: #e6c49f; font-weight: 600; }
 .video-timeline-actions .cancel-export-button { border-color: #794947; color: #db9b96; }
 
 .video-preview-row label { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; color: #8793a0; font: 8px "DM Mono", monospace; }
