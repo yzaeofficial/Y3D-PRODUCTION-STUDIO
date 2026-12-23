@@ -422,7 +422,7 @@ The exporter is client-side only. It checks MP4 first, then WebM codec combinati
 
 ---
 
-## Implementation snapshot (2026-12-23)
+## Implementation snapshot (2026-12-24)
 
 This section supplements the task-level acceptance criteria above. “Implemented” means code and a corresponding test or integration are present; it does not imply browser/device verification. Keep each acceptance checkbox open until its required evidence exists.
 
@@ -431,7 +431,7 @@ This section supplements the task-level acceptance criteria above. “Implemente
 - Still open: IndexedDB/quota and recovery tests, browser E2E, full keyboard/accessibility audit, panel resizing/layout persistence, desktop/mobile visual verification, broader hierarchy operations.
 
 ### Stage 2: Modeling and materials
-- Implemented: primitive-to-mesh conversion, vertex/edge/face selection, vertex moves/deletion, selected-edge midpoint splitting across all incident triangles with a shared midpoint and interpolated UVs, single-triangle inset with a three-triangle border and inner face, triangle extrusion/deletion/subdivision, tolerance-based vertex merging with a 27-cell neighbor search, boundary-aware Laplacian smoothing, basic PBR material fields, and local object/material asset persistence. Regression tests cover edge winding/UVs, inset winding/UVs, spatial bucket-boundary merging and open-surface boundary preservation.
+- Implemented: primitive-to-mesh conversion, vertex/edge/face selection, vertex moves/deletion, selected-edge midpoint splitting across all incident triangles with a shared midpoint and interpolated UVs, single-triangle inset with a three-triangle border and inner face, edge-connected face-region selection, triangle extrusion/deletion/subdivision, tolerance-based vertex merging with a 27-cell neighbor search, boundary-aware Laplacian smoothing, basic PBR material fields, and local object/material asset persistence. Regression tests cover edge winding/UVs, inset winding/UVs, connected/disconnected face regions, spatial bucket-boundary merging and open-surface boundary preservation.
 - Still open: loop/ring selection, bevel and multi-face inset regions, multi-material and texture maps, UV editing, collections/parenting, large-mesh performance and GLB fixture browser verification.
 
 ### Stage 3: Character creator
@@ -460,7 +460,7 @@ This section supplements the task-level acceptance criteria above. “Implemente
 | Stage | Status | Evidence and open acceptance work |
 | --- | --- | --- |
 | 1. Editor foundation | Partial | Core shell, viewport, Zustand history, project schema and local persistence exist in `src/App.tsx`, `src/components/Viewport.tsx`, `src/store/editor-store.ts`, `src/lib/project.ts`, and `src/lib/persistence.ts`. Responsive/accessibility, quota recovery, and browser round-trip checks remain unverified. |
-| 2. Modeling and materials | Partial | `src/lib/mesh.ts` includes midpoint edge splitting and single-triangle inset, with UV/winding tests; it also includes boundary-aware smoothing and tolerance-based merge fixes. `src/components/MeshEditorPanel.tsx` exposes edge split and inset controls. Loop/ring selection, bevel, multi-face inset, textures, and full verification remain open. |
+| 2. Modeling and materials | Partial | `src/lib/mesh.ts` includes midpoint edge splitting, single-triangle inset, and edge-connected face-region selection, with topology/UV/connectivity tests; it also includes boundary-aware smoothing and tolerance-based merge fixes. `src/components/MeshEditorPanel.tsx` exposes connected-face, edge split and inset controls. Loop/ring selection, bevel, multi-face inset, textures, and full verification remain open. |
 | 3. Character creator | Partial | Procedural humanoid and appearance controls exist in `src/lib/character.ts` and `src/components/CharacterCreator.tsx`; full face/clothing depth and rig-ready mesh verification remain open. |
 | 4. Rigging and animation | Partial | `src/components/RigPanel.tsx` supports rigid-part bone posing; `src/components/AnimationTimeline.tsx` supports frame stepping, looping, and interpolation edits; `src/lib/gltf.ts` imports rigid transform animations. Weighted deformation and full rig authoring remain open. |
 | 5. Scenes and environments | Partial | `src/lib/environment-presets.ts` and `src/components/EnvironmentPanel.tsx` add tested environment presets; scene manager and terrain generator remain in place. Persistent light types and terrain sculpting remain open. |
