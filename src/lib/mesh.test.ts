@@ -119,7 +119,11 @@ describe("mesh editing operations", () => {
     expect(() => splitMeshEdge(triangle, [0, 0])).toThrow("valid mesh edge");
     expect(() => splitMeshEdge(triangle, [0, 9])).toThrow("valid mesh edge");
     expect(() => splitMeshEdge(triangle, [0, 2])).not.toThrow();
-    expect(() => splitMeshEdge(triangle, [1, 3])).toThrow("does not exist");
+    const meshWithUnusedVertex = {
+      positions: [...triangle.positions, 1, 1, 0],
+      indices: [...triangle.indices],
+    };
+    expect(() => splitMeshEdge(meshWithUnusedVertex, [1, 3])).toThrow("does not exist");
   });
 
   it("subdivides each triangle into four and shares edge midpoint vertices", () => {
