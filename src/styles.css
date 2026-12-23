@@ -312,6 +312,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .rig-bone-joint.child { width: 5px; height: 5px; flex-basis: 5px; border-color: #8696a7; background: #28323e; }
 .rig-empty { padding: 8px 12px 12px; color: #7b8794; font-size: 9px; line-height: 1.45; }
 .rig-footnote { margin: 7px 11px 12px; color: #77828f; font-size: 8px; line-height: 1.5; }
+.rig-bone-row.active { border-color: #72583e; background: #2b2925; color: #f0d0a8; }
+.rig-pose-editor { margin: 6px 10px 0; padding: 8px; border: 1px solid #343d47; border-radius: 3px; background: #171c22; }
+.rig-pose-heading { color: #c3cbd3; font: 8px "DM Mono", monospace; letter-spacing: .09em; }
+.rig-pose-editor p { margin: 4px 0 7px; color: #7e8b98; font-size: 8px; }
+.rig-pose-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rig-pose-fields label { display: flex; align-items: center; gap: 4px; min-width: 0; color: #8995a2; font: 8px "DM Mono", monospace; }
+.rig-pose-fields input { width: 100%; min-width: 0; height: 24px; padding: 0 4px; border: 1px solid #38434f; border-radius: 2px; background: #10151a; color: #dce2e8; font: 9px "DM Mono", monospace; }
+.rig-pose-apply { width: 100%; min-height: 26px; margin-top: 7px; border: 1px solid #806347; border-radius: 2px; background: #33291f; color: #e6c39e; font-size: 9px; cursor: pointer; }
+.rig-pose-apply:disabled { opacity: .4; cursor: not-allowed; }
+
 
 .timeline-dock { min-height: 155px; padding: 0 12px 8px; border-top: 1px solid #343b44; background: #171b21; color: #b9c2cb; overflow: hidden; }
 .timeline-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; border-bottom: 1px solid #292f38; }
