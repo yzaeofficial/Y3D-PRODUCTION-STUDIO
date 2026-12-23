@@ -7,9 +7,9 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `3943c0da9267e19ad47e2acdeb3649cc5b559eab`.
-- Latest verified GitHub Actions run for that code head: #220 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51401290317.
-- Documentation changes follow the tested implementation commit; the recorded CI result applies to code head `3943c0da9267e19ad47e2acdeb3649cc5b559eab`.
+- Latest implementation head passing CI: `d5d72a34281e827283d9ae8b5a780e9b0d6f860c`.
+- Latest verified GitHub Actions run for that code head: #231 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402203885.
+- Documentation changes follow the tested implementation commit; the recorded CI result applies to code head `d5d72a34281e827283d9ae8b5a780e9b0d6f860c`.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
 
@@ -61,26 +61,25 @@ Updated: 2026-12-24
 
 ## In progress
 
-- [x] Re-run CI on the MP4-export implementation head: GitHub Actions #220 passed install, typecheck, 95 tests, and production build.
+- [x] Re-run CI on the MP4/WebM exporter head: GitHub Actions #231 passed install, typecheck, 99 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
 - [ ] Manual desktop and Android layout/accessibility checks.
 - [x] Add Remotion composition preview and sequence-aware 3D scene playback driven by timeline scrubbing/playback, with scene transform keyframes, audio tracks and subtitles sharing the composition frame clock. Unit tests cover sequence-to-scene/frame mapping.
 - [ ] Verify Remotion 3D playback, audio and subtitles in a real browser; animation selection currently uses the first animation clip in each scene.
-- [x] Implement the initial browser-only H.264 MP4 export through `@remotion/web-renderer@4.0.550`, WebCodecs, and Mediabunny. It preflights H.264/AAC support, renders the Remotion scene/audio/subtitle composition, reports progress, and supports cancellation.
-- [ ] Verify an actual playable MP4 in supported desktop and Android browsers, including 3D canvas capture and real audio/subtitle synchronization.
+- [x] Implement browser-only MP4-first video export through `@remotion/web-renderer@4.0.550`, WebCodecs, and Mediabunny. It preflights H.264/AAC, falls back to VP9/Opus then VP8/Opus WebM, renders the same Remotion scene/audio/subtitle composition, reports progress, supports cancellation, and uses the correct file extension.
+- [ ] Verify an actual playable MP4/WebM in supported desktop and Android browsers, including 3D canvas capture and real audio/subtitle synchronization.
 - [ ] Continue remaining Stage 2–5 acceptance items listed in ROADMAP.md.
 
 ## Next
 
-1. Verify the exporter in a real browser: render a short 3D sequence with audio and SRT captions, then confirm the downloaded MP4 plays and timing is correct.
-2. Test cancellation, unsupported-codec messaging, memory behavior, and output download in desktop and Android Chrome.
+1. Verify the exporter in a real browser: render a short 3D sequence with an animated object, an audio track, and SRT captions; confirm the downloaded file plays and timing is correct.
+2. Test cancellation, unsupported-codec messaging, memory behavior, and output download in desktop Chrome and Android Chrome.
 3. Verify project schema v6 migration, scene deletion/clip references, GLB animation export, audio/SRT persistence and project size limits.
-4. Continue remaining Stage 1–5 modeling, rigging and environment acceptance tasks, prioritizing safe independent work.
-5. Add WebM or image-sequence fallback for browsers that cannot encode H.264/AAC.
-6. Revisit the bundle-size warning and large WebCodecs encoder chunks; retain lazy loading so the editor shell does not load the exporter until the video workspace/export path is used.
-7. Consider a preview deployment only after the full relevant checks pass and deployment capacity is available. Production remains approval-gated.
+4. Continue remaining Stage 1–5 modeling, rigging and environment acceptance tasks that do not require project format v7.
+5. Revisit the bundle-size warning and large WebCodecs encoder chunks; retain lazy loading so the editor shell does not load the exporter until the video workspace/export path is used.
+6. Consider a preview deployment only after the full relevant checks pass and deployment capacity is available. Production remains approval-gated.
 
 ## Known bugs, limitations and blockers
 
@@ -116,14 +115,16 @@ Updated: 2026-12-24
 ## Last session (2026-12-24)
 
 - Branch: `studio-dev`; baseline code/documentation head was `e7d583155f541e30aea0341a87039830ec32995d`. The initial exporter batch was committed as `2a71a2043a397bc92e360ebe0015a7e361f25ae1` (export service), `9dbd15d6406db0fee9ca1a4c547c221c339d8e1f` (tests), `9dde786bc40791cabe60490ac38175394278b20e` (dependency), `682810015f42d87b1c6bfec0a83669cfae56c7be` (timeline UI), `91ab7ae0a17b71a7347bc1d194b309e58b6700d0` (styles), and `3943c0da9267e19ad47e2acdeb3649cc5b559eab` (typed composition wrapper).
+- WebM fallback follow-up commits: `822a10ce6ca31d1ca1dcd27c31c1aa1b17ad4caa` (MP4/WebM capability selection and result type), `b7af70bafa78ce611cdb96abe3358970fa2379e1` (fallback tests), `61c0e54b2add02a25643ed90fb9d5196042f9675` (format-aware timeline controls), `89ab65816aab7c4b84cd5d9d50e6fd669c990dd3` (styles), `d6dfdb41a8700dc10e9a66f029749c2166440a94` (browser-managed dimension handling), `525a6213c09381e0fadf1ab761259247e4ce7269` (dimension test), `34683c635f4897b587252e531cacd76cf75709a8` (format-neutral statuses), and `d5d72a34281e827283d9ae8b5a780e9b0d6f860c` (fallback messaging/result handling).
 - Owner approved browser WebCodecs rendering through Remotion Web Renderer and its MPL-2.0 Mediabunny dependencies. `@remotion/web-renderer@4.0.550` was added, aligned with existing Remotion packages.
-- Implemented `src/lib/video-export.ts`: validates MP4 settings, preflights H.264 and AAC browser support, renders the existing 3D composition with audio/subtitle tracks, uses the approved individual Free License key, reports render progress, supports cancellation, verifies a nonempty Blob, and downloads the MP4. Added six unit tests across settings/filename handling. `src/components/VideoTimeline.tsx` adds Export MP4/Cancel controls, progress, completion/error messages, and a client-render telemetry disclosure. `src/styles.css` styles the new controls.
+- Implemented `src/lib/video-export.ts`: validates video settings, checks H.264/AAC MP4 first, then VP9/Opus and VP8/Opus WebM, renders the same 3D composition with audio/subtitle tracks, uses the approved individual Free License key, reports render progress, supports cancellation, verifies a nonempty Blob, and downloads with the selected container's file extension. Ten exporter unit tests cover settings, filename handling and fallback selection. `src/components/VideoTimeline.tsx` adds Export Video/Cancel controls, format-aware progress and error/completion messages, and a client-render telemetry disclosure. `src/styles.css` styles the new controls.
 - First CI run #219 at `91ab7ae0a17b71a7347bc1d194b309e58b6700d0` exposed one TypeScript component-props mismatch. Fixed it with a wrapper typed to the renderer's record-based props and preserved the specific `VideoCompositionProps` type inside the wrapper.
 - GitHub Actions #220 passed at `3943c0da9267e19ad47e2acdeb3649cc5b559eab`: `npm install` passed (117 packages added; 0 vulnerabilities reported); `npm run typecheck` passed; `npm test` passed (13 files / 95 tests); `npm run build` passed. Vite still warns about chunks above 500 kB. Notable generated chunks: video timeline 389.90 kB (121.98 kB gzip); AAC encoder 1,132.68 kB (293.36 kB gzip); main index 788.26 kB (220.43 kB gzip). The Web Renderer is dynamically imported only when export is requested. No dependency lock file existed in the repo.
-- Documentation: ROADMAP update commit `7d92fc0b0dacc39c30f3562df957e3ddecea2744`; this PROGRESS update follows it. Both remain on `studio-dev`.
+- Latest GitHub Actions #231 passed at `d5d72a34281e827283d9ae8b5a780e9b0d6f860c`: `npm install` passed (117 packages added; 0 vulnerabilities reported); `npm run typecheck` passed; `npm test` passed (13 files / 99 tests); `npm run build` passed. Vite still warns about chunks above 500 kB. Notable generated chunks: video timeline 390.77 kB (122.26 kB gzip); AAC encoder 1,132.68 kB (293.36 kB gzip); main index 788.26 kB (220.43 kB gzip).
+- Documentation: latest ROADMAP update commit `2d5dc2f0f50f27605db918ccdbb76335d9011aa7`; this PROGRESS update follows it. Both remain on `studio-dev`.
 - Local checkout and npm commands remain unavailable because the container cannot resolve `github.com`. GitHub Actions is the verified build/test source. No browser-render test or physical Android test has been performed. No deployment was created; `main` remains untouched.
 - Telemetry: Remotion client-side rendering sends the render-triggering IP address, page origin/domain, and render success/failure for license accountability; it does not send video content or project metadata. The Video Timeline discloses this before export.
-- Next: verify an actual short MP4 render in a supported browser, then verify 3D canvas capture, audio/subtitle sync, cancel/error behavior, downloaded-file playback, memory behavior and Android Chrome. Do not mark the browser export done until those checks are evidenced.
+- Next: verify an actual short MP4 or fallback WebM render in a supported browser, then verify 3D canvas capture, audio/subtitle sync, cancel/error behavior, downloaded-file playback, memory behavior and Android Chrome. Do not mark the browser export done until those checks are evidenced.
 
 ## Last session
 
