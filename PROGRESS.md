@@ -7,8 +7,8 @@ Updated: 2026-12-23
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Implementation head before this documentation update: `4b80964646d0ea64cdeefc63336064ecbc81bae6`
-- Latest branch GitHub Actions run: #144 (completed (failure)) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51170351645
+- Implementation head before this documentation update: `7fec1b3cd8096ffe3165eef06e9ddc13869484ac`
+- Latest verified GitHub Actions run for that implementation head: #169 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51334072930
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
 
@@ -65,8 +65,9 @@ Updated: 2026-12-23
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
 - [ ] Manual desktop and Android layout/accessibility checks.
-- [ ] Add actual Remotion composition preview and sequence-aware 3D preview.
-- [ ] Implement tested FFmpeg-based MP4 rendering from the composition (the current output workflow does not export video).
+- [x] Add Remotion composition preview and sequence-aware 3D scene playback driven by timeline scrubbing/playback, with scene transform keyframes, audio tracks and subtitles sharing the composition frame clock. Unit tests cover sequence-to-scene/frame mapping.
+- [ ] Verify Remotion 3D playback, audio and subtitles in a real browser; animation selection currently uses the first animation clip in each scene.
+- [ ] Implement real MP4 rendering. The default `@ffmpeg/core` package is GPL-2.0-or-later, not LGPL-only; the audited LGPL-only wasmpeg build lacks video encoders. Do not add a GPL core.
 - [ ] Continue remaining Stage 2–5 acceptance items listed in ROADMAP.md.
 
 ## Next
@@ -83,6 +84,7 @@ Updated: 2026-12-23
 
 - Vercel previously rejected new deployments after the deployment API daily limit was reached. The READY preview is older than current code; no deployment of current code has been verified.
 - The container cannot resolve GitHub, so local clone/npm install/build are unavailable. Use GitHub Actions as the build/test source until a working local environment is available.
+- The successful CI build emits a Vite chunk-size warning: the main JavaScript chunk is about 1.70 MB minified (about 480 kB gzip). This is not a build failure, but needs code-splitting/performance work before release.
 - No browser screenshot or manual device test has been performed.
 - IndexedDB fallback and persistence paths have unit coverage for localStorage, but IndexedDB transaction/quota recovery is not yet fully tested.
 - Static GLB import does not preserve texture images, multi-material meshes, rigs, skinning or imported animation clips. GLB transform animation export code exists but requires a successful full round-trip test.
@@ -90,7 +92,7 @@ Updated: 2026-12-23
 - The terrain generator creates a procedural heightfield; there is no terrain sculpt/paint interface yet.
 - Audio files are embedded in the project as data URLs. This is portable but increases .y3d file size; individual imports are limited to 25 MB and project-wide limits need testing.
 - Scene clips/audio/subtitles are editable but are not yet composed into a rendered video. MP4 output is not implemented.
-- Remotion and FFmpeg dependencies are not yet integrated into the application.
+- Remotion is integrated for browser composition preview under the approved individual Free License. FFmpeg/WASM is not integrated because the standard package core is GPL-licensed and the audited LGPL-only build lacks video encoders.
 - No paid AI narration provider has been connected. External provider use requires explicit approval and credentials.
 
 ## Decisions
@@ -103,7 +105,7 @@ Updated: 2026-12-23
 - Audio assets are embedded in the .y3d JSON for portability, guarded to 25 MB per file.
 - Use R3F for viewport, Zustand for editor state and bounded document history.
 - Rigid-part animation is a first implementation, not a replacement for a complete weighted skeletal animation system.
-- Remotion is intended for composition preview; FFmpeg is intended for final MP4 encoding once a working browser/server rendering path is verified.
+- Remotion 4.0.550 with @remotion/player and @remotion/three is used for deterministic scene composition preview. The LGPL-only FFmpeg core candidate currently lacks video encoding; no encoder is selected for MP4.
 - Use `studio-dev` for incomplete changes. Do not merge or production-deploy without explicit approval.
 - No paid services, external AI providers or secrets are introduced without approval.
 
@@ -120,3 +122,16 @@ Updated: 2026-12-23
 - Still unverified: test suite, production build, browser behavior, scene-sequence playback, animated MP4 output, audio/subtitle synchronization, desktop/mobile layouts, and all physical Android checks.
 - Next: clear the Remotion license approval gate or choose a different preview implementation; then restore a green typecheck, run tests/build, and continue with sequence-aware 3D playback. Before adding FFmpeg, audit the exact WASM package/build and enabled codecs/filters.
 - Decisions waiting for owner: approve use of Remotion under its proprietary Free License and restrictions, and approve an LGPL-only FFmpeg WASM build after its exact package/build configuration is audited; or decline either dependency and authorize an alternative. No paid service or production deployment has been initiated.
+
+
+## Last session
+
+- Branch: `studio-dev`; starting head `36d9b182e0906791681287c26dafe9448581a3ba`; implementation head tested by CI `7fec1b3cd8096ffe3165eef06e9ddc13869484ac`.
+- Owner approval received for Remotion under its individual Free License and an LGPL-only FFmpeg build, subject to auditing the exact core. No paid service was approved or added.
+- Changed files: `package.json` (pinned `remotion`, `@remotion/player`, and `@remotion/three` to 4.0.550); `src/lib/video-sequence.ts` and its tests (sequence frame-to-scene and animation frame resolution); `src/components/VideoComposition.tsx` (real R3F scene composition with deterministic transform-keyframe rendering, audio and subtitles); `src/components/VideoTimeline.tsx` (play/pause/scrub sequence preview, removed non-existent still-frame MP4 export path); `src/styles.css`; `src/lib/project.test.ts` (current schema assertion v6); `src/lib/subtitles.ts` (fixed end timestamp parsing when SRT timing contains whitespace after arrow); `src/lib/persistence.ts` (character asset validation now supplies required v6 scene environment/camera); removed obsolete `src/lib/video-export.test.ts` because no exporter module existed.
+- Exact CI commands on GitHub Actions run #169 at `7fec1b3cd8096ffe3165eef06e9ddc13869484ac`: `npm install` passed (109 packages installed; 0 vulnerabilities reported); `npm run typecheck` passed; `npm test` passed (9 files, 72 tests); `npm run build` passed (typecheck, tests, Vite production build). Build warning: main bundle 1,704.55 kB minified / 479.85 kB gzip, above the 500 kB warning threshold.
+- Fixes uncovered by the first full test run: current-format test expected v5 instead of v6; SRT parser passed an empty timestamp token when the right side had leading whitespace; character library asset validation omitted the required v6 scene environment and camera. All are fixed and covered by the passing suite.
+- License review: `remotion` and `@remotion/player` are governed by Remotion's proprietary Free License for eligible individuals; owner approved use. `@remotion/three` 4.0.550 is MIT. The common `@ffmpeg/core@0.12.10` declares GPL-2.0-or-later and is excluded. The LGPL-only wasmpeg build currently documents no video encoders for H.264/HEVC/VP8/VP9/AV1, so it cannot meet MP4 export requirements. No FFmpeg package added.
+- Still unverified: actual browser rendering of the ThreeCanvas composition; real audio/subtitle synchronization; browser performance and memory; export file generation; Android/desktop workflows; screenshots. The CI build does not substitute for browser testing.
+- Next: test the Remotion scene composition in a browser and correct any runtime issues; add per-clip animation selection if needed without changing project schema v6; then continue rigging, lighting, and environment acceptance tasks. Investigate browser-native WebCodecs + MP4 muxing only after approval for that architecture change.
+- Decisions waiting for owner: approval to replace the planned FFmpeg MP4 path with browser-native WebCodecs plus a compatible MP4 muxer if no LGPL-only FFmpeg build can encode MP4; otherwise MP4 export remains blocked. Android physical test and visual approval remain owner-only gates.
