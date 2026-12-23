@@ -40,7 +40,7 @@ export default function RigPanel() {
             <span>{character.bones.length} bones</span>
           </div>
           <div className="rig-bone-list">
-            {character.bones.map((bone, index) => (
+            {character.bones.map((bone) => (
               <button
                 className="rig-bone-row"
                 type="button"
