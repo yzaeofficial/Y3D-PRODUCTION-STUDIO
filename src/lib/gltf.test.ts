@@ -25,7 +25,47 @@ class TestFileReader {
   }
 }
 
-function createTriangleGlb(): File {
+function createTriangleGlb(withAnimation = false): File {
+  const bufferViews = [
+    { buffer: 0, byteOffset: 0, byteLength: 36, target: 34962 },
+    { buffer: 0, byteOffset: 36, byteLength: 6, target: 34963 },
+    ...(withAnimation ? [
+      { buffer: 0, byteOffset: 44, byteLength: 8 },
+      { buffer: 0, byteOffset: 52, byteLength: 24 },
+    ] : []),
+  ];
+  const accessors = [
+    {
+      bufferView: 0,
+      componentType: 5126,
+      count: 3,
+      type: "VEC3",
+      min: [0, 0, 0],
+      max: [1, 1, 0],
+    },
+    {
+      bufferView: 1,
+      componentType: 5123,
+      count: 3,
+      type: "SCALAR",
+    },
+    ...(withAnimation ? [
+      {
+        bufferView: 2,
+        componentType: 5126,
+        count: 2,
+        type: "SCALAR",
+        min: [0],
+        max: [1],
+      },
+      {
+        bufferView: 3,
+        componentType: 5126,
+        count: 2,
+        type: "VEC3",
+      },
+    ] : []),
+  ];
   const json = {
     asset: { version: "2.0", generator: "Y3D test fixture" },
     scene: 0,
@@ -45,32 +85,21 @@ function createTriangleGlb(): File {
         metallicFactor: 0.2,
       },
     }],
-    buffers: [{ byteLength: 42 }],
-    bufferViews: [
-      { buffer: 0, byteOffset: 0, byteLength: 36, target: 34962 },
-      { buffer: 0, byteOffset: 36, byteLength: 6, target: 34963 },
-    ],
-    accessors: [
-      {
-        bufferView: 0,
-        componentType: 5126,
-        count: 3,
-        type: "VEC3",
-        min: [0, 0, 0],
-        max: [1, 1, 0],
-      },
-      {
-        bufferView: 1,
-        componentType: 5123,
-        count: 3,
-        type: "SCALAR",
-      },
-    ],
+    buffers: [{ byteLength: withAnimation ? 76 : 42 }],
+    bufferViews,
+    accessors,
+    ...(withAnimation ? {
+      animations: [{
+        name: "Imported Move",
+        samplers: [{ input: 2, output: 3, interpolation: "LINEAR" }],
+        channels: [{ sampler: 0, target: { node: 0, path: "translation" } }],
+      }],
+    } : {}),
   };
 
   const jsonBytes = new TextEncoder().encode(JSON.stringify(json));
   const jsonLength = Math.ceil(jsonBytes.length / 4) * 4;
-  const binaryLength = 44;
+  const binaryLength = withAnimation ? 76 : 44;
   const totalLength = 12 + 8 + jsonLength + 8 + binaryLength;
   const output = new ArrayBuffer(totalLength);
   const view = new DataView(output);
@@ -91,8 +120,14 @@ function createTriangleGlb(): File {
   positions.set([0, 0, 0, 1, 0, 0, 0, 1, 0]);
   const indices = new Uint16Array(output, binaryOffset + 36, 4);
   indices.set([0, 1, 2]);
+  if (withAnimation) {
+    new Float32Array(output, binaryOffset + 44, 2).set([0, 1]);
+    new Float32Array(output, binaryOffset + 52, 6).set([0, 0, 0, 2, 0, 0]);
+  }
 
-  return new File([output], "triangle.glb", { type: "model/gltf-binary" });
+  return new File([output], withAnimation ? "animated-triangle.glb" : "triangle.glb", {
+    type: "model/gltf-binary",
+  });
 }
 
 describe("GLB interchange", () => {
