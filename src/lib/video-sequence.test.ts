@@ -49,6 +49,20 @@ describe("resolveVideoSceneAtFrame", () => {
     expect(resolveVideoSceneAtFrame([scene("a")], clips, 0, 0)).toBeNull();
   });
 
+  it("uses the explicitly selected animation clip when it belongs to the scene", () => {
+    const entry = scene("a");
+    entry.animations.push({
+      id: "anim-alternate",
+      name: "Alternate",
+      durationFrames: 120,
+      fps: 60,
+      tracks: [],
+    });
+    const result = resolveVideoSceneAtFrame([entry], clips, 30, 30, "anim-alternate");
+    expect(result?.animation?.id).toBe("anim-alternate");
+    expect(result?.animationFrame).toBe(60);
+  });
+
   it("holds the last available animation frame when the scene clip is longer", () => {
     const result = resolveVideoSceneAtFrame([scene("a")], clips, 59, 30);
     expect(result?.animationFrame).toBe(47);
