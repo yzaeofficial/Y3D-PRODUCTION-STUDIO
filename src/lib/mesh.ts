@@ -334,6 +334,92 @@ export function splitMeshEdge(mesh: MeshData, edge: MeshEdge): MeshData {
   };
 }
 
+export function insetMeshFace(
+  mesh: MeshData,
+  faceIndex: number,
+  insetFactor: number,
+): MeshData {
+  if (!Number.isFinite(insetFactor) || insetFactor <= 0 || insetFactor >= 0.5) {
+    throw new Error("Inset factor must be greater than zero and less than 0.5.");
+  }
+  if (!Number.isInteger(faceIndex) || faceIndex < 0 || faceIndex >= mesh.indices.length / 3) {
+    throw new Error("Select a valid triangle face to inset.");
+  }
+
+  const offset = faceIndex * 3;
+  const a = mesh.indices[offset];
+  const b = mesh.indices[offset + 1];
+  const c = mesh.indices[offset + 2];
+  const sourceVertices = [a, b, c];
+  const center: [number, number, number] = [0, 0, 0];
+  const centerUv: [number, number] = [0, 0];
+
+  for (const vertex of sourceVertices) {
+    center[0] += mesh.positions[vertex * 3];
+    center[1] += mesh.positions[vertex * 3 + 1];
+    center[2] += mesh.positions[vertex * 3 + 2];
+    if (mesh.uvs) {
+      centerUv[0] += mesh.uvs[vertex * 2];
+      centerUv[1] += mesh.uvs[vertex * 2 + 1];
+    }
+  }
+  center[0] /= 3;
+  center[1] /= 3;
+  center[2] /= 3;
+  centerUv[0] /= 3;
+  centerUv[1] /= 3;
+
+  const positions = [...mesh.positions];
+  const innerVertices = sourceVertices.map((vertex) => {
+    const index = positions.length / 3;
+    for (let axis = 0; axis < 3; axis += 1) {
+      const source = mesh.positions[vertex * 3 + axis];
+      positions.push(source + (center[axis] - source) * insetFactor);
+    }
+    return index;
+  });
+
+  const uvs = mesh.uvs ? [...mesh.uvs] : undefined;
+  if (uvs && mesh.uvs) {
+    for (const vertex of sourceVertices) {
+      uvs.push(
+        mesh.uvs[vertex * 2] + (centerUv[0] - mesh.uvs[vertex * 2]) * insetFactor,
+        mesh.uvs[vertex * 2 + 1] + (centerUv[1] - mesh.uvs[vertex * 2 + 1]) * insetFactor,
+      );
+    }
+  }
+
+  const [innerA, innerB, innerC] = innerVertices;
+  const indices: number[] = [];
+  for (let face = 0; face < mesh.indices.length / 3; face += 1) {
+    const faceOffset = face * 3;
+    if (face !== faceIndex) {
+      indices.push(
+        mesh.indices[faceOffset],
+        mesh.indices[faceOffset + 1],
+        mesh.indices[faceOffset + 2],
+      );
+      continue;
+    }
+
+    indices.push(
+      a, b, innerB,
+      a, innerB, innerA,
+      b, c, innerC,
+      b, innerC, innerB,
+      c, a, innerA,
+      c, innerA, innerC,
+      innerA, innerB, innerC,
+    );
+  }
+
+  return {
+    positions,
+    indices,
+    ...(uvs ? { uvs } : {}),
+  };
+}
+
 export function deleteMeshVertices(mesh: MeshData, vertexIndices: number[]): MeshData {
   const selected = new Set(
     vertexIndices.filter(
