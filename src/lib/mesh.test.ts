@@ -72,7 +72,7 @@ describe("mesh editing operations", () => {
       indices: [0, 1, 2],
     };
     expect(projectMeshUVs(line, "x").uvs).toEqual([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
-    expect(() => projectMeshUVs(flat, "invalid" as "z")).toThrow("valid planar projection");
+    expect(() => projectMeshUVs(line, "invalid" as "z")).toThrow("valid planar projection");
     expect(() => projectMeshUVs({ positions: [0, Number.NaN, 0], indices: [] }, "z")).toThrow("finite XYZ");
   });
 
