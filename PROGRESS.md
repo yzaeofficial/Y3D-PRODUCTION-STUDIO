@@ -7,8 +7,8 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `9d0154839d6ad756a02b08a23123858c9a60533b`.
-- Latest verified implementation CI: #264 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51406514876. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 110 tests passed; production build passed.
+- Latest implementation head passing CI: `e7d74d0de311d458a1ef8bd5ac35b17c81ef924c`.
+- Latest verified implementation CI: #269 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51406887696. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 112 tests passed; production build passed.
 - Documentation-only updates after the tested implementation head passed GitHub Actions #234 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402883111; later progress notes record the Vercel preview audit.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
@@ -38,6 +38,7 @@ Updated: 2026-12-24
 - [x] Inset one selected triangle into a three-triangle border and inner face; preserve winding and interpolate UVs with a bounded inset factor.
 - [x] Select edge-connected face regions from one or more selected triangle faces; disconnected mesh islands remain separate.
 - [x] Extrude adjacent selected triangles as one cohesive region, sharing displaced vertices and adding side walls only along region boundaries; reject degenerate selected faces.
+- [x] Offset UVs on selected mesh vertices while preserving geometric positions, topology and normals; allow out-of-range UV values for tiling.
 
 ### Stage 3
 - [x] Procedural modular humanoid character generation.
@@ -73,6 +74,7 @@ Updated: 2026-12-24
 - [x] Re-run CI on triangle inset commit `964a69c12962bd03ff8aedeee3823a6baf4dc93d`: GitHub Actions #251 passed install, typecheck, 105 tests, and production build.
 - [x] Re-run CI on connected-face selection commit `6d442f655ac3ac800b392606d54dfe50e92492a0`: GitHub Actions #258 passed install, typecheck, 107 tests, and production build.
 - [x] Re-run CI on region-aware extrusion commit `9d0154839d6ad756a02b08a23123858c9a60533b`: GitHub Actions #264 passed install, typecheck, 110 tests, and production build.
+- [x] Re-run CI on UV offset commit `e7d74d0de311d458a1ef8bd5ac35b17c81ef924c`: GitHub Actions #269 passed install, typecheck, 112 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
@@ -131,6 +133,14 @@ Updated: 2026-12-24
 - Added tests for a two-triangle square: the region has eight total vertices, two top triangles, and four perimeter side walls; the shared diagonal has no side wall. Another test confirms boundary-wall orientation when only the second face is selected, and a third test covers degenerate input.
 - GitHub Actions #264 passed on `9d0154839d6ad756a02b08a23123858c9a60533b`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 110 tests, and production build. The Vite large-chunk warning remains; main JS is about 793.85 kB (221.78 kB gzip), AAC encoder about 1,132.68 kB (293.35 kB gzip).
 - No project format change. Visual inspection of extruded meshes and dense-mesh performance remain unverified.
+
+## Latest follow-up (2026-12-24): selected-vertex UV offset editing
+
+- Added `moveMeshUVs(mesh, vertexIndices, delta)` in `src/lib/mesh.ts`. It requires a complete UV array and finite U/V offsets, moves only valid selected mesh vertices, preserves geometry/topology/normals, and intentionally allows values outside 0–1 for texture tiling.
+- `src/components/MeshEditorPanel.tsx` adds U/V numeric controls and a “Move selected UVs” action. It is enabled only when at least one vertex is selected and the mesh has UV data. The existing store mesh update provides undo history.
+- Tests cover per-vertex isolation, preservation of geometry/index/normal arrays, missing UVs, invalid offsets and empty selections.
+- GitHub Actions #269 passed on `e7d74d0de311d458a1ef8bd5ac35b17c81ef924c`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 112 tests, and production build. Vite's large-chunk warning remains; main JS is about 795.14 kB (222.04 kB gzip), AAC encoder about 1,132.68 kB (293.35 kB gzip).
+- No project format change. This is UV translation only; UV unwrap/pack, image texture assignment, painting and visual UV verification remain unimplemented.
 
 ## Latest follow-up (2026-12-24): connected face selection
 
