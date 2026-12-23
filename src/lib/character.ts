@@ -273,10 +273,10 @@ export function buildCharacter(
           key === "head" ||
           key === "neck" ||
           key.endsWith("eye") ||
-          key.startsWith("eyebrow-") ||
+          key.endsWith("-eyebrow") ||
           key === "nose" ||
           key === "mouth" ||
-          key.startsWith("ear-") ||
+          key.endsWith("-ear") ||
           key.startsWith("hair-"),
         )
         .map(([, objectId]) => objectId),
