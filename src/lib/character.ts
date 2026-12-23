@@ -139,6 +139,50 @@ function buildPartSpecs(appearance: CharacterAppearance): PartSpec[] {
       color: "#151719",
     },
     {
+      key: "left-eyebrow",
+      kind: "box",
+      position: [-0.12 * head, height * 2.27, 0.284 * head],
+      rotation: [0, 0, -0.06],
+      scale: [0.085 * head, 0.018 * head, 0.025 * head],
+      color: appearance.hairColor,
+    },
+    {
+      key: "right-eyebrow",
+      kind: "box",
+      position: [0.12 * head, height * 2.27, 0.284 * head],
+      rotation: [0, 0, 0.06],
+      scale: [0.085 * head, 0.018 * head, 0.025 * head],
+      color: appearance.hairColor,
+    },
+    {
+      key: "nose",
+      kind: "sphere",
+      position: [0, height * 2.105, 0.316 * head],
+      scale: [0.055 * head, 0.075 * head, 0.07 * head],
+      color: appearance.skinColor,
+    },
+    {
+      key: "mouth",
+      kind: "box",
+      position: [0, height * 2.005, 0.298 * head],
+      scale: [0.09 * head, 0.018 * head, 0.018 * head],
+      color: "#713d40",
+    },
+    {
+      key: "left-ear",
+      kind: "sphere",
+      position: [-0.335 * head, height * 2.15, 0],
+      scale: [0.065 * head, 0.1 * head, 0.075 * head],
+      color: appearance.skinColor,
+    },
+    {
+      key: "right-ear",
+      kind: "sphere",
+      position: [0.335 * head, height * 2.15, 0],
+      scale: [0.065 * head, 0.1 * head, 0.075 * head],
+      color: appearance.skinColor,
+    },
+    {
       key: "hair-cap",
       kind: "sphere",
       position: [0, height * 2.43, -0.005],
@@ -186,7 +230,8 @@ export function buildCharacter(
       .map((object) => [object.name.split(" · ").at(-1) ?? object.name, object.id]),
   );
 
-  const objects = buildPartSpecs(appearance).map((part): SceneObject => ({
+  const partSpecs = buildPartSpecs(appearance);
+  const objects = partSpecs.map((part): SceneObject => ({
     id: oldByKey.get(part.key) ?? createId(),
     name: `${name} · ${part.key}`,
     kind: part.kind,
@@ -202,7 +247,7 @@ export function buildCharacter(
   }));
 
   const objectIdByKey = new Map(
-    buildPartSpecs(appearance).map((part, index) => [part.key, objects[index].id]),
+    partSpecs.map((part, index) => [part.key, objects[index].id]),
   );
   const previousBoneIds = new Map(
     (existing?.bones ?? []).map((bone) => [bone.name, bone.id]),
@@ -224,7 +269,16 @@ export function buildCharacter(
       name: "Head",
       parentId: torsoBoneId,
       objectIds: [...objectIdByKey.entries()]
-        .filter(([key]) => key === "head" || key === "neck" || key.endsWith("eye") || key.startsWith("hair-"))
+        .filter(([key]) =>
+          key === "head" ||
+          key === "neck" ||
+          key.endsWith("eye") ||
+          key.startsWith("eyebrow-") ||
+          key === "nose" ||
+          key === "mouth" ||
+          key.startsWith("ear-") ||
+          key.startsWith("hair-"),
+        )
         .map(([, objectId]) => objectId),
     },
     {
