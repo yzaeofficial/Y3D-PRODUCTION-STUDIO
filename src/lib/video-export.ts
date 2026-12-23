@@ -65,9 +65,6 @@ export function getVideoExportValidationError(
   if (!Number.isInteger(height) || height < 90 || height > 2160) {
     return "Video height must be a whole number between 90 and 2160 pixels.";
   }
-  if (width % 2 !== 0 || height % 2 !== 0) {
-    return "MP4 (H.264) requires even video dimensions. Adjust the project resolution.";
-  }
   if (!Number.isInteger(fps) || fps < 1 || fps > 120) {
     return "Video frame rate must be a whole number between 1 and 120 FPS.";
   }
