@@ -208,6 +208,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .asset-save-actions button { height: 27px; border: 1px solid #3a4652; border-radius: 3px; background: #20262e; color: #b8c1cc; font-size: 9px; cursor: pointer; }
 .asset-save-actions button:hover:not(:disabled) { border-color: #8c6a47; color: #edc79e; background: #2b251f; }
 .asset-save-actions button:disabled { opacity: .4; cursor: not-allowed; }
+.asset-library-search { display: flex; flex-direction: column; gap: 4px; padding: 5px 13px 3px; color: #788592; font: 7px "DM Mono", monospace; letter-spacing: .08em; }
+.asset-library-search input { width: 100%; height: 27px; padding: 0 8px; border: 1px solid #35404b; border-radius: 3px; background: #11161c; color: #d5dce3; font: 9px Inter, sans-serif; letter-spacing: 0; }
+.asset-library-search input:focus { border-color: #8b6947; outline: none; }
+
 .asset-library-list { display: flex; flex-direction: column; gap: 2px; padding: 4px 9px 10px; }
 .asset-library-item { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 4px; border: 1px solid transparent; border-radius: 3px; }
 .asset-library-item:hover { border-color: #323b46; background: #1e242c; }
