@@ -232,6 +232,22 @@ describe("editor document history", () => {
     expect(useEditorStore.getState().project.scenes[0].animations[0].tracks[0].keyframes).toHaveLength(1);
   });
 
+  it("edits keyframe interpolation with undo and redo", () => {
+    const object = useEditorStore.getState().project.scenes[0].objects[0];
+    useEditorStore.getState().selectObject(object.id);
+    useEditorStore.getState().createAnimation("Interpolation");
+    const clipId = useEditorStore.getState().activeAnimationId!;
+    useEditorStore.getState().addKeyframe();
+
+    useEditorStore.getState().updateKeyframeInterpolation(clipId, object.id, 0, "ease");
+    expect(useEditorStore.getState().project.scenes[0].animations[0].tracks[0].keyframes[0].interpolation).toBe("ease");
+
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().project.scenes[0].animations[0].tracks[0].keyframes[0].interpolation).toBe("linear");
+    useEditorStore.getState().redo();
+    expect(useEditorStore.getState().project.scenes[0].animations[0].tracks[0].keyframes[0].interpolation).toBe("ease");
+  });
+
   it("removes a keyframe at the current frame", () => {
     const object = useEditorStore.getState().project.scenes[0].objects[0];
     useEditorStore.getState().selectObject(object.id);
