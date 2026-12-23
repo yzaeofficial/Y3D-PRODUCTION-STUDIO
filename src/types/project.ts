@@ -29,7 +29,7 @@ export interface SceneObject {
   meshData?: MeshData;
 }
 
-export type HairStyle = "short" | "long" | "spiky";
+export type HairStyle = "short" | "long" | "spiky" | "curly" | "ponytail" | "bald";
 
 export interface CharacterAppearance {
   skinColor: string;
