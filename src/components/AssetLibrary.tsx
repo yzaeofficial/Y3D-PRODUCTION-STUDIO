@@ -6,6 +6,7 @@ import {
   saveLibraryAsset,
 } from "../lib/persistence";
 import type { LibraryAsset, SceneObject } from "../types/project";
+import { filterLibraryAssets } from "../lib/assets";
 
 function createAssetId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `asset-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -41,6 +42,8 @@ export default function AssetLibrary() {
   const [assets, setAssets] = useState<LibraryAsset[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const filteredAssets = filterLibraryAssets(assets, searchQuery);
 
   const refresh = useCallback(async () => {
     try {
@@ -165,8 +168,18 @@ export default function AssetLibrary() {
         </button>
       </div>
       {error && <p className="asset-library-error" role="alert">{error}</p>}
+      <label className="asset-library-search">
+        <span>SEARCH LIBRARY</span>
+        <input
+          type="search"
+          aria-label="Search local assets"
+          placeholder="Name, type, or primitive…"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+        />
+      </label>
       <div className="asset-library-list">
-        {assets.map((asset) => (
+        {filteredAssets.map((asset) => (
           <div className="asset-library-item" key={asset.id}>
             {asset.kind === "object" ? (
               <span className="asset-preview asset-object-preview">◇</span>
@@ -223,6 +236,9 @@ export default function AssetLibrary() {
         ))}
         {assets.length === 0 && (
           <p className="asset-library-empty">Saved objects and materials will appear here. Select an object to save it.</p>
+        )}
+        {assets.length > 0 && filteredAssets.length === 0 && (
+          <p className="asset-library-empty">No saved assets match this search.</p>
         )}
       </div>
     </section>
