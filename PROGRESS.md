@@ -7,8 +7,8 @@ Updated: 2026-12-24
 - Repository: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO
 - Active branch: `studio-dev`
 - Main/production branch remains untouched.
-- Latest implementation head passing CI: `69891de183e186d48f098f49bb2cd155b19aaa68`.
-- Latest verified implementation CI: #276 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51407516119. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 114 tests passed; production build passed.
+- Latest implementation head passing CI: `3fc4e09bd0cd879ce6b54db3c17f57758f47ac0d`.
+- Latest verified implementation CI: #280 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51408032102. `npm install` reported 0 vulnerabilities; typecheck passed; all 13 test files / 118 tests passed; production build passed.
 - Documentation-only updates after the tested implementation head passed GitHub Actions #234 (success) - https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51402883111; later progress notes record the Vercel preview audit.
 - The original empty-repository inspection, initial ROADMAP, and PROGRESS setup were completed.
 - No production deployment has been made.
@@ -40,6 +40,7 @@ Updated: 2026-12-24
 - [x] Extrude adjacent selected triangles as one cohesive region, sharing displaced vertices and adding side walls only along region boundaries; reject degenerate selected faces.
 - [x] Offset UVs on selected mesh vertices while preserving geometric positions, topology and normals; allow out-of-range UV values for tiling.
 - [x] Generate normalized whole-mesh planar UV coordinates along the X, Y or Z projection plane, centering degenerate plane dimensions at 0.5.
+- [x] Keep coincident vertices separate during merge when UV coordinates or authored normals differ; preserve UV and normal attributes during compaction.
 
 ### Stage 3
 - [x] Procedural modular humanoid character generation.
@@ -77,6 +78,7 @@ Updated: 2026-12-24
 - [x] Re-run CI on region-aware extrusion commit `9d0154839d6ad756a02b08a23123858c9a60533b`: GitHub Actions #264 passed install, typecheck, 110 tests, and production build.
 - [x] Re-run CI on UV offset commit `e7d74d0de311d458a1ef8bd5ac35b17c81ef924c`: GitHub Actions #269 passed install, typecheck, 112 tests, and production build.
 - [x] Re-run CI on planar UV projection commit `69891de183e186d48f098f49bb2cd155b19aaa68`: GitHub Actions #276 passed install, typecheck, 114 tests, and production build.
+- [x] Re-run CI on attribute-aware merge commit `3fc4e09bd0cd879ce6b54db3c17f57758f47ac0d`: GitHub Actions #280 passed install, typecheck, 118 tests, and production build.
 - [ ] Browser verification of GLB import/export and animation export.
 - [ ] IndexedDB-specific, quota, reload recovery and cross-session project tests.
 - [ ] Browser E2E for editor, mesh tools, character workflow, animation timeline, scene management and audio/SRT editing.
@@ -135,6 +137,15 @@ Updated: 2026-12-24
 - Added tests for a two-triangle square: the region has eight total vertices, two top triangles, and four perimeter side walls; the shared diagonal has no side wall. Another test confirms boundary-wall orientation when only the second face is selected, and a third test covers degenerate input.
 - GitHub Actions #264 passed on `9d0154839d6ad756a02b08a23123858c9a60533b`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 110 tests, and production build. The Vite large-chunk warning remains; main JS is about 793.85 kB (221.78 kB gzip), AAC encoder about 1,132.68 kB (293.35 kB gzip).
 - No project format change. Visual inspection of extruded meshes and dense-mesh performance remain unverified.
+
+## Latest follow-up (2026-12-24): attribute-aware vertex merging
+
+- Updated `mergeMeshVertices` to require both position proximity and compatible optional per-vertex attributes before welding. UVs must match within `1e-6`; authored normals must also match within `1e-6`. Coincident vertices with different UV coordinates remain separate as texture seams, and vertices with different normals remain separate as hard edges.
+- `compactMesh` now retains UV and normal arrays while remapping referenced vertices. `deleteMeshFaces` passes the original attributes through compaction, so deleting faces no longer drops surviving normals.
+- Merge input validates that optional UV and normal arrays have exactly two and three values per vertex respectively.
+- Added tests for preserving UV seams, merging matching UV/normal duplicates, preserving differing hard-edge normals, and retaining normals after face deletion.
+- GitHub Actions #280 passed on `3fc4e09bd0cd879ce6b54db3c17f57758f47ac0d`: install (117 packages; 0 vulnerabilities), typecheck, 13 test files / 118 tests, and production build.
+- Vite retains its existing large-chunk warning; main JS is about 797.08 kB (222.52 kB gzip) and AAC encoder about 1,132.68 kB (293.37 kB gzip). No project format change.
 
 ## Latest follow-up (2026-12-24): planar UV projection
 
