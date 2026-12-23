@@ -13,6 +13,7 @@ import {
   splitMeshEdge,
   insetMeshFace,
   getConnectedMeshFaces,
+  moveMeshUVs,
 } from "../lib/mesh";
 import type { PrimitiveKind, SceneObject } from "../types/project";
 
@@ -36,6 +37,7 @@ export default function MeshEditorPanel() {
   const [delta, setDelta] = useState<[number, number, number]>([0, 0.25, 0]);
   const [extrusion, setExtrusion] = useState(0.5);
   const [insetFactor, setInsetFactor] = useState(0.25);
+  const [uvOffset, setUvOffset] = useState<[number, number]>([0, 0]);
   const [mergeTolerance, setMergeTolerance] = useState(0.0001);
   const [smoothStrength, setSmoothStrength] = useState(0.35);
   const [smoothIterations, setSmoothIterations] = useState(1);
@@ -186,6 +188,39 @@ export default function MeshEditorPanel() {
                   disabled={selectedFaceIndices.length === 0}
                   onClick={() => runMeshOperation((mesh) => deleteMeshFaces(mesh, selectedFaceIndices))}
                 >Delete selected faces</button>
+              </div>
+              <div className="mesh-tool-group">
+                <div className="mesh-tool-title">UV EDITING</div>
+                <div className="mesh-delta-fields">
+                  {(["U", "V"] as const).map((axis, index) => (
+                    <label key={axis}>
+                      <span>{axis}</span>
+                      <input
+                        aria-label={`UV offset ${axis}`}
+                        type="number"
+                        step="0.1"
+                        value={uvOffset[index]}
+                        onChange={(event) => setUvOffset((current) =>
+                          current.map((part, partIndex) =>
+                            partIndex === index ? Number(event.target.value) : part,
+                          ) as [number, number],
+                        )}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={
+                    selectedVertexIndices.length === 0 ||
+                    !object.meshData?.uvs ||
+                    !uvOffset.every(Number.isFinite)
+                  }
+                  onClick={() => runMeshOperation((mesh) =>
+                    moveMeshUVs(mesh, selectedVertexIndices, uvOffset),
+                  )}
+                >Move selected UVs</button>
+                <p className="mesh-editor-copy">Offsets UV coordinates for selected vertices. Values outside 0–1 are allowed for texture tiling.</p>
               </div>
               <div className="mesh-tool-group">
                 <div className="mesh-tool-title">INSET TRIANGLE</div>
