@@ -13,10 +13,10 @@ Status vocabulary: **Open**, **In progress**, **Done**. `Owner-pending` is reser
 ### A. Production pipeline
 
 1. **In progress** — A 3D scene renders in Chromium through Remotion ThreeCanvas and is exported frame-by-frame. CI #331 produced a real MP4 from a static cube scene; animated transform capture across multiple frames remains unverified.
-2. **In progress** — CI #331 exported an actual H.264/AAC MP4 (1920×1080, 30 fps, 1.002667 s). WebM fallback when MP4 codecs are unavailable remains untested. Evidence: run #331 artifact contains `Untitled-Project.mp4` and `ffprobe.json`.
-3. **Done** — CI #331 ffprobe evidence: H.264 video 1920×1080 at 30/1, 1.000 s; AAC audio starts at 0.000 s and lasts 1.002667 s; container duration 1.002667 s. The imported 0–0.5 s subtitle is visible in the extracted 0.25 s frame and absent in the 0.75 s frame. Full ffmpeg decode passed. Evidence: run #331 artifact.
+2. **Done** — CI #347 exported an H.264/AAC MP4 and a VP9/Opus WebM after deliberately disabling MP4 codec support. Both are 1920×1080 at 30 fps; MP4 duration 1.002667 s and WebM duration 1.020 s. Both passed ffprobe assertions and full ffmpeg decode. Evidence: run #347 artifact.
+3. **Done** — CI #347 ffprobe evidence: MP4 H.264 video 1920×1080 at 30/1, 1.000 s; AAC audio starts at 0.000 s and lasts 1.002667 s; container duration 1.002667 s. WebM VP9/Opus is 1920×1080 at 30/1 and 1.020 s; audio start is within 7 ms of video start. Captions were verified in extracted MP4 and WebM frames, and the MP4 cue boundary was checked at 0.25 s/0.75 s. Full ffmpeg decode passed.
 4. **Open** — Each scene clip selects its own animation. Current implementation chooses the editor active animation when it belongs to the scene, otherwise the first animation; clip-level assignment is not persisted.
-5. **In progress** — Export cancellation, progress, and error paths exist with unit tests. Browser cancellation/error and memory-limit fault tests remain absent.
+5. **Done** — CI #347 cancels an active browser export, verifies the Export button is restored, simulates an encoder memory-limit failure, verifies actionable recovery guidance, and confirms the viewport remains usable. Generic export errors also have unit tests. Real physical-device OOM behavior remains part of owner device testing.
 6. **In progress** — The MP4 was fully decoded by ffmpeg and identified as ISO Base Media MP4 with H.264/AAC streams. Playback in a standard external player has not yet been recorded; owner Android playback remains pending.
 
 ### B. Character animation
@@ -67,7 +67,7 @@ Status vocabulary: **Open**, **In progress**, **Done**. `Owner-pending` is reser
 
 ## Ordered backlog
 
-1. **Complete production export coverage.** Chromium now produces a real H.264/AAC MP4 with narration and timed captions; CI archives the file, ffprobe output, and extracted frames. Next test WebM fallback, cancellation/error paths, and constrained-memory behavior, then add animated scene clips and per-clip animation assignment.
+1. **Complete animated scene production and v7 data model.** Implement per-clip animation assignment and animated-frame capture, then the backup-first v6-to-v7 migration for skin bindings, persistent point/spot lights, and scene animation data. Follow with weighted deformation, rest-pose/constraint editing, and skeletal GLB round-trip tests.
 2. **Fix per-clip animation selection.** Add clip-level animation IDs to the v7 document model and render each clip with its own selected clip.
 3. **Implement v7 schema and safe migration.** Back up original project bytes before migration, migrate v1–v6, validate result, keep backup on failure, and test malformed inputs without overwriting source.
 4. **Implement skeletal deformation.** Skin binding, normalized per-vertex weights, editable weights, rest pose, pivots, transforms, constraints, and GLB round-trip.
@@ -116,11 +116,13 @@ Status: **Owner-pending**. This is not an engineering blocker and does not preve
 ## Last session
 
 - Date: 2026-12-25.
-- Last verified code head: `b2ba2de1352595b02ca781bc88ed38d0c00da4b8`; CI #331 passed on that exact commit. Subsequent documentation commits: license record `44accc356adb0826c0fe4e0c5c06fbe07187efae`; D-004 evidence update `19dca7f5de8bdc691786727bd30d74b0cf01ff42`.
-- CI #331: `npm install` reported 0 vulnerabilities; typecheck passed; 14 test files / 123 unit tests passed; production build passed; 4/4 Chromium browser tests passed; ffprobe metadata assertions and full ffmpeg decode passed.
-- Export evidence: artifact https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51752112294 contains `docs/evidence/Untitled-Project.mp4`, `ffprobe.json`, `export-frame-0.25s.png`, `export-frame-0.75s.png`, desktop/mobile/preview screenshots, and browser traces. MP4 SHA-256: `e30fd175e7aa2bd6d6c796eae2c6b12ce19a9d83c5ecaddf0bd758bae592bd36`.
-- Verified media: H.264/AAC MP4; 1920×1080; 30/1 fps; video stream 1.000 s; audio starts at 0.000 s and lasts 1.002667 s; container duration 1.002667 s. ffmpeg decoded the complete file. Manual frame inspection: caption present at 0.25 s and absent at 0.75 s.
-- What changed: added clip start/duration editing, audio start-frame editing (new audio defaults to frame 0), sequence duration recalculation, `@remotion/media` Audio component, Playwright browser export with synthetic WAV/SRT fixtures, and ffprobe/ffmpeg verification. Added `docs/THIRD_PARTY_LICENSES.md` and linked it from `DECISIONS.md`.
-- Remaining warnings: Vite still reports chunks larger than 500 kB and an ineffective dynamic import of `VideoComposition.tsx`; item 32 remains open.
-- Next task: test WebM fallback and export cancellation/error/memory handling, then implement per-clip animation selection and the backup-first v6-to-v7 migration for skinning and persistent lights.
-- `main` remains unchanged at `818a8ae5c398acf53042456ae59faf6f0ad7866c`; `studio-dev` is 333 commits ahead and 0 behind. No merge or production deployment has occurred.
+- Tested branch head: `2339266aa3910892ff01d206383af378363e5f70`; GitHub Actions #347 passed on this exact commit. `main` remains `818a8ae5c398acf53042456ae59faf6f0ad7866c`; compare reports `studio-dev` 349 commits ahead and 0 behind.
+- CI #347: `npm install` reported 0 vulnerabilities; typecheck passed; 14 test files / 125 unit tests passed; production build passed; 7/7 Chromium browser tests passed; MP4 and WebM ffprobe checks and full ffmpeg decode passed.
+- Export artifact: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51753617596. It contains `Untitled-Project.mp4`, `Untitled-Project.webm`, `ffprobe.json`, `ffprobe-webm.json`, extracted MP4/WebM frames, desktop/mobile/preview screenshots, and browser traces.
+- MP4: H.264/AAC, 1920×1080, 30/1 fps, video 1.000 s, audio start 0.000 s and duration 1.002667 s, container 1.002667 s. SHA-256 `a7ab61b3b3dc89bd9cd8d99f2213abaafdf0c7d782f3e0ab10c4d7f9e243d8d9`.
+- WebM: VP9/Opus, 1920×1080, 30/1 fps, container 1.020 s, audio start -0.007 s (within codec priming tolerance). SHA-256 `ebd7071a6795d828556e89ef9f8e7bc0de3f3812a8b0da51b28e32736d7b16fb`. Extracted WebM frame shows the timed caption.
+- Resilience evidence: active export cancellation returns the editor to idle; simulated encoder memory failure produces recovery guidance and leaves the viewport usable.
+- What changed: added WebM fallback E2E with forced MP4 codec unavailability; added cancellation and memory-failure browser tests; mapped browser memory errors to actionable feedback; added WebM ffprobe/decode and caption-frame artifacts.
+- Remaining warnings: Vite chunks above 500 kB and ineffective dynamic import of `VideoComposition.tsx`; item 32 remains open. External-player playback remains owner-pending.
+- Next task: implement per-clip animation assignment and plan the backup-first v6-to-v7 migration for skinning, persistent lights, and scene animation data.
+- No merge, production deployment, paid resource, or `main` modification has occurred.
