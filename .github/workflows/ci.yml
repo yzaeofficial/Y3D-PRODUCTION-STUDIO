@@ -61,6 +61,32 @@ jobs:
           ffmpeg -y -ss 0.75 -i "$media_file" -frames:v 1 docs/evidence/export-frame-0.75s.png
           test -s docs/evidence/export-frame-0.25s.png
           test -s docs/evidence/export-frame-0.75s.png
+      - name: Verify WebM fallback metadata and decode
+        shell: bash
+        run: |
+          set -euo pipefail
+          webm_file="$(find docs/evidence -maxdepth 1 -type f -name '*.webm' -print -quit)"
+          test -n "$webm_file"
+          ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,start_time,duration -of json "$webm_file" | tee docs/evidence/ffprobe-webm.json
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const probe = JSON.parse(fs.readFileSync("docs/evidence/ffprobe-webm.json", "utf8"));
+          const video = probe.streams.find((stream) => stream.codec_type === "video");
+          const audio = probe.streams.find((stream) => stream.codec_type === "audio");
+          if (!video || !audio) throw new Error("WebM fallback must contain video and audio streams.");
+          if (!["vp9", "vp8"].includes(video.codec_name)) throw new Error("Unexpected WebM video codec: " + video.codec_name);
+          if (audio.codec_name !== "opus") throw new Error("Unexpected WebM audio codec: " + audio.codec_name);
+          if (video.width !== 1920 || video.height !== 1080) throw new Error("Unexpected WebM resolution.");
+          if (Math.abs(Number(audio.start_time)) > 0.02) throw new Error("WebM audio does not start with the video.");
+          const [numerator, denominator] = video.r_frame_rate.split("/").map(Number);
+          if (Math.abs(numerator / denominator - 30) > 0.01) throw new Error("Unexpected WebM frame rate.");
+          const duration = Number(probe.format.duration);
+          if (duration < 0.9 || duration > 1.2) throw new Error("Unexpected WebM duration: " + duration);
+          console.log("Verified WebM", video.codec_name, audio.codec_name, duration.toFixed(3) + "s");
+          NODE
+          ffmpeg -v error -i "$webm_file" -f null -
+          ffmpeg -y -ss 0.25 -i "$webm_file" -frames:v 1 docs/evidence/webm-frame-0.25s.png
+          test -s docs/evidence/webm-frame-0.25s.png
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
