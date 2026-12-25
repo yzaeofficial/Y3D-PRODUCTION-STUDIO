@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createVideoFilename,
+  getVideoExportErrorMessage,
   getVideoExportValidationError,
   selectVideoEncodingTarget,
 } from "./video-export";
@@ -37,6 +38,23 @@ describe("video export validation", () => {
     expect(
       getVideoExportValidationError({ ...validSettings, durationInFrames: 0 }),
     ).toContain("no frames");
+  });
+});
+
+describe("getVideoExportErrorMessage", () => {
+  it("provides recovery guidance for browser memory failures", () => {
+    expect(getVideoExportErrorMessage(new RangeError("Simulated encoder memory limit"))).toContain(
+      "lower resolution or a shorter sequence",
+    );
+    expect(getVideoExportErrorMessage({ name: "QuotaExceededError", message: "Quota exceeded" })).toContain(
+      "ran out of memory",
+    );
+  });
+
+  it("preserves useful details for other export failures", () => {
+    expect(getVideoExportErrorMessage(new Error("Codec initialization failed"))).toBe(
+      "Video export failed: Codec initialization failed",
+    );
   });
 });
 
