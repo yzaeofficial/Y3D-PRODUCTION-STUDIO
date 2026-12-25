@@ -287,3 +287,15 @@ Updated: 2026-12-24
 - Remaining: actual MP4/WebM export and ffprobe verification; audio/subtitle timing; per-clip animation; v7 migration/backup; weighted skinning; remaining modeling/material/character/environment features; persistence/accessibility/tablet/large-mesh checks; bundle warning; final end-to-end and release gates.
 - Current build warning: chunks larger than 500 kB and `VideoComposition.tsx` is statically imported by `VideoTimeline.tsx` while also dynamically imported by `video-export.ts`, so it is not split as intended.
 - `main` remains untouched at `818a8ae5c398acf53042456ae59faf6f0ad7866c`; `studio-dev` is 315 commits ahead and 0 behind. No merge or production deployment.
+
+## Browser export verification update (2026-12-25)
+
+- Replaced the `Audio` re-export from `remotion` (which resolves to unsupported `Html5Audio` in client rendering) with `Audio` from `@remotion/media@4.0.550`.
+- Added clip start/duration controls and audio start-frame controls. Newly imported audio starts at frame 0 by default; sequence duration recalculates when clips/audio move or trim.
+- Added a Playwright end-to-end export test using a one-second scene clip, generated narration WAV, and SRT caption. The test exports a real MP4 and stores it under `docs/evidence/`.
+- CI #331 passed on code head `b2ba2de1352595b02ca781bc88ed38d0c00da4b8`: 14 test files / 123 tests passed, typecheck and build passed, 4/4 Chromium tests passed, ffprobe checks passed, and ffmpeg decoded the entire file.
+- Verified export: H.264/AAC MP4, 1920×1080, 30/1 fps, video duration 1.000 s, audio starts at 0.000 s and duration 1.002667 s, container duration 1.002667 s. MP4 SHA-256 `e30fd175e7aa2bd6d6c796eae2c6b12ce19a9d83c5ecaddf0bd758bae592bd36`.
+- Extracted frame inspection confirms the 0–0.5 s caption appears at 0.25 s and is absent at 0.75 s. Artifact: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51752112294.
+- Added `docs/THIRD_PARTY_LICENSES.md` documenting Remotion Free License conditions, Mediabunny MPL-2.0 obligations, encoder notices, and excluded GPL FFmpeg core.
+- Remaining: WebM fallback, export cancellation/error/memory tests, animation-frame capture, per-clip animation assignment, and all v7/modeling/rigging/environment/quality tasks. External-player playback remains unverified.
+- Vite warnings remain: chunks above 500 kB and ineffective dynamic import of `VideoComposition.tsx`.
