@@ -22,6 +22,7 @@ import type {
   TransformMode,
   SubtitleCue,
   VideoAudioTrack,
+  VideoSceneClip,
   AnimationInterpolation,
 } from "../types/project";
 
@@ -74,6 +75,7 @@ interface EditorState {
   updateSceneEnvironment: (patch: Partial<SceneEnvironment>) => void;
   updateSceneCamera: (patch: Partial<SceneCamera>) => void;
   addSceneClip: (durationFrames?: number) => void;
+  updateSceneClip: (id: string, patch: Partial<Pick<VideoSceneClip, "name" | "startFrame" | "durationFrames">>) => void;
   removeSceneClip: (id: string) => void;
   addAudioTrack: (track: VideoAudioTrack) => void;
   removeAudioTrack: (id: string) => void;
@@ -977,6 +979,37 @@ export const useEditorStore = create<EditorState>((set) => ({
       };
     }),
 
+  updateSceneClip: (id, patch) =>
+    set((state) => ({
+      ...withDocumentEdit(state, (project) => {
+        const clips = project.video.clips.map((clip) =>
+          clip.id === id
+            ? {
+                ...clip,
+                ...patch,
+                startFrame: patch.startFrame === undefined
+                  ? clip.startFrame
+                  : Math.max(0, Math.min(1_000_000, Math.floor(Number(patch.startFrame) || 0))),
+                durationFrames: patch.durationFrames === undefined
+                  ? clip.durationFrames
+                  : Math.max(1, Math.min(100_000, Math.floor(Number(patch.durationFrames) || 1))),
+              }
+            : clip,
+        );
+        const clipEnd = clips.reduce((end, clip) => Math.max(end, clip.startFrame + clip.durationFrames), 0);
+        const audioEnd = project.video.audioTracks.reduce((end, track) => Math.max(end, track.startFrame + track.durationFrames), 0);
+        const subtitleEnd = project.video.subtitles.reduce((end, cue) => Math.max(end, cue.endFrame), 0);
+        return {
+          ...project,
+          video: {
+            ...project.video,
+            clips,
+            durationFrames: Math.max(clipEnd, audioEnd, subtitleEnd),
+          },
+        };
+      }),
+    })),
+
   removeSceneClip: (id) =>
     set((state) => ({
       ...withDocumentEdit(state, (project) => {
@@ -1030,15 +1063,30 @@ export const useEditorStore = create<EditorState>((set) => ({
 
   updateAudioTrack: (id, patch) =>
     set((state) => ({
-      ...withDocumentEdit(state, (project) => ({
-        ...project,
-        video: {
-          ...project.video,
-          audioTracks: project.video.audioTracks.map((track) =>
-            track.id === id ? { ...track, ...patch } : track,
-          ),
-        },
-      })),
+      ...withDocumentEdit(state, (project) => {
+        const audioTracks = project.video.audioTracks.map((track) =>
+          track.id === id
+            ? {
+                ...track,
+                ...patch,
+                startFrame: patch.startFrame === undefined
+                  ? track.startFrame
+                  : Math.max(0, Math.min(1_000_000, Math.floor(Number(patch.startFrame) || 0))),
+              }
+            : track,
+        );
+        const clipEnd = project.video.clips.reduce((end, clip) => Math.max(end, clip.startFrame + clip.durationFrames), 0);
+        const audioEnd = audioTracks.reduce((end, track) => Math.max(end, track.startFrame + track.durationFrames), 0);
+        const subtitleEnd = project.video.subtitles.reduce((end, cue) => Math.max(end, cue.endFrame), 0);
+        return {
+          ...project,
+          video: {
+            ...project.video,
+            audioTracks,
+            durationFrames: Math.max(clipEnd, audioEnd, subtitleEnd),
+          },
+        };
+      }),
     })),
 
   addSubtitleCues: (cues) =>
