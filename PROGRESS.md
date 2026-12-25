@@ -299,3 +299,14 @@ Updated: 2026-12-24
 - Added `docs/THIRD_PARTY_LICENSES.md` documenting Remotion Free License conditions, Mediabunny MPL-2.0 obligations, encoder notices, and excluded GPL FFmpeg core.
 - Remaining: WebM fallback, export cancellation/error/memory tests, animation-frame capture, per-clip animation assignment, and all v7/modeling/rigging/environment/quality tasks. External-player playback remains unverified.
 - Vite warnings remain: chunks above 500 kB and ineffective dynamic import of `VideoComposition.tsx`.
+
+## Export fallback and resilience update (2026-12-25)
+
+- Added a real WebM fallback browser test that disables MP4 codec support and exports VP9/Opus with narration and a timed SRT caption.
+- CI #347 passed on `studio-dev` head `2339266aa3910892ff01d206383af378363e5f70`: 14 test files / 125 unit tests, typecheck, production build, 7/7 Chromium browser tests, MP4 and WebM ffprobe checks, and full ffmpeg decoding.
+- MP4 evidence: H.264/AAC, 1920×1080, 30 fps, video 1.000 s, audio starts at 0.000 s and lasts 1.002667 s, container 1.002667 s. SHA-256 `a7ab61b3b3dc89bd9cd8d99f2213abaafdf0c7d782f3e0ab10c4d7f9e243d8d9`.
+- WebM evidence: VP9/Opus, 1920×1080, 30 fps, container 1.020 s, audio start -0.007 s within codec priming tolerance. SHA-256 `ebd7071a6795d828556e89ef9f8e7bc0de3f3812a8b0da51b28e32736d7b16fb`. Extracted frame shows caption.
+- Added browser cancellation and simulated encoder memory-limit tests; cancellation restores idle controls, and memory failure provides recovery guidance while keeping the viewport usable.
+- CI evidence/artifacts: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51753617596.
+- Remaining: animated-frame capture, per-clip animation assignment, v7 migration and weighted skinning, persistent lights, remaining modeling/material/character/environment work, persistence/accessibility/tablet/large-mesh checks, bundle warnings, full acceptance project, and owner Android external-player check.
+- Vite warnings remain: chunks above 500 kB and ineffective dynamic import of `VideoComposition.tsx`.
