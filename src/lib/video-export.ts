@@ -76,8 +76,13 @@ export function getVideoExportValidationError(
 }
 
 export function getVideoExportErrorMessage(error: unknown): string {
-  const name = error instanceof Error ? error.name : "";
-  const message = error instanceof Error ? error.message : String(error || "Unknown rendering error.");
+  const details = error && typeof error === "object"
+    ? error as { name?: unknown; message?: unknown }
+    : null;
+  const name = error instanceof Error ? error.name : String(details?.name ?? "");
+  const message = error instanceof Error
+    ? error.message
+    : String(details?.message ?? error ?? "Unknown rendering error.");
   if (
     name === "QuotaExceededError" ||
     /out of memory|memory limit|allocation failed|quota exceeded/i.test(message)
