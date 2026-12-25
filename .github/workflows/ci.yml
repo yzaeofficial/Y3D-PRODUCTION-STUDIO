@@ -25,6 +25,35 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run browser verification
         run: npm run test:e2e
+      - name: Install ffmpeg for exported-media verification
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Verify exported video metadata and decode
+        shell: bash
+        run: |
+          set -euo pipefail
+          media_file="$(find docs/evidence -maxdepth 1 -type f \\( -name '*.mp4' -o -name '*.webm' \\) -print -quit)"
+          test -n "$media_file"
+          ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,r_frame_rate -of json "$media_file" | tee docs/evidence/ffprobe.json
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const probe = JSON.parse(fs.readFileSync("docs/evidence/ffprobe.json", "utf8"));
+          const video = probe.streams.find((stream) => stream.codec_type === "video");
+          const audio = probe.streams.find((stream) => stream.codec_type === "audio");
+          if (!video || !audio) throw new Error("Export must contain both video and audio streams.");
+          if (video.width !== 1920 || video.height !== 1080) throw new Error("Unexpected video resolution.");
+          const [numerator, denominator] = video.r_frame_rate.split("/").map(Number);
+          if (!Number.isFinite(numerator / denominator) || Math.abs(numerator / denominator - 30) > 0.01) {
+            throw new Error("Unexpected video frame rate: " + video.r_frame_rate);
+          }
+          const duration = Number(probe.format.duration);
+          if (!Number.isFinite(duration) || duration < 0.9 || duration > 1.2) {
+            throw new Error("Unexpected exported duration: " + probe.format.duration);
+          }
+          console.log("Verified", video.codec_name, audio.codec_name, duration.toFixed(3) + "s", video.width + "x" + video.height, video.r_frame_rate);
+          NODE
+          ffmpeg -v error -i "$media_file" -f null -
+          ffmpeg -y -ss 0.25 -i "$media_file" -frames:v 1 docs/evidence/export-frame-0.25s.png
+          test -s docs/evidence/export-frame-0.25s.png
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
