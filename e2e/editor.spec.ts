@@ -40,6 +40,29 @@ test("mobile editor remains usable without horizontal page overflow", async ({ p
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
   }));
+  if (dimensions.content > dimensions.viewport + 1) {
+    const overflow = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("body *"))
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName,
+            className: typeof element.className === "string" ? element.className : "",
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+            clientWidth: element.clientWidth,
+            scrollWidth: element.scrollWidth,
+            overflowX: style.overflowX,
+          };
+        })
+        .filter((element) => element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1)
+        .sort((left, right) => right.right - left.right)
+        .slice(0, 20),
+    );
+    console.log("mobile-overflow-debug", JSON.stringify(overflow));
+  }
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
   const canvasBounds = await page.locator(".viewport-frame canvas").first().boundingBox();
   expect(canvasBounds?.width ?? 0).toBeGreaterThan(280);
