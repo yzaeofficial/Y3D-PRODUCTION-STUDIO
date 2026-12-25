@@ -12,12 +12,12 @@ Status vocabulary: **Open**, **In progress**, **Done**. `Owner-pending` is reser
 
 ### A. Production pipeline
 
-1. **In progress** — A 3D scene renders in Chromium through Remotion ThreeCanvas. Browser evidence: CI #313 video-preview screenshot shows the scene in the Remotion Player; frame-by-frame animation capture across multiple animated frames remains unverified.
-2. **In progress** — Exporter implements H.264/AAC MP4 preflight and WebM fallback; exporter unit tests pass. CI #313 verifies the preview only; no actual exported media file or external playback evidence yet.
-3. **Open** — Audio/video synchronization and subtitle timing verified using ffprobe or equivalent for duration, resolution, frame rate, audio track, and subtitle timing. Real-file verification absent.
+1. **In progress** — A 3D scene renders in Chromium through Remotion ThreeCanvas and is exported frame-by-frame. CI #331 produced a real MP4 from a static cube scene; animated transform capture across multiple frames remains unverified.
+2. **In progress** — CI #331 exported an actual H.264/AAC MP4 (1920×1080, 30 fps, 1.002667 s). WebM fallback when MP4 codecs are unavailable remains untested. Evidence: run #331 artifact contains `Untitled-Project.mp4` and `ffprobe.json`.
+3. **Done** — CI #331 ffprobe evidence: H.264 video 1920×1080 at 30/1, 1.000 s; AAC audio starts at 0.000 s and lasts 1.002667 s; container duration 1.002667 s. The imported 0–0.5 s subtitle is visible in the extracted 0.25 s frame and absent in the 0.75 s frame. Full ffmpeg decode passed. Evidence: run #331 artifact.
 4. **Open** — Each scene clip selects its own animation. Current implementation chooses the editor active animation when it belongs to the scene, otherwise the first animation; clip-level assignment is not persisted.
 5. **In progress** — Export cancellation, progress, and error paths exist with unit tests. Browser cancellation/error and memory-limit fault tests remain absent.
-6. **Open** — Exported file plays in a standard external player and the test is recorded.
+6. **In progress** — The MP4 was fully decoded by ffmpeg and identified as ISO Base Media MP4 with H.264/AAC streams. Playback in a standard external player has not yet been recorded; owner Android playback remains pending.
 
 ### B. Character animation
 
@@ -67,7 +67,7 @@ Status vocabulary: **Open**, **In progress**, **Done**. `Owner-pending` is reser
 
 ## Ordered backlog
 
-1. **Verify actual media export in Chromium.** Playwright now covers desktop create/save/reload, mobile viewport/dock behavior, and Remotion 3D preview; screenshots are archived under `docs/evidence/` in CI artifact #313. Next add a short real export, save the downloaded file, install/use ffprobe in CI, and verify container, codec, duration, resolution, frame rate, audio stream, and subtitle timing.
+1. **Complete production export coverage.** Chromium now produces a real H.264/AAC MP4 with narration and timed captions; CI archives the file, ffprobe output, and extracted frames. Next test WebM fallback, cancellation/error paths, and constrained-memory behavior, then add animated scene clips and per-clip animation assignment.
 2. **Fix per-clip animation selection.** Add clip-level animation IDs to the v7 document model and render each clip with its own selected clip.
 3. **Implement v7 schema and safe migration.** Back up original project bytes before migration, migrate v1–v6, validate result, keep backup on failure, and test malformed inputs without overwriting source.
 4. **Implement skeletal deformation.** Skin binding, normalized per-vertex weights, editable weights, rest pose, pivots, transforms, constraints, and GLB round-trip.
@@ -85,14 +85,15 @@ Status vocabulary: **Open**, **In progress**, **Done**. `Owner-pending` is reser
 - [D-001 — Project format v7](../DECISIONS.md#d-001--project-document-format-v7): owner-approved.
 - [D-002 — Weighted skeletal deformation](../DECISIONS.md#d-002--weighted-skeletal-deformation): owner-approved.
 - [D-003 — Persistent lights and per-clip animation](../DECISIONS.md#d-003--persistent-scene-lights-and-clip-animation-assignment): owner-approved.
-- [D-004 — Remotion and Mediabunny licensing](../DECISIONS.md#d-004--remotion-browser-renderer-and-mediabunny): owner-approved; 3D preview is browser-verified, actual exported media remains unverified.
+- [D-004 — Remotion and Mediabunny licensing](../DECISIONS.md#d-004--remotion-browser-renderer-and-mediabunny): owner-approved; MP4 export verified by CI #331. License obligations are recorded in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - [D-005 — No paid services/resources](../DECISIONS.md#d-005--no-paid-services-or-paid-resources): hard limit.
 - [D-006 — Conditional merge and production authorization](../DECISIONS.md#d-006--merge-and-production-release-authorization): owner-approved after gates.
+- [Third-party license obligations](THIRD_PARTY_LICENSES.md): Remotion Free License and Mediabunny/encoder notices.
 
 ## Known blockers and constraints
 
 - The previous progress log records a Vercel Hobby daily deployment quota error (HTTP 402, `api-deployments-free-per-day`) and an exhausted 24-hour window. No billing or plan changes are allowed. Retry later; if preview deployment remains unavailable, use a free, local/CI browser test as an additional engineering check but do not waive the required preview gate.
-- The current container still cannot resolve GitHub, so local checkout/npm execution is unavailable. GitHub Actions now runs Chromium through Playwright and archives screenshots/traces; do not claim exported-file playback until the downloaded media is inspected.
+- The current container still cannot resolve GitHub, so local checkout/npm execution is unavailable. GitHub Actions now runs Chromium through Playwright and archives screenshots, exported media, ffprobe metadata, and extracted frames. External-player playback remains unverified.
 - Current source remains project format v6. Owner has approved v7; implement the backup-first migration and test matrix before adding persistent skinning, lights, and per-clip animation fields.
 - No secrets were found in the inspected files in this session. Full history/diff secret scanning remains a merge-gate task.
 - No production deployment, merge, paid resource, or main-branch modification has been made.
@@ -115,10 +116,11 @@ Status: **Owner-pending**. This is not an engineering blocker and does not preve
 ## Last session
 
 - Date: 2026-12-25.
-- Branch: `studio-dev` head `edb257e2b5ad8a30fd680d864b50077ae4bf5014`; `main` remains unchanged at `818a8ae5c398acf53042456ae59faf6f0ad7866c`. GitHub compare reports `studio-dev` 315 commits ahead, 0 behind.
-- CI evidence: run #313 passed on the exact branch head above. `npm install` reported 0 vulnerabilities; TypeScript typecheck passed; 14 test files / 122 unit tests passed; production build passed; Chromium Playwright browser suite passed 3/3.
-- Browser evidence: CI artifact `y3d-browser-evidence` for run #313 contains `docs/evidence/browser-desktop.png`, `docs/evidence/browser-mobile.png`, and `docs/evidence/browser-video-preview.png`. Run URL: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51749728267.
-- What changed: created `DECISIONS.md` and this finish plan; added pinned Playwright, Chromium CI setup, desktop create/save/reload test, mobile viewport/dock test, and Remotion 3D preview test; added Vite preview script; corrected mobile default dock behavior and constrained collapsed dock/toolbar layout. Browser tests now verify the preview canvas has WebGL.
-- Remaining warning: Vite still reports chunks larger than 500 kB and an ineffective dynamic import for `VideoComposition.tsx` (statically imported by `VideoTimeline.tsx` and dynamically imported by `video-export.ts`). This is DoD item 32 and remains open.
-- Next task: add a real short browser video export test, archive the downloaded file, and verify it with ffprobe before proceeding to v7 migration and per-clip animation assignment.
-- No merge, production deployment, paid resource, or `main` modification has occurred.
+- Last verified code head: `b2ba2de1352595b02ca781bc88ed38d0c00da4b8`; CI #331 passed on that exact commit. Subsequent documentation commits: license record `44accc356adb0826c0fe4e0c5c06fbe07187efae`; D-004 evidence update `19dca7f5de8bdc691786727bd30d74b0cf01ff42`.
+- CI #331: `npm install` reported 0 vulnerabilities; typecheck passed; 14 test files / 123 unit tests passed; production build passed; 4/4 Chromium browser tests passed; ffprobe metadata assertions and full ffmpeg decode passed.
+- Export evidence: artifact https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51752112294 contains `docs/evidence/Untitled-Project.mp4`, `ffprobe.json`, `export-frame-0.25s.png`, `export-frame-0.75s.png`, desktop/mobile/preview screenshots, and browser traces. MP4 SHA-256: `e30fd175e7aa2bd6d6c796eae2c6b12ce19a9d83c5ecaddf0bd758bae592bd36`.
+- Verified media: H.264/AAC MP4; 1920×1080; 30/1 fps; video stream 1.000 s; audio starts at 0.000 s and lasts 1.002667 s; container duration 1.002667 s. ffmpeg decoded the complete file. Manual frame inspection: caption present at 0.25 s and absent at 0.75 s.
+- What changed: added clip start/duration editing, audio start-frame editing (new audio defaults to frame 0), sequence duration recalculation, `@remotion/media` Audio component, Playwright browser export with synthetic WAV/SRT fixtures, and ffprobe/ffmpeg verification. Added `docs/THIRD_PARTY_LICENSES.md` and linked it from `DECISIONS.md`.
+- Remaining warnings: Vite still reports chunks larger than 500 kB and an ineffective dynamic import of `VideoComposition.tsx`; item 32 remains open.
+- Next task: test WebM fallback and export cancellation/error/memory handling, then implement per-clip animation selection and the backup-first v6-to-v7 migration for skinning and persistent lights.
+- `main` remains unchanged at `818a8ae5c398acf53042456ae59faf6f0ad7866c`; `studio-dev` is 333 commits ahead and 0 behind. No merge or production deployment has occurred.
