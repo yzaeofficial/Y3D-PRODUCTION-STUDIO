@@ -153,6 +153,10 @@ test("exports a playable video with synchronized audio and burned-in subtitles",
   await sequenceScrubber.focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator(".video-subtitle-preview")).toContainText("Browser export verification");
+  for (let frame = 0; frame < 15; frame += 1) {
+    await page.keyboard.press("ArrowRight");
+  }
+  await expect(page.locator(".video-subtitle-preview")).not.toContainText("Browser export verification");
 
   const downloadPromise = page.waitForEvent("download", { timeout: 180_000 });
   await page.getByRole("button", { name: "Export Video" }).click();
