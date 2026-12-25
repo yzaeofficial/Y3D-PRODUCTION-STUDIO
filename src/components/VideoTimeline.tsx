@@ -108,6 +108,7 @@ export default function VideoTimeline() {
   const activeAnimationId = useEditorStore((state) => state.activeAnimationId);
   const projectName = useEditorStore((state) => state.project.name);
   const addSceneClip = useEditorStore((state) => state.addSceneClip);
+  const updateSceneClip = useEditorStore((state) => state.updateSceneClip);
   const removeSceneClip = useEditorStore((state) => state.removeSceneClip);
   const addAudioTrack = useEditorStore((state) => state.addAudioTrack);
   const removeAudioTrack = useEditorStore((state) => state.removeAudioTrack);
@@ -216,7 +217,7 @@ export default function VideoTimeline() {
       if (file.size > 25 * 1024 * 1024) throw new Error("Audio imports are limited to 25 MB per file.");
       const [dataUrl, duration] = await Promise.all([readFileAsDataUrl(file), readAudioDuration(file)]);
       const durationFrames = Math.max(1, Math.ceil(duration * video.fps));
-      const startFrame = video.durationFrames;
+      const startFrame = 0;
       addAudioTrack({
         id: createId(),
         name: file.name.replace(/\\.[^.]+$/, "") || "Audio",
@@ -383,8 +384,20 @@ export default function VideoTimeline() {
             <span className="video-track-mark scene-mark" />
             <div className="video-track-info">
               <strong>{clip.name}</strong>
-              <small>{sceneById.get(clip.sceneId)?.name ?? "Missing scene"} · frame {clip.startFrame} · {clip.durationFrames} frames</small>
+              <small>{sceneById.get(clip.sceneId)?.name ?? "Missing scene"}</small>
             </div>
+            <label className="video-track-frame-field">
+              <span>START</span>
+              <input type="number" min="0" max="1000000" value={clip.startFrame}
+                aria-label={`Start frame for ${clip.name} clip`}
+                onChange={(event) => updateSceneClip(clip.id, { startFrame: Number(event.target.value) })} />
+            </label>
+            <label className="video-track-frame-field">
+              <span>LENGTH</span>
+              <input type="number" min="1" max="100000" value={clip.durationFrames}
+                aria-label={`Duration for ${clip.name} clip`}
+                onChange={(event) => updateSceneClip(clip.id, { durationFrames: Number(event.target.value) })} />
+            </label>
             <button type="button" className="video-remove-button" onClick={() => removeSceneClip(clip.id)} aria-label={`Remove ${clip.name} clip`}>×</button>
           </div>
         ))}
@@ -396,8 +409,14 @@ export default function VideoTimeline() {
             <span className="video-track-mark audio-mark" />
             <div className="video-track-info">
               <strong>{track.name}</strong>
-              <small>{track.sourceName} · frame {track.startFrame} · {track.durationFrames} frames</small>
+              <small>{track.sourceName} · {track.durationFrames} frames</small>
             </div>
+            <label className="video-track-frame-field">
+              <span>START</span>
+              <input type="number" min="0" max="1000000" value={track.startFrame}
+                aria-label={`Start frame for ${track.name}`}
+                onChange={(event) => updateAudioTrack(track.id, { startFrame: Number(event.target.value) })} />
+            </label>
             <audio className="video-audio-preview" controls preload="none" src={track.dataUrl} aria-label={`Preview ${track.name}`} />
             <label className="video-volume">
               <span>VOL</span>
