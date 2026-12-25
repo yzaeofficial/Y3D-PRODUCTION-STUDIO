@@ -34,12 +34,20 @@ test("mobile editor remains usable without horizontal page overflow", async ({ p
   await page.goto("/");
   await expect(page.getByText("PROJECT READY")).toBeVisible();
   await expect(page.locator(".viewport-frame canvas").first()).toBeVisible();
+  const propertiesDock = page.locator(".right-dock");
+  await expect(propertiesDock).toHaveClass(/closed/);
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
+  const canvasBounds = await page.locator(".viewport-frame canvas").first().boundingBox();
+  expect(canvasBounds?.width ?? 0).toBeGreaterThan(280);
   await page.screenshot({ path: "docs/evidence/browser-mobile.png", fullPage: true });
+  await page.getByRole("button", { name: "Toggle properties panel" }).click();
+  await expect(propertiesDock).toHaveClass(/open/);
+  await page.getByRole("button", { name: "Toggle properties panel" }).click();
+  await expect(propertiesDock).toHaveClass(/closed/);
 });
 
 test("video timeline mounts a frame-synchronized 3D scene preview", async ({ page }) => {
