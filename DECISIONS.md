@@ -38,3 +38,13 @@
 - **Reason:** Release should be evidence-backed and rollback-capable.
 - **Constraints:** Never force-push/rewrite/delete main; create a backup tag before merge; preview and smoke-test before production; roll back if production verification fails.
 - **Implementation:** Pending.
+
+## D-007 — Project format v7 and backup-first migration
+
+- **Status:** Owner-approved; implementation in progress.
+- **Decision:** Advance the `.y3d` document format from v6 to v7. Persist scene point/spot lights, per-scene-clip animation assignment, mesh skin bindings (four influences per vertex plus inverse bind matrices), bone rest transforms/pivots/constraints, and bone animation tracks.
+- **Migration defaults:** v1–v6 projects migrate sequentially to v7. Existing scenes receive an empty light list; existing clips select the first animation in their scene or `null`; existing bones receive rest transforms derived from their bound-part centers, zero rotation, unit scale, and empty constraints; existing animation clips receive empty bone tracks; existing meshes remain unskinned unless they contain valid binding data.
+- **Backup-first rule:** `migrateProject()` returns the migrated project and an immutable JSON backup of the original input. Persistence stores that backup under a separate `backup:` key in the existing IndexedDB `projects` object store (or localStorage fallback) before overwriting the original project record. If backup storage fails, migration aborts and the original record remains unchanged. No destructive cleanup of backups.
+- **Compatibility:** `parseProject()` remains a pure parser/migrator. The v7 parser rejects malformed references, invalid skin-weight arrays, invalid bone/scene links, and unsupported versions. v1–v6 fixtures must pass migration tests; v7 round-trip tests must pass.
+- **Reason:** v7 is required for the approved rigging, lighting, and per-clip animation features. A separate backup key avoids an IndexedDB schema upgrade and makes migration rollback data independent of the active project record.
+- **Implementation record:** See [v7 schema and migration contract](docs/V7_SCHEMA.md).
