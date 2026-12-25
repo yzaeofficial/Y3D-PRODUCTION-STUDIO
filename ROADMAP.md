@@ -511,3 +511,14 @@ Stage status is evidence-based and does not mean the stages meet their complete 
 - Browser evidence and the MP4 are archived in run #331: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51752112294.
 - License obligations are recorded in `docs/THIRD_PARTY_LICENSES.md`; Remotion and Mediabunny versions are pinned to the approved stack.
 - Next: test WebM fallback and export failure/cancellation/memory behavior; then implement per-clip animation selection and v7 migration.
+
+---
+
+## Export fallback and resilience update (2026-12-25)
+
+- CI #347 verifies real MP4 H.264/AAC and WebM VP9/Opus browser exports, including narration and timed captions. MP4 and WebM passed ffprobe assertions and full ffmpeg decode.
+- WebM fallback is tested by forcing MP4 codecs unavailable in Chromium and verifying the actual downloaded `.webm` file.
+- Browser resilience tests verify active export cancellation and simulated encoder memory failure feedback without losing the editor viewport.
+- 14 unit-test files / 125 tests, typecheck, production build, and 7/7 Chromium browser tests passed.
+- Evidence: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51753617596.
+- Next: per-clip animation assignment and backup-first v6-to-v7 migration, followed by weighted skeletal deformation, persistent lights, and remaining production features.
