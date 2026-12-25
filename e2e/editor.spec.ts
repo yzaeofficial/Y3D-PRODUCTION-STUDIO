@@ -199,6 +199,16 @@ test("falls back to a playable WebM when MP4 codecs are unavailable", async ({ p
     buffer: createWavBuffer(),
   });
   await expect(page.locator(".video-status")).toContainText("Imported narration.wav");
+  await page.locator('input[type="file"][accept=".srt,text/plain"]').setInputFiles({
+    name: "captions.srt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("1\\n00:00:00,000 --> 00:00:00,500\\nWebM fallback caption\\n", "utf8"),
+  });
+  await expect(page.locator(".video-status")).toContainText("Imported 1 subtitle cue");
+  const sequenceScrubber = page.locator(".video-preview-row input[type='range']");
+  await sequenceScrubber.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".video-subtitle-preview")).toContainText("WebM fallback caption");
 
   const downloadPromise = page.waitForEvent("download", { timeout: 180_000 });
   await page.getByRole("button", { name: "Export Video" }).click();
