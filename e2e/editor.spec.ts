@@ -146,7 +146,7 @@ test("exports a playable video with synchronized audio and burned-in subtitles",
   await page.locator('input[type="file"][accept=".srt,text/plain"]').setInputFiles({
     name: "captions.srt",
     mimeType: "text/plain",
-    buffer: Buffer.from("1\\n00:00:00,000 --> 00:00:00,500\\nBrowser export verification\\n", "utf8"),
+    buffer: Buffer.from("1\n00:00:00,000 --> 00:00:00,500\nBrowser export verification\n", "utf8"),
   });
   await expect(page.locator(".video-status")).toContainText("Imported 1 subtitle cue");
   const sequenceScrubber = page.locator(".video-preview-row input[type='range']");
@@ -159,7 +159,7 @@ test("exports a playable video with synchronized audio and burned-in subtitles",
   await expect(page.locator(".video-status")).toContainText(/export complete/i, { timeout: 180_000 });
   const download = await downloadPromise;
   const filename = download.suggestedFilename();
-  expect(filename).toMatch(/\\.(mp4|webm)$/i);
+  expect(filename).toMatch(/\.(mp4|webm)$/i);
   await download.saveAs(join("docs/evidence", filename));
   expect(pageErrors).toEqual([]);
 });
