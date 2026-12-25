@@ -486,3 +486,17 @@ Stage status is evidence-based and does not mean the stages meet their complete 
 - Environments: four tested presets (studio, sunset, overcast, night).
 - Video: Remotion Player preview renders actual scene clips, selected scene camera target, active animation where available, audio and subtitle cues on one frame clock. The browser exporter prefers H.264/AAC MP4 and checks VP9/Opus then VP8/Opus WebM when MP4 cannot be encoded. It uses the same 3D composition, audio tracks, and subtitle cues as the preview, with progress, cancellation, and format-correct downloads.
 - Verification: GitHub Actions #231 passed `npm install` (117 packages added, 0 vulnerabilities), `npm run typecheck`, `npm test` (13 files / 99 tests), and `npm run build` on code head `d5d72a34281e827283d9ae8b5a780e9b0d6f860c`. The build still warns about chunks above 500 kB; the lazy video workspace is about 390.77 kB (122.26 kB gzip), with the AAC encoder in a separate on-demand chunk. Browser export and final media playback have not yet been verified.
+
+---
+
+## Finish-cycle status update (2026-12-25)
+
+- Browser verification infrastructure is now implemented in `.github/workflows/ci.yml`, `playwright.config.ts`, and `e2e/editor.spec.ts`.
+- Verified by GitHub Actions #313 on `studio-dev` head `edb257e2b5ad8a30fd680d864b50077ae4bf5014`: 14 unit-test files / 122 tests, typecheck, production build, and 3 Chromium browser tests all passed.
+- Browser tests currently cover desktop object creation/save/reload, mobile viewport and properties-dock behavior, and Remotion ThreeCanvas preview rendering. Evidence screenshots are archived in the run #313 artifact.
+- This does not yet verify actual MP4/WebM output, audio/subtitle synchronization, external media playback, or the full final acceptance project.
+- The project document remains v6. The owner has approved v7 and related data structures; migration must be backup-first and tested before persistent v7 features are added.
+- Remaining high-priority work is actual browser video export verification, per-clip animation assignment, v7 migration and skinning, modeling/material completion, environment/light/camera tools, persistence and accessibility, performance, and final end-to-end/release gates.
+- Mobile default now collapses the properties dock and avoids horizontal page overflow. Tablet layout remains unverified.
+- Vite still warns about chunks above 500 kB and an ineffective dynamic import of `VideoComposition.tsx`; see `docs/FINISH_PLAN.md` item 32.
+- Owner Android test remains Owner-pending and is not an engineering blocker. Exact steps are in `docs/FINISH_PLAN.md`.
