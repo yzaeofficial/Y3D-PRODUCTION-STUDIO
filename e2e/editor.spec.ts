@@ -205,6 +205,6 @@ test("falls back to a playable WebM when MP4 codecs are unavailable", async ({ p
   await expect(page.locator(".video-status")).toContainText(/export complete/i, { timeout: 180_000 });
   const download = await downloadPromise;
   const filename = download.suggestedFilename();
-  expect(filename).toMatch(/\\.webm$/i);
+  expect(filename.toLowerCase().endsWith(".webm")).toBe(true);
   await download.saveAs(join("docs/evidence", filename));
 });
