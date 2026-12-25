@@ -1,5 +1,32 @@
 import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+
+function createWavBuffer(durationSeconds = 0.5): Buffer {
+  const sampleRate = 8_000;
+  const sampleCount = Math.floor(sampleRate * durationSeconds);
+  const dataLength = sampleCount * 2;
+  const buffer = Buffer.alloc(44 + dataLength);
+  buffer.write("RIFF", 0);
+  buffer.writeUInt32LE(36 + dataLength, 4);
+  buffer.write("WAVE", 8);
+  buffer.write("fmt ", 12);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * 2, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write("data", 36);
+  buffer.writeUInt32LE(dataLength, 40);
+  for (let index = 0; index < sampleCount; index += 1) {
+    const sample = Math.round(Math.sin((2 * Math.PI * 440 * index) / sampleRate) * 2_000);
+    buffer.writeInt16LE(sample, 44 + index * 2);
+  }
+  return buffer;
+}
+
 
 test.beforeAll(async () => {
   await mkdir("docs/evidence", { recursive: true });
@@ -91,5 +118,48 @@ test("video timeline mounts a frame-synchronized 3D scene preview", async ({ pag
   });
   expect(hasWebGL).toBe(true);
   await page.screenshot({ path: "docs/evidence/browser-video-preview.png", fullPage: true });
+  expect(pageErrors).toEqual([]);
+});
+
+test("exports a playable video with synchronized audio and burned-in subtitles", async ({ page }) => {
+  test.setTimeout(180_000);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+  await expect(page.getByText("PROJECT READY")).toBeVisible();
+  await page.getByRole("button", { name: "Video timeline" }).click();
+  await page.getByRole("button", { name: /Add scene/ }).click();
+
+  const clipDuration = page.getByRole("spinbutton", { name: "Duration for Scene clip" });
+  await clipDuration.fill("30");
+  await expect(clipDuration).toHaveValue("30");
+
+  await page.locator('input[type="file"][accept="audio/*"]').setInputFiles({
+    name: "narration.wav",
+    mimeType: "audio/wav",
+    buffer: createWavBuffer(),
+  });
+  await expect(page.locator(".video-status")).toContainText("Imported narration.wav");
+  await expect(page.getByRole("spinbutton", { name: "Start frame for narration" })).toHaveValue("0");
+
+  await page.locator('input[type="file"][accept=".srt,text/plain"]').setInputFiles({
+    name: "captions.srt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("1\\n00:00:00,000 --> 00:00:00,500\\nBrowser export verification\\n", "utf8"),
+  });
+  await expect(page.locator(".video-status")).toContainText("Imported 1 subtitle cue");
+  const sequenceScrubber = page.locator(".video-preview-row input[type='range']");
+  await sequenceScrubber.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".video-subtitle-preview")).toContainText("Browser export verification");
+
+  const downloadPromise = page.waitForEvent("download", { timeout: 180_000 });
+  await page.getByRole("button", { name: "Export Video" }).click();
+  await expect(page.locator(".video-status")).toContainText(/export complete/i, { timeout: 180_000 });
+  const download = await downloadPromise;
+  const filename = download.suggestedFilename();
+  expect(filename).toMatch(/\\.(mp4|webm)$/i);
+  await download.saveAs(join("docs/evidence", filename));
   expect(pageErrors).toEqual([]);
 });
