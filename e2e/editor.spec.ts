@@ -218,3 +218,50 @@ test("falls back to a playable WebM when MP4 codecs are unavailable", async ({ p
   expect(filename.toLowerCase().endsWith(".webm")).toBe(true);
   await download.saveAs(join("docs/evidence", filename));
 });
+
+test("cancels an active export without leaving the editor busy", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+  await expect(page.getByText("PROJECT READY")).toBeVisible();
+  await page.getByRole("button", { name: "Video timeline" }).click();
+  await page.getByRole("button", { name: /Add scene/ }).click();
+  await page.getByRole("spinbutton", { name: "Duration for Scene clip" }).fill("600");
+  await page.getByRole("button", { name: "Export Video" }).click();
+  await expect(page.locator(".video-status")).toContainText(/Rendering (MP4|WEBM):/, { timeout: 60_000 });
+  await page.locator(".cancel-export-button").click();
+  await expect(page.locator(".video-status")).toContainText("Video export cancelled.", { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Export Video" })).toBeEnabled();
+  await expect(page.locator(".viewport-frame canvas").first()).toBeVisible();
+});
+
+test("reports encoder memory failures without crashing the editor", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    const scope = window as any;
+    const encoderPrototype = scope.VideoEncoder?.prototype;
+    if (encoderPrototype) {
+      try {
+        Object.defineProperty(encoderPrototype, "encode", {
+          configurable: true,
+          value: () => {
+            throw new RangeError("Simulated encoder memory limit");
+          },
+        });
+      } catch {
+        // The browser may expose a non-configurable native method.
+      }
+    }
+  });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+  await expect(page.getByText("PROJECT READY")).toBeVisible();
+  await page.getByRole("button", { name: "Video timeline" }).click();
+  await page.getByRole("button", { name: /Add scene/ }).click();
+  await page.getByRole("spinbutton", { name: "Duration for Scene clip" }).fill("30");
+  await page.getByRole("button", { name: "Export Video" }).click();
+  await expect(page.locator(".video-status")).toContainText(/Video export failed:.*memory limit/i, { timeout: 60_000 });
+  await expect(page.locator(".viewport-frame canvas").first()).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
