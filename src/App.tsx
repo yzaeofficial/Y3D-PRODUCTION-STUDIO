@@ -76,7 +76,9 @@ export default function App() {
   const setSaveState = useEditorStore((state) => state.setSaveState);
   const setHydrated = useEditorStore((state) => state.setHydrated);
   const [importError, setImportError] = useState("");
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState(() =>
+    typeof window === "undefined" || window.innerWidth > 760,
+  );
   const [videoTimelineOpen, setVideoTimelineOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [projectBrowserOpen, setProjectBrowserOpen] = useState(false);
