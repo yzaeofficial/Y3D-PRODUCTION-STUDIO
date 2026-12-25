@@ -456,6 +456,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
 .video-track-info strong, .video-track-info small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .video-track-info strong { color: #c6ced7; font-size: 9px; font-weight: 600; }
 .video-track-info small { margin-top: 3px; color: #778390; font-size: 7px; }
+.video-track-frame-field { display: flex; flex-direction: column; gap: 3px; width: 58px; flex: 0 0 58px; }
+.video-track-frame-field span { color: #82909d; font: 7px "DM Mono", monospace; }
+.video-track-frame-field input { width: 100%; height: 23px; padding: 0 4px; border: 1px solid #343d48; border-radius: 3px; background: #12161c; color: #d0d7df; font: 9px "DM Mono", monospace; }
 .video-audio-preview { width: 112px; height: 25px; }
 .video-volume { display: flex; align-items: center; gap: 5px; color: #82909d; font: 7px "DM Mono", monospace; }
 .video-volume input { width: 64px; accent-color: #c18a52; }
