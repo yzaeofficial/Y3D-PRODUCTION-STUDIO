@@ -75,6 +75,18 @@ export function getVideoExportValidationError(
   return null;
 }
 
+export function getVideoExportErrorMessage(error: unknown): string {
+  const name = error instanceof Error ? error.name : "";
+  const message = error instanceof Error ? error.message : String(error || "Unknown rendering error.");
+  if (
+    name === "QuotaExceededError" ||
+    /out of memory|memory limit|allocation failed|quota exceeded/i.test(message)
+  ) {
+    return "Your browser ran out of memory during video export. Try a lower resolution or a shorter sequence.";
+  }
+  return "Video export failed: " + message;
+}
+
 export function createVideoFilename(
   projectName: string,
   container: VideoContainer = "mp4",
