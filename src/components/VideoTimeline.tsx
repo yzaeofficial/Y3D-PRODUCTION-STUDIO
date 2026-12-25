@@ -135,6 +135,14 @@ export default function VideoTimeline() {
 
   useEffect(() => () => exportControllerRef.current?.abort(), []);
 
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    const handleFrameUpdate = () => setPreviewFrame(player.getCurrentFrame());
+    player.addEventListener("frameupdate", handleFrameUpdate);
+    return () => player.removeEventListener("frameupdate", handleFrameUpdate);
+  }, [video.durationFrames]);
+
   const exportSequence = async () => {
     const validationError = getVideoExportValidationError({
       width: video.width,
@@ -355,7 +363,6 @@ export default function VideoTimeline() {
             compositionHeight={video.height}
             initialFrame={Math.min(previewFrame, durationFrames - 1)}
             controls
-            onFrameUpdate={(event: { detail: { frame: number } }) => setPreviewFrame(event.detail.frame)}
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
             onEnded={() => setIsPlaying(false)}
