@@ -261,7 +261,7 @@ test("reports encoder memory failures without crashing the editor", async ({ pag
   await page.getByRole("button", { name: /Add scene/ }).click();
   await page.getByRole("spinbutton", { name: "Duration for Scene clip" }).fill("30");
   await page.getByRole("button", { name: "Export Video" }).click();
-  await expect(page.locator(".video-status")).toContainText(/Video export failed:.*memory limit/i, { timeout: 60_000 });
+  await expect(page.locator(".video-status")).toContainText(/ran out of memory.*lower resolution/i, { timeout: 60_000 });
   await expect(page.locator(".viewport-frame canvas").first()).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
