@@ -276,6 +276,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
   .right-dock { position: absolute; z-index: 4; right: 0; top: 52px; bottom: 0; width: min(290px, calc(100vw - 55px)); box-shadow: -18px 0 35px #0007; transition: transform .18s ease; }
   .right-dock.closed { transform: translateX(105%); pointer-events: none; }
   .stage-toolbar { height: 38px; flex-basis: 38px; padding: 0 8px; }
+  .stage-toolbar { min-width: 0; overflow: hidden; }
+  .stage-controls { min-width: 0; flex: 1; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+  .stage-controls::-webkit-scrollbar { display: none; }
+  .stage-controls .small-action { flex: 0 0 auto; }
   .stage-breadcrumb { font-size: 8px; gap: 5px; }
   .stage-controls { gap: 3px; }
   .small-action { padding: 5px 6px; font-size: 9px; }
