@@ -31,7 +31,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          media_file="$(find docs/evidence -maxdepth 1 -type f \\( -name '*.mp4' -o -name '*.webm' \\) -print -quit)"
+          media_file="$(find docs/evidence -maxdepth 1 -type f -name '*.mp4' -print -quit)"
+          if [ -z "$media_file" ]; then
+            media_file="$(find docs/evidence -maxdepth 1 -type f -name '*.webm' -print -quit)"
+          fi
           test -n "$media_file"
           ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,r_frame_rate -of json "$media_file" | tee docs/evidence/ffprobe.json
           node --input-type=module <<'NODE'
