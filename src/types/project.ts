@@ -17,6 +17,14 @@ export interface MeshData {
   uvs?: number[];
 }
 
+export interface SkinBinding {
+  characterId: string;
+  boneIds: string[];
+  jointIndices: number[];
+  jointWeights: number[];
+  inverseBindMatrices: number[];
+}
+
 export interface SceneObject {
   id: string;
   name: string;
@@ -27,6 +35,7 @@ export interface SceneObject {
   metalness: number;
   visible: boolean;
   meshData?: MeshData;
+  skinBinding?: SkinBinding;
 }
 
 export type HairStyle = "short" | "long" | "spiky" | "curly" | "ponytail" | "bald";
@@ -43,11 +52,23 @@ export interface CharacterAppearance {
   legLength: number;
 }
 
+export interface BoneConstraint {
+  id: string;
+  type: "copy-rotation" | "limit-rotation";
+  targetBoneId: string | null;
+  minRotation: Vec3;
+  maxRotation: Vec3;
+  influence: number;
+}
+
 export interface RigBone {
   id: string;
   name: string;
   parentId: string | null;
   objectIds: string[];
+  pivot: Vec3;
+  restTransform: Transform;
+  constraints: BoneConstraint[];
 }
 
 export interface CharacterDocument {
@@ -73,12 +94,20 @@ export interface AnimationTrack {
   keyframes: AnimationKeyframe[];
 }
 
+export interface BoneAnimationTrack {
+  id: string;
+  characterId: string;
+  boneId: string;
+  keyframes: AnimationKeyframe[];
+}
+
 export interface AnimationClip {
   id: string;
   name: string;
   durationFrames: number;
   fps: number;
   tracks: AnimationTrack[];
+  boneTracks: BoneAnimationTrack[];
 }
 
 export interface SceneEnvironment {
@@ -97,12 +126,27 @@ export interface SceneCamera {
   fov: number;
 }
 
+export interface SceneLight {
+  id: string;
+  name: string;
+  type: "point" | "spot";
+  position: Vec3;
+  color: string;
+  intensity: number;
+  distance: number;
+  decay: number;
+  angle: number;
+  penumbra: number;
+  castShadow: boolean;
+}
+
 export interface SceneDocument {
   id: string;
   name: string;
   objects: SceneObject[];
   characters: CharacterDocument[];
   animations: AnimationClip[];
+  lights: SceneLight[];
   environment: SceneEnvironment;
   camera: SceneCamera;
 }
@@ -113,6 +157,7 @@ export interface VideoSceneClip {
   name: string;
   startFrame: number;
   durationFrames: number;
+  animationId: string | null;
 }
 
 export interface VideoAudioTrack {
@@ -145,7 +190,7 @@ export interface VideoTimelineDocument {
 
 export interface ProjectDocument {
   format: "Y3D";
-  version: 6;
+  version: 7;
   id: string;
   name: string;
   createdAt: string;
