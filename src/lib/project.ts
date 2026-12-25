@@ -1,10 +1,13 @@
 import type {
   AnimationClip,
+  BoneConstraint,
   CharacterDocument,
   SceneCamera,
   SceneEnvironment,
   MeshData,
   RigBone,
+  SceneLight,
+  SkinBinding,
   PrimitiveKind,
   ProjectDocument,
   SceneObject,
@@ -13,7 +16,7 @@ import type {
 } from "../types/project";
 
 const FORMAT = "Y3D";
-const PROJECT_VERSION = 6;
+const PROJECT_VERSION = 7;
 
 export const DEFAULT_SCENE_ENVIRONMENT: SceneEnvironment = {
   backgroundColor: "#11151b",
@@ -112,6 +115,23 @@ function isMeshData(value: unknown): value is MeshData {
   return true;
 }
 
+function isBoneConstraint(value: unknown): value is BoneConstraint {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    (value.type !== "copy-rotation" && value.type !== "limit-rotation") ||
+    !isVec3(value.minRotation) ||
+    !isVec3(value.maxRotation) ||
+    typeof value.influence !== "number" ||
+    !Number.isFinite(value.influence) ||
+    value.influence < 0 ||
+    value.influence > 1
+  ) return false;
+  return value.type === "copy-rotation"
+    ? typeof value.targetBoneId === "string"
+    : value.targetBoneId === null;
+}
+
 function isRigBone(value: unknown): value is RigBone {
   return (
     isRecord(value) &&
@@ -119,7 +139,11 @@ function isRigBone(value: unknown): value is RigBone {
     typeof value.name === "string" &&
     (value.parentId === null || typeof value.parentId === "string") &&
     Array.isArray(value.objectIds) &&
-    value.objectIds.every((id) => typeof id === "string")
+    value.objectIds.every((id) => typeof id === "string") &&
+    isVec3(value.pivot) &&
+    isTransform(value.restTransform) &&
+    Array.isArray(value.constraints) &&
+    value.constraints.every(isBoneConstraint)
   );
 }
 
@@ -149,7 +173,7 @@ function isCharacterDocument(value: unknown): value is CharacterDocument {
 
 function isVideoTimeline(
   value: unknown,
-  sceneIds: Set<string>,
+  sceneAnimationIds: Map<string, Set<string>>,
 ): value is VideoTimelineDocument {
   if (
     !isRecord(value) ||
@@ -180,8 +204,9 @@ function isVideoTimeline(
     isRecord(clip) &&
     typeof clip.id === "string" &&
     typeof clip.sceneId === "string" &&
-    sceneIds.has(clip.sceneId) &&
+    sceneAnimationIds.has(clip.sceneId) &&
     typeof clip.name === "string" &&
+    (clip.animationId === null || (typeof clip.animationId === "string" && sceneAnimationIds.get(clip.sceneId)?.has(clip.animationId) === true)) &&
     validRange(clip.startFrame, clip.durationFrames),
   );
   const audioValid = value.audioTracks.every((track) =>
@@ -211,6 +236,38 @@ function isVideoTimeline(
   );
 
   return clipsValid && audioValid && subtitlesValid;
+}
+
+function isSceneLight(value: unknown): value is SceneLight {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    (value.type === "point" || value.type === "spot") &&
+    isVec3(value.position) &&
+    typeof value.color === "string" &&
+    /^#[\da-fA-F]{6}$/.test(value.color) &&
+    typeof value.intensity === "number" &&
+    Number.isFinite(value.intensity) &&
+    value.intensity >= 0 &&
+    value.intensity <= 10_000 &&
+    typeof value.distance === "number" &&
+    Number.isFinite(value.distance) &&
+    value.distance >= 0 &&
+    typeof value.decay === "number" &&
+    Number.isFinite(value.decay) &&
+    value.decay >= 0 &&
+    value.decay <= 4 &&
+    typeof value.angle === "number" &&
+    Number.isFinite(value.angle) &&
+    value.angle > 0 &&
+    value.angle <= Math.PI / 2 &&
+    typeof value.penumbra === "number" &&
+    Number.isFinite(value.penumbra) &&
+    value.penumbra >= 0 &&
+    value.penumbra <= 1 &&
+    typeof value.castShadow === "boolean"
+  );
 }
 
 function isSceneEnvironment(value: unknown): value is SceneEnvironment {
@@ -262,6 +319,7 @@ function isTransform(value: unknown): boolean {
 function isAnimationClip(
   value: unknown,
   objectIds: Set<string>,
+  characterBoneIds: Map<string, Set<string>>,
 ): value is AnimationClip {
   if (
     !isRecord(value) ||
@@ -274,20 +332,14 @@ function isAnimationClip(
     !Number.isFinite(value.fps) ||
     value.fps < 1 ||
     value.fps > 120 ||
-    !Array.isArray(value.tracks)
+    !Array.isArray(value.tracks) ||
+    !Array.isArray(value.boneTracks)
   ) return false;
 
-  return value.tracks.every((track) => {
-    if (
-      !isRecord(track) ||
-      typeof track.id !== "string" ||
-      typeof track.targetObjectId !== "string" ||
-      !objectIds.has(track.targetObjectId) ||
-      !Array.isArray(track.keyframes)
-    ) return false;
-
+  const validKeyframes = (keyframes: unknown) => {
+    if (!Array.isArray(keyframes)) return false;
     let previousFrame = -1;
-    return track.keyframes.every((keyframe) => {
+    return keyframes.every((keyframe) => {
       if (
         !isRecord(keyframe) ||
         typeof keyframe.id !== "string" ||
@@ -301,15 +353,60 @@ function isAnimationClip(
       previousFrame = keyframe.frame as number;
       return true;
     });
-  });
+  };
+
+  const objectTracksValid = value.tracks.every((track) =>
+    isRecord(track) &&
+    typeof track.id === "string" &&
+    typeof track.targetObjectId === "string" &&
+    objectIds.has(track.targetObjectId) &&
+    validKeyframes(track.keyframes),
+  );
+  const boneTracksValid = value.boneTracks.every((track) =>
+    isRecord(track) &&
+    typeof track.id === "string" &&
+    typeof track.characterId === "string" &&
+    typeof track.boneId === "string" &&
+    characterBoneIds.get(track.characterId)?.has(track.boneId) === true &&
+    validKeyframes(track.keyframes),
+  );
+  return objectTracksValid && boneTracksValid;
+}
+
+function isSkinBinding(value: unknown, vertexCount: number): value is SkinBinding {
+  if (
+    !isRecord(value) ||
+    typeof value.characterId !== "string" ||
+    !Array.isArray(value.boneIds) ||
+    value.boneIds.length === 0 ||
+    !value.boneIds.every((id) => typeof id === "string") ||
+    !Array.isArray(value.jointIndices) ||
+    value.jointIndices.length !== vertexCount * 4 ||
+    !value.jointIndices.every((index) => Number.isInteger(index) && index >= 0 && index < value.boneIds.length) ||
+    !Array.isArray(value.jointWeights) ||
+    value.jointWeights.length !== vertexCount * 4 ||
+    !value.jointWeights.every((weight) => typeof weight === "number" && Number.isFinite(weight) && weight >= 0 && weight <= 1) ||
+    !isFiniteNumberArray(value.inverseBindMatrices) ||
+    value.inverseBindMatrices.length !== value.boneIds.length * 16
+  ) return false;
+
+  for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+    const start = vertex * 4;
+    const total = value.jointWeights[start] + value.jointWeights[start + 1] + value.jointWeights[start + 2] + value.jointWeights[start + 3];
+    if (Math.abs(total - 1) > 0.02) return false;
+  }
+  return true;
 }
 
 function isSceneObject(value: unknown): value is SceneObject {
   if (!isRecord(value) || !isRecord(value.transform)) return false;
   const transform = value.transform;
   const isMesh = value.kind === "mesh";
+  const skinBindingValid = value.skinBinding === undefined ||
+    (isMesh && isMeshData(value.meshData) && isSkinBinding(value.skinBinding, value.meshData.positions.length / 3));
 
   return (
+    skinBindingValid &&
     typeof value.id === "string" &&
     typeof value.name === "string" &&
     (isPrimitiveKind(value.kind) || (isMesh && isMeshData(value.meshData))) &&
@@ -348,6 +445,7 @@ export function createDefaultProject(name = "Untitled Project"): ProjectDocument
         name: "Scene",
         characters: [],
         animations: [],
+        lights: [],
         environment: { ...DEFAULT_SCENE_ENVIRONMENT },
         camera: { ...DEFAULT_SCENE_CAMERA },
         objects: [
