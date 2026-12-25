@@ -500,3 +500,14 @@ Stage status is evidence-based and does not mean the stages meet their complete 
 - Mobile default now collapses the properties dock and avoids horizontal page overflow. Tablet layout remains unverified.
 - Vite still warns about chunks above 500 kB and an ineffective dynamic import of `VideoComposition.tsx`; see `docs/FINISH_PLAN.md` item 32.
 - Owner Android test remains Owner-pending and is not an engineering blocker. Exact steps are in `docs/FINISH_PLAN.md`.
+
+---
+
+## Production export verification update (2026-12-25)
+
+- Actual Chromium MP4 export is now verified by CI #331. It produced H.264/AAC at 1920×1080, 30 fps, duration 1.002667 s, with an audio stream starting at 0.000 s. ffprobe assertions and full ffmpeg decode passed.
+- The test imports a generated narration WAV and SRT cue. Extracted frame inspection confirms subtitle visible at 0.25 s and absent at 0.75 s.
+- Added scene clip start/duration editing, audio start-frame editing (new tracks default to frame 0), and duration recalculation.
+- Browser evidence and the MP4 are archived in run #331: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51752112294.
+- License obligations are recorded in `docs/THIRD_PARTY_LICENSES.md`; Remotion and Mediabunny versions are pinned to the approved stack.
+- Next: test WebM fallback and export failure/cancellation/memory behavior; then implement per-clip animation selection and v7 migration.
