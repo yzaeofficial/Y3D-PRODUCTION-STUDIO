@@ -358,6 +358,33 @@ describe("editor document history", () => {
     expect(useEditorStore.getState().project.video.durationFrames).toBe(150);
   });
 
+  it("trims scene clips and repositions audio while recalculating sequence duration", () => {
+    useEditorStore.getState().addSceneClip(90);
+    const clip = useEditorStore.getState().project.video.clips[0];
+    useEditorStore.getState().addAudioTrack({
+      id: "audio-timing",
+      name: "Narration",
+      sourceName: "narration.wav",
+      mimeType: "audio/wav",
+      dataUrl: "data:audio/wav;base64,AAAA",
+      startFrame: 0,
+      durationFrames: 120,
+      volume: 1,
+    });
+
+    useEditorStore.getState().updateSceneClip(clip.id, { startFrame: 5, durationFrames: 30 });
+    expect(useEditorStore.getState().project.video.clips[0].startFrame).toBe(5);
+    expect(useEditorStore.getState().project.video.clips[0].durationFrames).toBe(30);
+    expect(useEditorStore.getState().project.video.durationFrames).toBe(120);
+
+    useEditorStore.getState().updateAudioTrack("audio-timing", { startFrame: 40 });
+    expect(useEditorStore.getState().project.video.audioTracks[0].startFrame).toBe(40);
+    expect(useEditorStore.getState().project.video.durationFrames).toBe(160);
+
+    useEditorStore.getState().updateAudioTrack("audio-timing", { startFrame: 0 });
+    expect(useEditorStore.getState().project.video.durationFrames).toBe(120);
+  });
+
   it("stores audio and subtitle edits in undoable project history", () => {
     useEditorStore.getState().addAudioTrack({
       id: "audio-1",
