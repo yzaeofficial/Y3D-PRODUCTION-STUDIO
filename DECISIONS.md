@@ -24,7 +24,7 @@
 - **Decision:** Use Remotion under the individual Free License and Mediabunny under MPL-2.0 for browser-side WebCodecs export.
 - **Reason:** The audited LGPL-only FFmpeg WASM option lacked the required inter-frame video encoder/muxing capability; the common @ffmpeg/core package is GPL-licensed and excluded.
 - **Constraints:** Preserve Remotion Free License restrictions; preserve MPL notices and publish modifications to MPL-covered source files under MPL when distributed; disclose Remotion render telemetry; no paid rendering service.
-- **Implementation:** @remotion/web-renderer@4.0.550 and @remotion/media@4.0.550 are pinned alongside the other Remotion 4.0.550 packages. The composition uses `Audio` from `@remotion/media` because `Html5Audio` from `remotion` is unsupported by client-side rendering. The Chromium preview is verified; playable export remains under test.
+- **Implementation:** @remotion/web-renderer@4.0.550 and @remotion/media@4.0.550 are pinned alongside the other Remotion 4.0.550 packages. The composition uses `Audio` from `@remotion/media` because `Html5Audio` from `remotion` is unsupported by client-side rendering. CI #331 verified a browser-generated H.264/AAC MP4, audio stream, duration, frame rate, full ffmpeg decode, and burned-in subtitle timing. See [third-party license record](docs/THIRD_PARTY_LICENSES.md) and [finish evidence](docs/FINISH_PLAN.md).
 
 ## D-005 — No paid services or paid resources
 - **Status:** Owner-mandated hard limit.
