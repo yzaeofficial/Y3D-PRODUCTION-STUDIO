@@ -9,6 +9,7 @@ import type { SubtitleCue } from "../types/project";
 import {
   createVideoFilename,
   downloadVideoBlob,
+  getVideoExportErrorMessage,
   getVideoExportValidationError,
   renderVideoSequence,
 } from "../lib/video-export";
@@ -217,7 +218,7 @@ export default function VideoTimeline() {
       if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
         setStatus("Video export cancelled.");
       } else {
-        setStatus("Video export failed: " + (error instanceof Error ? error.message : "Unknown rendering error."));
+        setStatus(getVideoExportErrorMessage(error));
       }
     } finally {
       if (exportControllerRef.current === controller) exportControllerRef.current = null;
