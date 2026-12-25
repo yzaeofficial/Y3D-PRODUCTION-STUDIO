@@ -49,7 +49,7 @@ test("video timeline mounts a frame-synchronized 3D scene preview", async ({ pag
   await page.goto("/");
   await expect(page.getByText("PROJECT READY")).toBeVisible();
   await page.getByRole("button", { name: "Video timeline" }).click();
-  await expect(page.getByText("VIDEO SEQUENCE")).toBeVisible();
+  await expect(page.locator(".video-timeline-title")).toBeVisible();
   await page.getByRole("button", { name: /Add scene/ }).click();
   const previewCanvas = page.locator(".remotion-preview-wrap canvas").first();
   await expect(previewCanvas).toBeVisible({ timeout: 30_000 });
