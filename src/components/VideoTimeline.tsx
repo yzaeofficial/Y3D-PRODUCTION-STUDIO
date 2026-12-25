@@ -139,8 +139,19 @@ export default function VideoTimeline() {
     const player = playerRef.current;
     if (!player) return;
     const handleFrameUpdate = () => setPreviewFrame(player.getCurrentFrame());
+    const handlePlay = () => setIsPlaying(true);
+    const handlePause = () => setIsPlaying(false);
+    const handleEnded = () => setIsPlaying(false);
     player.addEventListener("frameupdate", handleFrameUpdate);
-    return () => player.removeEventListener("frameupdate", handleFrameUpdate);
+    player.addEventListener("play", handlePlay);
+    player.addEventListener("pause", handlePause);
+    player.addEventListener("ended", handleEnded);
+    return () => {
+      player.removeEventListener("frameupdate", handleFrameUpdate);
+      player.removeEventListener("play", handlePlay);
+      player.removeEventListener("pause", handlePause);
+      player.removeEventListener("ended", handleEnded);
+    };
   }, [video.durationFrames]);
 
   const exportSequence = async () => {
@@ -363,9 +374,6 @@ export default function VideoTimeline() {
             compositionHeight={video.height}
             initialFrame={Math.min(previewFrame, durationFrames - 1)}
             controls
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            onEnded={() => setIsPlaying(false)}
             style={{ width: "100%", maxWidth: 560 }}
           />
           <p className="remotion-preview-note">Sequence preview renders the selected 3D scene and its transform keyframes. Audio and subtitle cues follow the same frame clock.</p>
