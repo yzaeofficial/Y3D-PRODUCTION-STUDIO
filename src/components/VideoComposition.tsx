@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { ThreeCanvas } from "@remotion/three";
+import { Audio } from "@remotion/media";
 import {
   AbsoluteFill,
-  Audio,
   Sequence,
   useCurrentFrame,
   useVideoConfig,
