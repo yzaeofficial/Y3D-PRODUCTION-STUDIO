@@ -12,11 +12,11 @@ Status vocabulary: **Open**, **In progress**, **Done**. `Owner-pending` is reser
 
 ### A. Production pipeline
 
-1. **In progress** — A 3D scene renders in the browser and is captured frame by frame with correct animation. Evidence so far: `src/components/VideoComposition.tsx` uses Remotion ThreeCanvas and deterministic sequence-frame logic; unit tests/CI only. Browser capture and screenshots not yet recorded.
-2. **In progress** — Export produces playable H.264/AAC MP4 when supported and WebM fallback otherwise. Evidence so far: `src/lib/video-export.ts` implements codec preflight and MP4/WebM selection; exporter unit tests pass in CI #293. No exported media file or external playback evidence yet.
+1. **In progress** — A 3D scene renders in Chromium through Remotion ThreeCanvas. Browser evidence: CI #313 video-preview screenshot shows the scene in the Remotion Player; frame-by-frame animation capture across multiple animated frames remains unverified.
+2. **In progress** — Exporter implements H.264/AAC MP4 preflight and WebM fallback; exporter unit tests pass. CI #313 verifies the preview only; no actual exported media file or external playback evidence yet.
 3. **Open** — Audio/video synchronization and subtitle timing verified using ffprobe or equivalent for duration, resolution, frame rate, audio track, and subtitle timing. Real-file verification absent.
 4. **Open** — Each scene clip selects its own animation. Current implementation chooses the editor active animation when it belongs to the scene, otherwise the first animation; clip-level assignment is not persisted.
-5. **In progress** — Export cancellation, errors, memory limits, and clear feedback. Code has cancellation/progress/error paths and unit tests; browser failure/cancel/memory tests remain absent.
+5. **In progress** — Export cancellation, progress, and error paths exist with unit tests. Browser cancellation/error and memory-limit fault tests remain absent.
 6. **Open** — Exported file plays in a standard external player and the test is recorded.
 
 ### B. Character animation
@@ -56,7 +56,7 @@ Status vocabulary: **Open**, **In progress**, **Done**. `Owner-pending` is reser
 27. **In progress** — Browser GLB import/export round-trips including textures and animation. Static GLB and rigid transform animation code/tests exist; browser round-trip and texture/skinned animation preservation remain unverified.
 28. **Open** — Integration tests cover asset creation through video export.
 29. **Open** — Keyboard navigation, visible focus indicators, and accessible labels verified across editor.
-30. **In progress** — Desktop/tablet/narrow-mobile layouts verified and screenshots recorded. Responsive CSS exists; required viewport screenshots and usability checks absent.
+30. **In progress** — Desktop and narrow-mobile Chromium screenshots are recorded in CI #313; the mobile dock toggle and no-horizontal-overflow checks pass. Tablet viewport coverage and full usability/accessibility review remain.
 31. **In progress** — Import/save/storage/render/export errors show clear messages. Several paths exist; full fault-injection and browser verification remain.
 32. **Open** — Bundle warnings eliminated or each remaining warning documented with measured reason. Prior CI reports >500 kB chunks, notably the AAC encoder; current bundle needs remeasurement.
 33. **Open** — README documents browsers, project format, limitations, build, and test procedures.
@@ -67,7 +67,7 @@ Status vocabulary: **Open**, **In progress**, **Done**. `Owner-pending` is reser
 
 ## Ordered backlog
 
-1. **Resolve the browser test harness and run the production pipeline first.** Add Playwright (or an equivalent browser harness) using existing dependencies where possible. Capture screenshots under `docs/evidence/`. Verify a small scene export, downloaded media, playback, audio, subtitles, cancellation, and errors. Do not trust unit tests as evidence of browser rendering.
+1. **Verify actual media export in Chromium.** Playwright now covers desktop create/save/reload, mobile viewport/dock behavior, and Remotion 3D preview; screenshots are archived under `docs/evidence/` in CI artifact #313. Next add a short real export, save the downloaded file, install/use ffprobe in CI, and verify container, codec, duration, resolution, frame rate, audio stream, and subtitle timing.
 2. **Fix per-clip animation selection.** Add clip-level animation IDs to the v7 document model and render each clip with its own selected clip.
 3. **Implement v7 schema and safe migration.** Back up original project bytes before migration, migrate v1–v6, validate result, keep backup on failure, and test malformed inputs without overwriting source.
 4. **Implement skeletal deformation.** Skin binding, normalized per-vertex weights, editable weights, rest pose, pivots, transforms, constraints, and GLB round-trip.
@@ -85,15 +85,15 @@ Status vocabulary: **Open**, **In progress**, **Done**. `Owner-pending` is reser
 - [D-001 — Project format v7](../DECISIONS.md#d-001--project-document-format-v7): owner-approved.
 - [D-002 — Weighted skeletal deformation](../DECISIONS.md#d-002--weighted-skeletal-deformation): owner-approved.
 - [D-003 — Persistent lights and per-clip animation](../DECISIONS.md#d-003--persistent-scene-lights-and-clip-animation-assignment): owner-approved.
-- [D-004 — Remotion and Mediabunny licensing](../DECISIONS.md#d-004--remotion-browser-renderer-and-mediabunny): owner-approved; browser output still needs verification.
+- [D-004 — Remotion and Mediabunny licensing](../DECISIONS.md#d-004--remotion-browser-renderer-and-mediabunny): owner-approved; 3D preview is browser-verified, actual exported media remains unverified.
 - [D-005 — No paid services/resources](../DECISIONS.md#d-005--no-paid-services-or-paid-resources): hard limit.
 - [D-006 — Conditional merge and production authorization](../DECISIONS.md#d-006--merge-and-production-release-authorization): owner-approved after gates.
 
 ## Known blockers and constraints
 
 - The previous progress log records a Vercel Hobby daily deployment quota error (HTTP 402, `api-deployments-free-per-day`) and an exhausted 24-hour window. No billing or plan changes are allowed. Retry later; if preview deployment remains unavailable, use a free, local/CI browser test as an additional engineering check but do not waive the required preview gate.
-- Earlier sessions reported the container could not resolve GitHub, preventing local checkout/npm/browser work. Use GitHub Actions for remote CI while investigating a working browser-capable environment. Do not claim browser evidence without screenshots and a recorded run.
-- Current source is still project format v6. Do not implement persistent v7 fields until the backup-first migration design and tests are in place.
+- The current container still cannot resolve GitHub, so local checkout/npm execution is unavailable. GitHub Actions now runs Chromium through Playwright and archives screenshots/traces; do not claim exported-file playback until the downloaded media is inspected.
+- Current source remains project format v6. Owner has approved v7; implement the backup-first migration and test matrix before adding persistent skinning, lights, and per-clip animation fields.
 - No secrets were found in the inspected files in this session. Full history/diff secret scanning remains a merge-gate task.
 - No production deployment, merge, paid resource, or main-branch modification has been made.
 
@@ -115,9 +115,10 @@ Status: **Owner-pending**. This is not an engineering blocker and does not preve
 ## Last session
 
 - Date: 2026-12-25.
-- Branch: `studio-dev` (confirmed present). `main` remains unchanged at `818a8ae5c398acf53042456ae59faf6f0ad7866c`; `studio-dev` is 297 commits ahead according to GitHub compare.
-- Last verified implementation head in existing `PROGRESS.md`: `d9126532df5dd7c534d71c9f1f57efa39dc2b437`.
-- CI evidence: run #293, success, at the implementation head above; install reported 0 vulnerabilities; typecheck passed; 14 test files / 122 tests passed; production build passed. This is not CI evidence for later documentation commits or current branch head.
-- What changed this session: audited branch and project files; confirmed project format v6 and persistence implementation; created `DECISIONS.md` with the owner's approved decisions. `docs/FINISH_PLAN.md` is being initialized in this session.
-- Next task: establish a reproducible browser-capable checkout/test runner, then verify the production export workflow before moving to clip-level animation selection and v7 migration.
-- Branch head immediately before this state-file commit: `6d84aa3053a0f377e0784df7cdaacf54f9fb1f4c` (the `DECISIONS.md` commit). The resulting `FINISH_PLAN.md` commit SHA must be recorded after creation; run CI against the updated branch head.
+- Branch: `studio-dev` head `edb257e2b5ad8a30fd680d864b50077ae4bf5014`; `main` remains unchanged at `818a8ae5c398acf53042456ae59faf6f0ad7866c`. GitHub compare reports `studio-dev` 315 commits ahead, 0 behind.
+- CI evidence: run #313 passed on the exact branch head above. `npm install` reported 0 vulnerabilities; TypeScript typecheck passed; 14 test files / 122 unit tests passed; production build passed; Chromium Playwright browser suite passed 3/3.
+- Browser evidence: CI artifact `y3d-browser-evidence` for run #313 contains `docs/evidence/browser-desktop.png`, `docs/evidence/browser-mobile.png`, and `docs/evidence/browser-video-preview.png`. Run URL: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51749728267.
+- What changed: created `DECISIONS.md` and this finish plan; added pinned Playwright, Chromium CI setup, desktop create/save/reload test, mobile viewport/dock test, and Remotion 3D preview test; added Vite preview script; corrected mobile default dock behavior and constrained collapsed dock/toolbar layout. Browser tests now verify the preview canvas has WebGL.
+- Remaining warning: Vite still reports chunks larger than 500 kB and an ineffective dynamic import for `VideoComposition.tsx` (statically imported by `VideoTimeline.tsx` and dynamically imported by `video-export.ts`). This is DoD item 32 and remains open.
+- Next task: add a real short browser video export test, archive the downloaded file, and verify it with ffprobe before proceeding to v7 migration and per-clip animation assignment.
+- No merge, production deployment, paid resource, or `main` modification has occurred.
