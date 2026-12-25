@@ -275,7 +275,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-brig
   .left-rail { padding: 9px 3px; }
   .rail-tool { width: 39px; height: 39px; }
   .right-dock { position: absolute; z-index: 4; right: 0; top: 52px; bottom: 0; width: min(290px, calc(100vw - 55px)); box-shadow: -18px 0 35px #0007; transition: transform .18s ease; }
-  .right-dock.closed { transform: translateX(105%); pointer-events: none; }
+  .right-dock.closed { display: none; pointer-events: none; }
   .stage-toolbar { height: 38px; flex-basis: 38px; padding: 0 8px; }
   .stage-toolbar { min-width: 0; overflow: hidden; }
   .stage-controls { min-width: 0; flex: 1; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
