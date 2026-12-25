@@ -274,3 +274,16 @@ Updated: 2026-12-24
 - Still unverified: browser runtime of R3F inside Remotion Player, real audio/subtitle synchronization, GLB animation sampling in a real browser, desktop/Android behavior, screenshots, and MP4 export.
 - Next: owner decision on browser-side MP4 rendering via Remotion `@remotion/web-renderer` (WebCodecs + Mediabunny) instead of FFmpeg. The package's transitive Mediabunny components are MPL-2.0; no package was added. After that gate, continue the next non-blocked work.
 - Decisions waiting for owner: approve the WebCodecs/Mediabunny rendering path and MPL-2.0 dependencies, or require FFmpeg-only and accept that an LGPL-only published WASM build currently cannot produce inter-frame MP4. Later, a project format v7 approval will be needed for persistent lights, skin weights, and per-scene animation assignments. Android physical test and visual approval remain owner-only gates.
+
+## Finish-cycle update (2026-12-25)
+
+- Created `DECISIONS.md` with owner-approved v7, weighted skinning, persistent lights/per-clip animation, Remotion/Mediabunny licensing, no-paid-resource, and gated-release decisions.
+- Created `docs/FINISH_PLAN.md` with the 34-item Definition of Done, ordered backlog, decision links, current evidence, blockers, and Owner Android test steps.
+- Added pinned `@playwright/test` and a Chromium CI job. Browser suite covers desktop object creation/save/reload, narrow-mobile viewport/dock behavior, and Remotion 3D preview canvas/WebGL.
+- Added Vite preview script and CI artifact upload for screenshots, traces, and reports.
+- Fixed mobile panel default (collapsed at narrow widths), contained the stage toolbar's horizontal scrolling, and removed the collapsed dock from layout so it no longer expands document scroll width.
+- GitHub Actions #313 passed on `studio-dev` head `edb257e2b5ad8a30fd680d864b50077ae4bf5014`: 14 test files / 122 unit tests passed, typecheck passed, production build passed, and 3/3 Chromium browser tests passed. `npm install` reported 0 vulnerabilities.
+- Browser evidence artifact for run #313: https://github.com/yzaeofficial/Y3D-PRODUCTION-STUDIO/actions/runs/51749728267. It contains desktop, mobile, and Remotion 3D preview screenshots under `docs/evidence/`.
+- Remaining: actual MP4/WebM export and ffprobe verification; audio/subtitle timing; per-clip animation; v7 migration/backup; weighted skinning; remaining modeling/material/character/environment features; persistence/accessibility/tablet/large-mesh checks; bundle warning; final end-to-end and release gates.
+- Current build warning: chunks larger than 500 kB and `VideoComposition.tsx` is statically imported by `VideoTimeline.tsx` while also dynamically imported by `video-export.ts`, so it is not split as intended.
+- `main` remains untouched at `818a8ae5c398acf53042456ae59faf6f0ad7866c`; `studio-dev` is 315 commits ahead and 0 behind. No merge or production deployment.
