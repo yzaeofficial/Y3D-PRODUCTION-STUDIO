@@ -18,6 +18,19 @@ import type {
 const FORMAT = "Y3D";
 const PROJECT_VERSION = 7;
 
+export interface ProjectMigrationBackup {
+  id: string;
+  projectId: string;
+  sourceVersion: number;
+  createdAt: string;
+  rawJson: string;
+}
+
+export interface ProjectMigrationResult {
+  project: ProjectDocument;
+  backup: ProjectMigrationBackup | null;
+}
+
 export const DEFAULT_SCENE_ENVIRONMENT: SceneEnvironment = {
   backgroundColor: "#11151b",
   ambientIntensity: 0.72,
@@ -471,7 +484,7 @@ export function createDefaultProject(name = "Untitled Project"): ProjectDocument
   };
 }
 
-export function parseProject(input: unknown): ProjectDocument {
+export function migrateProject(input: unknown): ProjectMigrationResult {
   if (!isRecord(input)) {
     throw new Error("This file is not a valid Y3D project.");
   }
@@ -481,9 +494,9 @@ export function parseProject(input: unknown): ProjectDocument {
   }
 
   const projectVersion = input.version;
-  if (projectVersion !== 1 && projectVersion !== 2 && projectVersion !== 3 && projectVersion !== 4 && projectVersion !== 5 && projectVersion !== PROJECT_VERSION) {
+  if (projectVersion !== 1 && projectVersion !== 2 && projectVersion !== 3 && projectVersion !== 4 && projectVersion !== 5 && projectVersion !== 6 && projectVersion !== PROJECT_VERSION) {
     throw new Error(
-      `Project version ${String(projectVersion)} is not supported. This version of Y3D supports versions 1, 2, 3, 4, 5, and ${PROJECT_VERSION}.`,
+      `Project version ${String(projectVersion)} is not supported. This version of Y3D supports versions 1 through ${PROJECT_VERSION}.`,
     );
   }
 
@@ -531,11 +544,47 @@ export function parseProject(input: unknown): ProjectDocument {
     if (!Array.isArray(rawCharacters)) {
       throw new Error("The Y3D project contains an invalid character record.");
     }
-    const migratedCharacters = rawCharacters.map((character) =>
-      projectVersion < 4 && isRecord(character)
-        ? { ...character, bones: [] }
-        : character,
-    );
+    const migratedCharacters = rawCharacters.map((character) => {
+      if (!isRecord(character)) return character;
+      const legacyBones = projectVersion < 4
+        ? []
+        : Array.isArray(character.bones)
+          ? character.bones
+          : [];
+      if (projectVersion >= 7) return { ...character, bones: legacyBones };
+
+      const pivots = new Map<string, Vec3>();
+      for (const bone of legacyBones) {
+        if (!isRecord(bone) || typeof bone.id !== "string") continue;
+        const boundObjects = Array.isArray(bone.objectIds)
+          ? bone.objectIds.map((id) => objects.find((object) => object.id === id)).filter(Boolean)
+          : [];
+        const pivot: Vec3 = boundObjects.length
+          ? [
+              boundObjects.reduce((sum, object) => sum + object.transform.position[0], 0) / boundObjects.length,
+              boundObjects.reduce((sum, object) => sum + object.transform.position[1], 0) / boundObjects.length,
+              boundObjects.reduce((sum, object) => sum + object.transform.position[2], 0) / boundObjects.length,
+            ]
+          : [0, 0, 0];
+        pivots.set(bone.id, pivot);
+      }
+      const bones = legacyBones.map((bone) => {
+        if (!isRecord(bone)) return bone;
+        const pivot = typeof bone.id === "string" ? pivots.get(bone.id) ?? [0, 0, 0] : [0, 0, 0];
+        const parentPivot = typeof bone.parentId === "string" ? pivots.get(bone.parentId) ?? [0, 0, 0] : [0, 0, 0];
+        return {
+          ...bone,
+          pivot,
+          restTransform: {
+            position: [pivot[0] - parentPivot[0], pivot[1] - parentPivot[1], pivot[2] - parentPivot[2]],
+            rotation: [0, 0, 0],
+            scale: [1, 1, 1],
+          },
+          constraints: [],
+        };
+      });
+      return { ...character, bones };
+    });
     const characters = migratedCharacters;
     if (
       !characters.every(isCharacterDocument) ||
@@ -546,7 +595,8 @@ export function parseProject(input: unknown): ProjectDocument {
           character.objectIds.some((id) => !objects.some((object) => object.id === id)) ||
           character.bones.some((bone) =>
             bone.objectIds.some((id) => !characterObjects.has(id)) ||
-            (bone.parentId !== null && !boneIds.has(bone.parentId)),
+            (bone.parentId !== null && !boneIds.has(bone.parentId)) ||
+            bone.constraints.some((constraint) => constraint.type === "copy-rotation" && !boneIds.has(constraint.targetBoneId ?? "")),
           )
         );
       })
@@ -555,12 +605,33 @@ export function parseProject(input: unknown): ProjectDocument {
     }
 
     const objectIds = new Set(objects.map((object) => object.id));
+    const characterBoneIds = new Map(characters.map((character) => [
+      character.id,
+      new Set(character.bones.map((bone) => bone.id)),
+    ]));
     const rawAnimations = projectVersion < 4 ? [] : scene.animations;
+    const migratedAnimations = Array.isArray(rawAnimations) && projectVersion < 7
+      ? rawAnimations.map((animation) => isRecord(animation) ? { ...animation, boneTracks: [] } : animation)
+      : rawAnimations;
     if (
-      !Array.isArray(rawAnimations) ||
-      !rawAnimations.every((animation) => isAnimationClip(animation, objectIds))
+      !Array.isArray(migratedAnimations) ||
+      !migratedAnimations.every((animation) => isAnimationClip(animation, objectIds, characterBoneIds))
     ) {
       throw new Error("The Y3D project contains an invalid animation clip.");
+    }
+
+    if (objects.some((object) => {
+      const binding = object.skinBinding;
+      if (!binding) return false;
+      const characterBones = characterBoneIds.get(binding.characterId);
+      return !characterBones || binding.boneIds.some((boneId) => !characterBones.has(boneId));
+    })) {
+      throw new Error("The Y3D project contains a skin binding that references a missing character or bone.");
+    }
+
+    const lights = projectVersion < 7 ? [] : scene.lights;
+    if (!Array.isArray(lights) || !lights.every(isSceneLight)) {
+      throw new Error("The Y3D project contains an invalid scene light.");
     }
 
     const environment = projectVersion < 5 ? DEFAULT_SCENE_ENVIRONMENT : scene.environment;
@@ -574,7 +645,8 @@ export function parseProject(input: unknown): ProjectDocument {
       name: scene.name,
       objects,
       characters,
-      animations: rawAnimations,
+      animations: migratedAnimations,
+      lights,
       environment,
       camera,
     };
@@ -584,18 +656,45 @@ export function parseProject(input: unknown): ProjectDocument {
     throw new Error("The active scene referenced by this project does not exist.");
   }
 
-  const video = projectVersion < 6 ? DEFAULT_VIDEO_TIMELINE : input.video;
-  const sceneIds = new Set(scenes.map((scene) => scene.id));
-  if (!isVideoTimeline(video, sceneIds)) {
+  const rawVideo = projectVersion < 6 ? DEFAULT_VIDEO_TIMELINE : input.video;
+  const video = projectVersion < 7 && isRecord(rawVideo) && Array.isArray(rawVideo.clips)
+    ? {
+        ...rawVideo,
+        clips: rawVideo.clips.map((clip) => {
+          if (!isRecord(clip)) return clip;
+          const scene = scenes.find((candidate) => candidate.id === clip.sceneId);
+          return { ...clip, animationId: scene?.animations[0]?.id ?? null };
+        }),
+      }
+    : rawVideo;
+  const sceneAnimationIds = new Map(scenes.map((scene) => [
+    scene.id,
+    new Set(scene.animations.map((animation) => animation.id)),
+  ]));
+  if (!isVideoTimeline(video, sceneAnimationIds)) {
     throw new Error("The Y3D project contains an invalid video timeline.");
   }
 
-  return {
+  const project = {
     ...(input as unknown as Omit<ProjectDocument, "scenes" | "version" | "video">),
     version: PROJECT_VERSION,
     scenes,
     video,
-  };
+  } as ProjectDocument;
+  const backup = projectVersion < PROJECT_VERSION
+    ? {
+        id: createId(),
+        projectId: project.id,
+        sourceVersion: projectVersion,
+        createdAt: new Date().toISOString(),
+        rawJson: JSON.stringify(input),
+      }
+    : null;
+  return { project, backup };
+}
+
+export function parseProject(input: unknown): ProjectDocument {
+  return migrateProject(input).project;
 }
 
 export function serializeProject(project: ProjectDocument): string {
