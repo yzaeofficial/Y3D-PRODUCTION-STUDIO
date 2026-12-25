@@ -19,7 +19,7 @@ test("desktop editor creates, saves, and restores a scene object", async ({ page
   await page.locator(".add-trigger").click();
   await page.locator(".add-menu").getByRole("button").filter({ hasText: "Cube" }).click();
   await expect(objectRows).toHaveCount(initialCount + 1);
-  await page.getByRole("button", { name: "Save locally" }).click();
+  await page.locator('button[title="Save locally"]').click();
   await expect(page.getByText("Saved locally")).toBeVisible();
   await page.screenshot({ path: "docs/evidence/browser-desktop.png", fullPage: true });
 
