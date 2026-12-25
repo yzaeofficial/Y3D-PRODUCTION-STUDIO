@@ -167,3 +167,44 @@ test("exports a playable video with synchronized audio and burned-in subtitles",
   await download.saveAs(join("docs/evidence", filename));
   expect(pageErrors).toEqual([]);
 });
+
+test("falls back to a playable WebM when MP4 codecs are unavailable", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.addInitScript(() => {
+    const scope = window as any;
+    if (scope.VideoEncoder?.isConfigSupported) {
+      const original = scope.VideoEncoder.isConfigSupported.bind(scope.VideoEncoder);
+      scope.VideoEncoder.isConfigSupported = async (config: any) =>
+        String(config.codec).toLowerCase().startsWith("avc1")
+          ? { supported: false, config }
+          : original(config);
+    }
+    if (scope.AudioEncoder?.isConfigSupported) {
+      const original = scope.AudioEncoder.isConfigSupported.bind(scope.AudioEncoder);
+      scope.AudioEncoder.isConfigSupported = async (config: any) =>
+        String(config.codec).toLowerCase().startsWith("mp4a")
+          ? { supported: false, config }
+          : original(config);
+    }
+  });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+  await expect(page.getByText("PROJECT READY")).toBeVisible();
+  await page.getByRole("button", { name: "Video timeline" }).click();
+  await page.getByRole("button", { name: /Add scene/ }).click();
+  await page.getByRole("spinbutton", { name: "Duration for Scene clip" }).fill("30");
+  await page.locator('input[type="file"][accept="audio/*"]').setInputFiles({
+    name: "narration.wav",
+    mimeType: "audio/wav",
+    buffer: createWavBuffer(),
+  });
+  await expect(page.locator(".video-status")).toContainText("Imported narration.wav");
+
+  const downloadPromise = page.waitForEvent("download", { timeout: 180_000 });
+  await page.getByRole("button", { name: "Export Video" }).click();
+  await expect(page.locator(".video-status")).toContainText(/export complete/i, { timeout: 180_000 });
+  const download = await downloadPromise;
+  const filename = download.suggestedFilename();
+  expect(filename).toMatch(/\\.webm$/i);
+  await download.saveAs(join("docs/evidence", filename));
+});
