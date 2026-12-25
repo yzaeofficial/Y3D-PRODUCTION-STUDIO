@@ -28,7 +28,8 @@
     "remotion": "4.0.550",
     "@remotion/player": "4.0.550",
     "@remotion/three": "4.0.550",
-    "@remotion/web-renderer": "4.0.550"
+    "@remotion/web-renderer": "4.0.550",
+    "@remotion/media": "4.0.550"
   },
   "devDependencies": {
     "@types/react": "^19.2.7",
