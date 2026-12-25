@@ -36,7 +36,7 @@ jobs:
             media_file="$(find docs/evidence -maxdepth 1 -type f -name '*.webm' -print -quit)"
           fi
           test -n "$media_file"
-          ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,r_frame_rate -of json "$media_file" | tee docs/evidence/ffprobe.json
+          ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,start_time,duration -of json "$media_file" | tee docs/evidence/ffprobe.json
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           const probe = JSON.parse(fs.readFileSync("docs/evidence/ffprobe.json", "utf8"));
@@ -44,6 +44,8 @@ jobs:
           const audio = probe.streams.find((stream) => stream.codec_type === "audio");
           if (!video || !audio) throw new Error("Export must contain both video and audio streams.");
           if (video.width !== 1920 || video.height !== 1080) throw new Error("Unexpected video resolution.");
+          if (Math.abs(Number(audio.start_time)) > 0.02) throw new Error("Audio does not start with the video.");
+          if (Number(audio.duration) < 0.9 || Number(audio.duration) > 1.1) throw new Error("Unexpected audio duration: " + audio.duration);
           const [numerator, denominator] = video.r_frame_rate.split("/").map(Number);
           if (!Number.isFinite(numerator / denominator) || Math.abs(numerator / denominator - 30) > 0.01) {
             throw new Error("Unexpected video frame rate: " + video.r_frame_rate);
@@ -56,7 +58,9 @@ jobs:
           NODE
           ffmpeg -v error -i "$media_file" -f null -
           ffmpeg -y -ss 0.25 -i "$media_file" -frames:v 1 docs/evidence/export-frame-0.25s.png
+          ffmpeg -y -ss 0.75 -i "$media_file" -frames:v 1 docs/evidence/export-frame-0.75s.png
           test -s docs/evidence/export-frame-0.25s.png
+          test -s docs/evidence/export-frame-0.75s.png
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
